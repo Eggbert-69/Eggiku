@@ -1,6 +1,5 @@
 package eu.kanade.presentation.library.components
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -22,7 +21,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -67,7 +65,6 @@ fun LibraryContent(
     continueReadingItems: List<LibraryItem> = emptyList(),
     cookingItems: List<LibraryItem> = emptyList(),
     onResumeReading: (LibraryManga) -> Unit = {},
-    shelvesView: Boolean = false,
     // KMK <--
 ) {
     // KMK -->
@@ -101,9 +98,10 @@ fun LibraryContent(
     ) {
         val pagerState = rememberPagerState(currentPage) { categories.size }
         // KMK -->
-        // In shelves view: which shelf is open, or null for the shelf grid
-        var openShelf by rememberSaveable(shelvesView) { mutableStateOf<Int?>(null) }
-        BackHandler(enabled = shelvesView && openShelf != null) { openShelf = null }
+        var colorPickFor by remember { mutableStateOf<Category?>(null) }
+        colorPickFor?.let { category ->
+            EggikuCategoryColorDialog(category = category, onDismiss = { colorPickFor = null })
+        }
         // KMK <--
 
         val scope = rememberCoroutineScope()
@@ -148,18 +146,6 @@ fun LibraryContent(
                 // KMK <--
             }
             // KMK -->
-            if (shelvesView && openShelf == null) {
-                EggikuShelfGrid(
-                    categories = categories,
-                    getItemsForCategory = getItemsForCategory,
-                    contentPadding = contentPadding,
-                    onOpen = { index ->
-                        openShelf = index
-                        scope.launch { pagerState.scrollToPage(index) }
-                    },
-                )
-                return@Column
-            }
             EggikuCategoryPills(
                 categories = categories,
                 pagerState = pagerState,
@@ -169,6 +155,7 @@ fun LibraryContent(
                         pagerState.animateScrollToPage(it)
                     }
                 },
+                onLongClickCategory = { colorPickFor = it },
             )
             // KMK <--
         }

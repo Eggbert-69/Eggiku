@@ -13,7 +13,6 @@ import androidx.compose.material.icons.outlined.Casino
 import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.ContentCopy
-import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.FlipToBack
@@ -24,7 +23,6 @@ import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.Storage
 import androidx.compose.material.icons.outlined.Sync
-import androidx.compose.material.icons.outlined.ViewWeek
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -88,8 +86,6 @@ fun LibraryToolbar(
     // KMK -->
     isListMode: Boolean = false,
     onClickToggleDisplayMode: (() -> Unit)? = null,
-    shelvesView: Boolean = false,
-    onToggleShelves: (() -> Unit)? = null,
     // KMK <--
 ) = when {
     selectedCount > 0 -> LibrarySelectionToolbar(
@@ -121,8 +117,6 @@ fun LibraryToolbar(
         // KMK -->
         isListMode = isListMode,
         onClickToggleDisplayMode = onClickToggleDisplayMode,
-        shelvesView = shelvesView,
-        onToggleShelves = onToggleShelves,
         // KMK <--
     )
 }
@@ -147,8 +141,6 @@ private fun LibraryRegularToolbar(
     // KMK -->
     isListMode: Boolean,
     onClickToggleDisplayMode: (() -> Unit)?,
-    shelvesView: Boolean,
-    onToggleShelves: (() -> Unit)?,
     // KMK <--
 ) {
     // KMK -->
@@ -201,19 +193,6 @@ private fun LibraryRegularToolbar(
                                 ),
                                 icon = if (isListMode) Icons.Outlined.GridView else Icons.AutoMirrored.Outlined.ViewList,
                                 onClick = onClickToggleDisplayMode,
-                            ),
-                        )
-                    }
-                    // KMK <--
-                    if (onToggleShelves != null) {
-                        add(
-                            if (onClickToggleDisplayMode != null) 1 else 0,
-                            AppBar.Action(
-                                title = stringResource(
-                                    if (shelvesView) KMR.strings.library_view_pills else KMR.strings.library_view_shelves,
-                                ),
-                                icon = if (shelvesView) Icons.Outlined.ViewWeek else Icons.Outlined.Dashboard,
-                                onClick = onToggleShelves,
                             ),
                         )
                     }

@@ -1,6 +1,5 @@
 package eu.kanade.presentation.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -9,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -45,7 +43,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -296,53 +293,27 @@ fun AppBarActions(
             state = rememberTooltipState(),
             focusable = false,
         ) {
-            // KMK -->
-            // Hold and slide down the menu to pick an item when you let go
-            Box(
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .size(40.dp)
-                    .clip(CircleShape)
-                    .eggikuSlideTrigger(
-                        onOpen = { showMenu = true },
-                        onCancel = { showMenu = false },
-                    ),
-                contentAlignment = Alignment.Center,
+            IconButton(
+                onClick = { showMenu = !showMenu },
             ) {
                 Icon(
                     Icons.Outlined.MoreVert,
                     contentDescription = stringResource(MR.strings.action_menu_overflow_description),
                 )
             }
-            // KMK <--
         }
 
         DropdownMenu(
             expanded = showMenu,
             onDismissRequest = { showMenu = false },
         ) {
-            overflowActions.mapIndexed { index, action ->
-                // KMK -->
-                val key = "appbar-overflow-$index-${action.title}"
-                val pick = {
-                    action.onClick()
-                    showMenu = false
-                }
-                // KMK <--
+            overflowActions.map {
                 DropdownMenuItem(
-                    onClick = pick,
-                    text = { Text(action.title, fontWeight = FontWeight.Normal) },
-                    // KMK -->
-                    modifier = Modifier
-                        .eggikuSlideTarget(key, pick)
-                        .background(
-                            if (eggikuSlideHovered(key)) {
-                                MaterialTheme.colorScheme.secondaryContainer
-                            } else {
-                                Color.Transparent
-                            },
-                        ),
-                    // KMK <--
+                    onClick = {
+                        it.onClick()
+                        showMenu = false
+                    },
+                    text = { Text(it.title, fontWeight = FontWeight.Normal) },
                 )
             }
         }

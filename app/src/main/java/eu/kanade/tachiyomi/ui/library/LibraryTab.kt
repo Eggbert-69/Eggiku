@@ -36,7 +36,6 @@ import eu.kanade.presentation.library.DeleteLibraryMangaDialog
 import eu.kanade.presentation.library.LibrarySettingsDialog
 import eu.kanade.presentation.library.components.EggikuBulkEdit
 import eu.kanade.presentation.library.components.EggikuBulkEditDialog
-import eu.kanade.presentation.library.components.EggikuLibraryView
 import eu.kanade.presentation.library.components.EggikuSelectByRuleDialog
 import eu.kanade.presentation.library.components.LibraryContent
 import eu.kanade.presentation.library.components.LibraryToolbar
@@ -172,10 +171,6 @@ data object LibraryTab : Tab {
             started
         }
 
-        // KMK -->
-        val (shelvesView, toggleShelves) = EggikuLibraryView.rememberShelves()
-        val canShelve = state.showCategoryTabs && state.displayedCategories.size > 1 && state.searchQuery.isNullOrEmpty()
-        // KMK <--
         Scaffold(
             topBar = { scrollBehavior ->
                 val title = state.getToolbarTitle(
@@ -218,10 +213,6 @@ data object LibraryTab : Tab {
                     },
                     // SY -->
                     onClickSyncExh = screenModel::openFavoritesSyncDialog.takeIf { state.showSyncExh },
-                    // KMK -->
-                    shelvesView = shelvesView,
-                    onToggleShelves = toggleShelves.takeIf { canShelve },
-                    // KMK <--
                     isSyncEnabled = state.isSyncEnabled,
                     // SY <--
                     searchQuery = state.searchQuery,
@@ -426,7 +417,6 @@ data object LibraryTab : Tab {
                             showContinueReadingRow && state.searchQuery.isNullOrEmpty() && !state.selectionMode
                         }.orEmpty(),
                         onResumeReading = resumeReading,
-                        shelvesView = shelvesView && canShelve,
                         cookingItems = state.cooking.takeIf {
                             showContinueReadingRow && state.searchQuery.isNullOrEmpty() && !state.selectionMode
                         }.orEmpty(),

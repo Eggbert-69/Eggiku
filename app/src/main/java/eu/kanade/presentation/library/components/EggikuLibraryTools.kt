@@ -1,7 +1,6 @@
 package eu.kanade.presentation.library.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,9 +37,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import eu.kanade.presentation.components.eggikuSlideHovered
-import eu.kanade.presentation.components.eggikuSlideTarget
-import eu.kanade.presentation.components.eggikuSlideTrigger
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -63,10 +59,7 @@ data class EggikuLibraryToolGroup(
     val list: Boolean = false,
 )
 
-/**
- * Eggiku: the Library's ⋮ button. Opens the Library tools sheet; hold it and slide onto a tool,
- * then let go to use it straight away.
- */
+/** Eggiku: the Library's ⋮ button, which opens the Library tools sheet */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EggikuLibraryToolsButton(title: String, groups: List<EggikuLibraryToolGroup>) {
@@ -82,7 +75,7 @@ fun EggikuLibraryToolsButton(title: String, groups: List<EggikuLibraryToolGroup>
             .minimumInteractiveComponentSize()
             .size(40.dp)
             .clip(CircleShape)
-            .eggikuSlideTrigger(onOpen = { open = true }, onCancel = { close() }),
+            .clickable { open = true },
         contentAlignment = Alignment.Center,
     ) {
         Icon(Icons.Outlined.MoreVert, contentDescription = stringResource(MR.strings.action_menu_overflow_description))
@@ -119,7 +112,6 @@ fun EggikuLibraryToolsButton(title: String, groups: List<EggikuLibraryToolGroup>
                             group.tools.forEachIndexed { index, tool ->
                                 ToolTile(
                                     tool = tool,
-                                    key = "libtool-${group.title}-$index",
                                     filled = index == 0,
                                     modifier = Modifier.weight(1f),
                                     onPicked = ::close,
@@ -132,18 +124,17 @@ fun EggikuLibraryToolsButton(title: String, groups: List<EggikuLibraryToolGroup>
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                         ) {
                             Column {
-                                group.tools.forEachIndexed { index, tool ->
-                                    ToolRow(tool, "libtool-${group.title}-$index", onPicked = ::close)
+                                group.tools.forEach { tool ->
+                                    ToolRow(tool, onPicked = ::close)
                                 }
                             }
                         }
                         else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            group.tools.chunked(2).forEachIndexed { rowIndex, row ->
+                            group.tools.chunked(2).forEach { row ->
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                    row.forEachIndexed { index, tool ->
+                                    row.forEach { tool ->
                                         ToolTile(
                                             tool = tool,
-                                            key = "libtool-${group.title}-${rowIndex * 2 + index}",
                                             filled = false,
                                             modifier = Modifier.weight(1f),
                                             onPicked = ::close,
@@ -163,7 +154,6 @@ fun EggikuLibraryToolsButton(title: String, groups: List<EggikuLibraryToolGroup>
 @Composable
 private fun ToolTile(
     tool: EggikuLibraryTool,
-    key: String,
     filled: Boolean,
     modifier: Modifier,
     onPicked: () -> Unit,
@@ -173,20 +163,13 @@ private fun ToolTile(
         onPicked()
         tool.onClick()
     }
-    val hovered = eggikuSlideHovered(key)
     val shape = RoundedCornerShape(16.dp)
     Surface(
         shape = shape,
-        color = when {
-            hovered -> MaterialTheme.colorScheme.secondaryContainer
-            filled -> MaterialTheme.colorScheme.primary
-            else -> MaterialTheme.colorScheme.surfaceContainerHigh
-        },
-        contentColor = if (filled && !hovered) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
+        color = if (filled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = if (filled) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface,
         modifier = modifier
-            .eggikuSlideTarget(key, pick)
             .clip(shape)
-            .then(if (hovered) Modifier.border(2.dp, MaterialTheme.colorScheme.primary, shape) else Modifier)
             .clickable(onClick = pick),
     ) {
         Row(
@@ -236,7 +219,7 @@ private fun ToolTile(
 }
 
 @Composable
-private fun ToolRow(tool: EggikuLibraryTool, key: String, onPicked: () -> Unit) {
+private fun ToolRow(tool: EggikuLibraryTool, onPicked: () -> Unit) {
     val pick = {
         onPicked()
         tool.onClick()
@@ -244,8 +227,7 @@ private fun ToolRow(tool: EggikuLibraryTool, key: String, onPicked: () -> Unit) 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .eggikuSlideTarget(key, pick)
-            .background(if (eggikuSlideHovered(key)) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .clickable(onClick = pick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,

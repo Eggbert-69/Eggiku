@@ -8,6 +8,8 @@ import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
@@ -27,15 +29,26 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -121,7 +134,11 @@ object HomeScreen : Screen() {
                 Scaffold(
                     startBar = {
                         if (isTabletUi()) {
-                            NavigationRail {
+                            NavigationRail(
+                                // KMK -->
+                                modifier = Modifier.eggikuTabSlide(),
+                                // KMK <--
+                            ) {
                                 TABS
                                     // SY -->
                                     .fastFilter { it.isEnabled() }
@@ -142,7 +159,11 @@ object HomeScreen : Screen() {
                                 enter = expandVertically(),
                                 exit = shrinkVertically(),
                             ) {
-                                NavigationBar {
+                                NavigationBar(
+                                    // KMK -->
+                                    modifier = Modifier.eggikuTabSlide(),
+                                    // KMK <--
+                                ) {
                                     TABS
                                         // SY -->
                                         .fastFilter { it.isEnabled() }
@@ -243,6 +264,64 @@ object HomeScreen : Screen() {
         }
     }
 
+    // KMK -->
+    // Hold the tab bar for a moment, slide to a tab and let go to switch to it
+    private const val SLIDE_HOLD_MS = 250L
+    private val slideBounds = mutableStateMapOf<String, Rect>()
+    private val slideTabs = mutableMapOf<String, eu.kanade.presentation.util.Tab>()
+    private var slideHover by mutableStateOf<String?>(null)
+
+    @Composable
+    private fun Modifier.eggikuTabSlide(): Modifier {
+        val tabNavigator = LocalTabNavigator.current
+        val haptics = LocalHapticFeedback.current
+        val viewConfiguration = LocalViewConfiguration.current
+        var origin by remember { mutableStateOf<LayoutCoordinates?>(null) }
+        fun keyAt(position: Offset): String? {
+            val coordinates = origin?.takeIf { it.isAttached } ?: return null
+            val root = coordinates.localToRoot(position)
+            return slideBounds.entries.firstOrNull { it.value.contains(root) }?.key
+        }
+        return this
+            .onGloballyPositioned { origin = it }
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    // A tap or a quick swipe works as usual; only a hold starts sliding
+                    val early = withTimeoutOrNull(SLIDE_HOLD_MS) {
+                        var done = false
+                        while (!done) {
+                            val change = awaitPointerEvent(PointerEventPass.Initial).changes
+                                .firstOrNull { it.id == down.id }
+                            done = change == null || !change.pressed ||
+                                (change.position - down.position).getDistance() > viewConfiguration.touchSlop * 2
+                        }
+                        true
+                    }
+                    if (early != null) return@awaitEachGesture
+                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                    slideHover = keyAt(down.position)
+                    while (true) {
+                        val change = awaitPointerEvent(PointerEventPass.Initial).changes
+                            .firstOrNull { it.id == down.id } ?: break
+                        change.consume()
+                        if (!change.pressed) break
+                        val key = keyAt(change.position)
+                        if (key != null && key != slideHover) {
+                            slideHover = key
+                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        }
+                    }
+                    val picked = slideHover?.let { slideTabs[it] }
+                    slideHover = null
+                    if (picked != null && tabNavigator.current::class != picked::class) {
+                        tabNavigator.current = picked
+                    }
+                }
+            }
+    }
+    // KMK <--
+
     @Composable
     private fun RowScope.NavigationBarItem(
         tab: eu.kanade.presentation.util.Tab,
@@ -254,8 +333,17 @@ object HomeScreen : Screen() {
         val navigator = LocalNavigator.currentOrThrow
         val scope = rememberCoroutineScope()
         val selected = tabNavigator.current::class == tab::class
+        // KMK -->
+        val slideKey = tab::class.java.name
+        slideTabs[slideKey] = tab
+        // While sliding along the tabs, the one under your finger shows as selected
+        val shownSelected = slideHover?.let { it == slideKey } ?: selected
+        // KMK <--
         NavigationBarItem(
-            selected = selected,
+            // KMK -->
+            modifier = Modifier.onGloballyPositioned { slideBounds[slideKey] = it.boundsInRoot() },
+            selected = shownSelected,
+            // KMK <--
             onClick = {
                 if (!selected) {
                     tabNavigator.current = tab
@@ -287,8 +375,17 @@ object HomeScreen : Screen() {
         val navigator = LocalNavigator.currentOrThrow
         val scope = rememberCoroutineScope()
         val selected = tabNavigator.current::class == tab::class
+        // KMK -->
+        val slideKey = tab::class.java.name
+        slideTabs[slideKey] = tab
+        // While sliding along the tabs, the one under your finger shows as selected
+        val shownSelected = slideHover?.let { it == slideKey } ?: selected
+        // KMK <--
         NavigationRailItem(
-            selected = selected,
+            // KMK -->
+            modifier = Modifier.onGloballyPositioned { slideBounds[slideKey] = it.boundsInRoot() },
+            selected = shownSelected,
+            // KMK <--
             onClick = {
                 if (!selected) {
                     tabNavigator.current = tab
