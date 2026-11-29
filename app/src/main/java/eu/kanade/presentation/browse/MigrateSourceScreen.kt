@@ -1,7 +1,6 @@
 package eu.kanade.presentation.browse
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -291,7 +290,8 @@ private fun MigrateSourceList(
                 },
             )
 
-            AnimatedVisibility(
+            // Full name: inside this Column the ColumnScope version would be picked otherwise
+            androidx.compose.animation.AnimatedVisibility(
                 visible = state.selectionMode,
                 enter = fadeIn() + slideInVertically { it },
                 exit = fadeOut() + slideOutVertically { it },
