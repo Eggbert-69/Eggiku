@@ -4,11 +4,27 @@ import android.content.Context
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Sort
+import androidx.compose.material.icons.automirrored.outlined.Undo
 import androidx.compose.material.icons.automirrored.outlined.ViewList
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.AutoFixHigh
+import androidx.compose.material.icons.outlined.Casino
+import androidx.compose.material.icons.outlined.CloudSync
+import androidx.compose.material.icons.outlined.CollectionsBookmark
+import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.FilterList
 import androidx.compose.material.icons.outlined.FlipToBack
+import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.HourglassBottom
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SelectAll
+import androidx.compose.material.icons.outlined.Storage
+import androidx.compose.material.icons.outlined.Sync
+import androidx.compose.material.icons.outlined.ViewWeek
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -72,6 +88,8 @@ fun LibraryToolbar(
     // KMK -->
     isListMode: Boolean = false,
     onClickToggleDisplayMode: (() -> Unit)? = null,
+    shelvesView: Boolean = false,
+    onToggleShelves: (() -> Unit)? = null,
     // KMK <--
 ) = when {
     selectedCount > 0 -> LibrarySelectionToolbar(
@@ -103,6 +121,8 @@ fun LibraryToolbar(
         // KMK -->
         isListMode = isListMode,
         onClickToggleDisplayMode = onClickToggleDisplayMode,
+        shelvesView = shelvesView,
+        onToggleShelves = onToggleShelves,
         // KMK <--
     )
 }
@@ -127,6 +147,8 @@ private fun LibraryRegularToolbar(
     // KMK -->
     isListMode: Boolean,
     onClickToggleDisplayMode: (() -> Unit)?,
+    shelvesView: Boolean,
+    onToggleShelves: (() -> Unit)?,
     // KMK <--
 ) {
     // KMK -->
@@ -165,69 +187,9 @@ private fun LibraryRegularToolbar(
                         iconTint = filterTint,
                         onClick = onClickFilter,
                     ),
-                    AppBar.OverflowAction(
-                        title = stringResource(MR.strings.action_update_library),
-                        onClick = onClickGlobalUpdate,
-                    ),
-                    AppBar.OverflowAction(
-                        title = stringResource(MR.strings.action_update_category),
-                        onClick = onClickRefresh,
-                    ),
-                    AppBar.OverflowAction(
-                        title = stringResource(MR.strings.action_open_random_manga),
-                        onClick = onClickOpenRandomManga,
-                    ),
                     // KMK -->
-                    AppBar.OverflowAction(
-                        title = stringResource(KMR.strings.quick_sort_title),
-                        onClick = { navigator?.push(EggikuQuickSortScreen()) },
-                    ),
-                    AppBar.OverflowAction(
-                        title = stringResource(KMR.strings.duplicates_title),
-                        onClick = { navigator?.push(EggikuDuplicatesScreen()) },
-                    ),
-                    AppBar.OverflowAction(
-                        title = stringResource(KMR.strings.smart_edit),
-                        onClick = { navigator?.push(EggikuSmartRulesScreen()) },
-                    ),
-                    AppBar.OverflowAction(
-                        title = stringResource(KMR.strings.eggiku_top_shelf),
-                        onClick = { navigator?.push(EggikuTopShelfScreen()) },
-                    ),
-                    AppBar.OverflowAction(
-                        title = stringResource(KMR.strings.eggiku_dead_series),
-                        onClick = { navigator?.push(EggikuDeadSeriesScreen()) },
-                    ),
-                    AppBar.OverflowAction(
-                        title = stringResource(KMR.strings.shelf_title),
-                        onClick = { navigator?.push(EggikuShelvesScreen()) },
-                    ),
-                    AppBar.OverflowAction(
-                        title = stringResource(KMR.strings.for_you_title),
-                        onClick = { navigator?.push(EggikuForYouScreen()) },
-                    ),
-                    AppBar.OverflowAction(
-                        title = stringResource(KMR.strings.migration_undo),
-                        onClick = {
-                            scope.launch {
-                                val count = EggikuMigrationUndo.undoLast()
-                                context.toast(
-                                    if (count == 0) {
-                                        context.stringResource(KMR.strings.migration_undo_none)
-                                    } else {
-                                        context.stringResource(KMR.strings.migration_undone, count)
-                                    },
-                                )
-                            }
-                        },
-                    ),
+                    // Everything that used to be in the ⋮ menu is in the Library tools sheet now
                     // KMK <--
-                    AppBar.OverflowAction(
-                        title = stringResource(MR.strings.pref_invalidate_download_cache),
-                        onClick = {
-                            onInvalidateDownloadCache(context)
-                        },
-                    ),
                 ).builder().apply {
                     // KMK -->
                     if (onClickToggleDisplayMode != null) {
@@ -243,26 +205,121 @@ private fun LibraryRegularToolbar(
                         )
                     }
                     // KMK <--
-                    // SY -->
-                    if (onClickSyncExh != null) {
+                    if (onToggleShelves != null) {
                         add(
-                            AppBar.OverflowAction(
-                                title = stringResource(SYMR.strings.sync_favorites),
-                                onClick = onClickSyncExh,
+                            if (onClickToggleDisplayMode != null) 1 else 0,
+                            AppBar.Action(
+                                title = stringResource(
+                                    if (shelvesView) KMR.strings.library_view_pills else KMR.strings.library_view_shelves,
+                                ),
+                                icon = if (shelvesView) Icons.Outlined.ViewWeek else Icons.Outlined.Dashboard,
+                                onClick = onToggleShelves,
                             ),
                         )
                     }
-                    if (isSyncEnabled) {
-                        add(
-                            AppBar.OverflowAction(
-                                title = stringResource(SYMR.strings.sync_library),
-                                onClick = onClickSyncNow,
-                            ),
-                        )
-                    }
-                    // SY <--
+                    // KMK <--
                 }.build(),
             )
+            // KMK -->
+            EggikuLibraryToolsButton(
+                title = stringResource(KMR.strings.library_tools),
+                groups = listOf(
+                    EggikuLibraryToolGroup(
+                        title = stringResource(KMR.strings.library_tools_update),
+                        wide = true,
+                        tools = buildList {
+                            add(EggikuLibraryTool(Icons.Outlined.Refresh, stringResource(KMR.strings.library_tools_update_all), onClick = onClickGlobalUpdate))
+                            add(EggikuLibraryTool(Icons.Outlined.Folder, stringResource(KMR.strings.library_tools_update_category), onClick = onClickRefresh))
+                        },
+                    ),
+                    EggikuLibraryToolGroup(
+                        title = stringResource(KMR.strings.library_tools_sync),
+                        tools = buildList {
+                            // SY -->
+                            if (onClickSyncExh != null) {
+                                add(EggikuLibraryTool(Icons.Outlined.Sync, stringResource(SYMR.strings.sync_favorites), onClick = onClickSyncExh))
+                            }
+                            if (isSyncEnabled) {
+                                add(EggikuLibraryTool(Icons.Outlined.CloudSync, stringResource(SYMR.strings.sync_library), onClick = onClickSyncNow))
+                            }
+                            // SY <--
+                        },
+                    ),
+                    EggikuLibraryToolGroup(
+                        title = stringResource(KMR.strings.library_tools_find),
+                        tools = listOf(
+                            EggikuLibraryTool(
+                                Icons.Outlined.Casino,
+                                stringResource(KMR.strings.library_tools_random),
+                                stringResource(KMR.strings.library_tools_random_sub),
+                                onClickOpenRandomManga,
+                            ),
+                            EggikuLibraryTool(
+                                Icons.Outlined.AutoAwesome,
+                                stringResource(KMR.strings.for_you_title),
+                                stringResource(KMR.strings.library_tools_for_you_sub),
+                            ) { navigator?.push(EggikuForYouScreen()) },
+                            EggikuLibraryTool(
+                                Icons.Outlined.EmojiEvents,
+                                stringResource(KMR.strings.eggiku_top_shelf),
+                                stringResource(KMR.strings.library_tools_top_shelf_sub),
+                            ) { navigator?.push(EggikuTopShelfScreen()) },
+                            EggikuLibraryTool(
+                                Icons.Outlined.CollectionsBookmark,
+                                stringResource(KMR.strings.shelf_title),
+                                stringResource(KMR.strings.library_tools_shelves_sub),
+                            ) { navigator?.push(EggikuShelvesScreen()) },
+                        ),
+                    ),
+                    EggikuLibraryToolGroup(
+                        title = stringResource(KMR.strings.library_tools_tidy),
+                        tools = listOf(
+                            EggikuLibraryTool(
+                                Icons.AutoMirrored.Outlined.Sort,
+                                stringResource(KMR.strings.library_tools_quick_sort),
+                                stringResource(KMR.strings.library_tools_quick_sort_sub),
+                            ) { navigator?.push(EggikuQuickSortScreen()) },
+                            EggikuLibraryTool(
+                                Icons.Outlined.AutoFixHigh,
+                                stringResource(KMR.strings.library_tools_smart),
+                                stringResource(KMR.strings.library_tools_smart_sub),
+                            ) { navigator?.push(EggikuSmartRulesScreen()) },
+                            EggikuLibraryTool(
+                                Icons.Outlined.ContentCopy,
+                                stringResource(KMR.strings.library_tools_duplicates),
+                                stringResource(KMR.strings.library_tools_duplicates_sub),
+                            ) { navigator?.push(EggikuDuplicatesScreen()) },
+                            EggikuLibraryTool(
+                                Icons.Outlined.HourglassBottom,
+                                stringResource(KMR.strings.eggiku_dead_series),
+                                stringResource(KMR.strings.library_tools_dead_sub),
+                            ) { navigator?.push(EggikuDeadSeriesScreen()) },
+                        ),
+                    ),
+                    EggikuLibraryToolGroup(
+                        title = stringResource(KMR.strings.library_tools_fix),
+                        list = true,
+                        tools = listOf(
+                            EggikuLibraryTool(Icons.AutoMirrored.Outlined.Undo, stringResource(KMR.strings.migration_undo)) {
+                                scope.launch {
+                                    val count = EggikuMigrationUndo.undoLast()
+                                    context.toast(
+                                        if (count == 0) {
+                                            context.stringResource(KMR.strings.migration_undo_none)
+                                        } else {
+                                            context.stringResource(KMR.strings.migration_undone, count)
+                                        },
+                                    )
+                                }
+                            },
+                            EggikuLibraryTool(Icons.Outlined.Storage, stringResource(MR.strings.pref_invalidate_download_cache)) {
+                                onInvalidateDownloadCache(context)
+                            },
+                        ),
+                    ),
+                ),
+            )
+            // KMK <--
         },
         scrollBehavior = scrollBehavior,
     )

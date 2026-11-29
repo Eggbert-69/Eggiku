@@ -1,5 +1,6 @@
 package eu.kanade.presentation.library.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -21,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -65,6 +67,7 @@ fun LibraryContent(
     continueReadingItems: List<LibraryItem> = emptyList(),
     cookingItems: List<LibraryItem> = emptyList(),
     onResumeReading: (LibraryManga) -> Unit = {},
+    shelvesView: Boolean = false,
     // KMK <--
 ) {
     // KMK -->
@@ -97,6 +100,11 @@ fun LibraryContent(
         // KMK <--
     ) {
         val pagerState = rememberPagerState(currentPage) { categories.size }
+        // KMK -->
+        // In shelves view: which shelf is open, or null for the shelf grid
+        var openShelf by rememberSaveable(shelvesView) { mutableStateOf<Int?>(null) }
+        BackHandler(enabled = shelvesView && openShelf != null) { openShelf = null }
+        // KMK <--
 
         val scope = rememberCoroutineScope()
         var isRefreshing by remember(pagerState.currentPage) { mutableStateOf(false) }
@@ -139,7 +147,20 @@ fun LibraryContent(
                 }
                 // KMK <--
             }
-            LibraryTabs(
+            // KMK -->
+            if (shelvesView && openShelf == null) {
+                EggikuShelfGrid(
+                    categories = categories,
+                    getItemsForCategory = getItemsForCategory,
+                    contentPadding = contentPadding,
+                    onOpen = { index ->
+                        openShelf = index
+                        scope.launch { pagerState.scrollToPage(index) }
+                    },
+                )
+                return@Column
+            }
+            EggikuCategoryPills(
                 categories = categories,
                 pagerState = pagerState,
                 getItemCountForCategory = getItemCountForCategory,
@@ -149,6 +170,7 @@ fun LibraryContent(
                     }
                 },
             )
+            // KMK <--
         }
 
         PullRefresh(

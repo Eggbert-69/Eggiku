@@ -18,6 +18,7 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.components.EggikuSpoilerShield
+import eu.kanade.presentation.library.components.EggikuLibraryView
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.widget.TriStateListDialog
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
@@ -74,6 +75,11 @@ object SettingsLibraryScreen : SearchableSettings {
                 preference = basePreferences.downloadedOnly(),
                 title = stringResource(MR.strings.label_downloaded_only),
                 subtitle = stringResource(MR.strings.downloaded_only_summary),
+            ),
+            Preference.PreferenceItem.SwitchPreference(
+                preference = EggikuLibraryView.separateFold(),
+                title = stringResource(KMR.strings.library_separate_fold),
+                subtitle = stringResource(KMR.strings.library_separate_fold_summary),
             ),
             // KMK <--
             getCategoriesGroup(LocalNavigator.currentOrThrow, allCategories, libraryPreferences),
