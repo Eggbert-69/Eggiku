@@ -6,6 +6,7 @@ import androidx.annotation.FloatRange
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.tachiyomi.data.search.EggikuCoverSize
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
 import eu.kanade.tachiyomi.util.system.toast
@@ -322,6 +323,8 @@ class MigrationListScreenModel(
         found: List<Pair<Manga, ChapterInfo>>,
     ): List<Pair<Manga, ChapterInfo>> {
         val oldChapters = getChaptersByMangaId.await(item.manga.id)
+        // Measure the covers first: the sharpest one breaks near-ties
+        EggikuCoverSize.measure(found.map { (manga, _) -> sourceManager.get(manga.source) to manga })
         val scored = found.map { (manga, info) ->
             val newChapters = getChaptersByMangaId.await(manga.id)
             val (carried, totalRead) = EggikuMigrationSmarts.carriedReadCount(oldChapters, newChapters)
@@ -333,15 +336,26 @@ class MigrationListScreenModel(
                 lastUploadMillis = newChapters.maxOfOrNull { it.dateUpload } ?: 0L,
                 carriedRead = carried,
                 totalRead = totalRead,
+                coverSize = EggikuCoverSize.get(manga)?.toString(),
             )
             Triple(manga, info, candidate)
-        }.sortedWith(
+        }
+        // Read progress carried over decides first. Among those, sources within a chapter or two of the
+        // newest count as tied, and the sharpest cover wins the tie
+        val newestByCarried = scored.groupBy { it.third.carriedRead }
+            .mapValues { (_, list) -> list.maxOf { it.second.latestChapter ?: 0.0 } }
+        val ranked = scored.sortedWith(
             compareByDescending<Triple<Manga, ChapterInfo, MigratingManga.EggikuCandidate>> { it.third.carriedRead }
+                .thenBy {
+                    val newest = newestByCarried[it.third.carriedRead] ?: 0.0
+                    if ((it.second.latestChapter ?: 0.0) >= newest - EGGIKU_NEAR_TIE_CHAPTERS) 0 else 1
+                }
+                .thenByDescending { EggikuCoverSize.bucket(it.first) }
                 .thenByDescending { it.second.latestChapter ?: 0.0 }
                 .thenByDescending { it.third.lastUploadMillis },
         )
-        item.eggikuCandidates.value = scored.map { it.third }
-        return scored.map { it.first to it.second }
+        item.eggikuCandidates.value = ranked.map { it.third }
+        return ranked.map { it.first to it.second }
     }
 
     private fun eggikuCheckUnsure(item: MigratingManga) {
@@ -567,3 +581,8 @@ class MigrationListScreenModel(
         val mangaIds: List<Long> = items.map { it.manga.id }
     }
 }
+
+// KMK -->
+/** Migration candidates this many chapters apart count as tied, so the cover can decide */
+private const val EGGIKU_NEAR_TIE_CHAPTERS = 2.0
+// KMK <--

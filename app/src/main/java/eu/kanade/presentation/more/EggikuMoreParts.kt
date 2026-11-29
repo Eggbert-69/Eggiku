@@ -53,6 +53,9 @@ internal fun EggikuMoreHero(
     centered: Boolean,
     onCustomize: () -> Unit,
     onRankTree: () -> Unit,
+    /** Unfolded: one wide banner with the stats and buttons on its right-hand side */
+    banner: Boolean = false,
+    stats: (@Composable (Modifier) -> Unit)? = null,
 ) {
     val accent = eggikuBranchColor(progress.standing.branch, MaterialTheme.colorScheme.primary)
     Surface(
@@ -60,6 +63,28 @@ internal fun EggikuMoreHero(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth(),
     ) {
+        val buttons: @Composable () -> Unit = {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilledTonalButton(onClick = onCustomize, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Outlined.Brush, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Text(
+                        stringResource(KMR.strings.more_customize),
+                        modifier = Modifier.padding(start = 6.dp),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                OutlinedButton(onClick = onRankTree, modifier = Modifier.weight(1f)) {
+                    Text(
+                        "🌳 " + stringResource(KMR.strings.tree_title),
+                        maxLines = 1,
+                        softWrap = false,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+        }
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             val details: @Composable () -> Unit = {
                 Text(
@@ -77,7 +102,29 @@ internal fun EggikuMoreHero(
                 )
                 EggikuRankProgress(progress)
             }
-            if (centered) {
+            if (banner) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    EggikuAvatarImage(
+                        avatar = avatar,
+                        size = 104.dp,
+                        border = progress.border(catalog, avatar),
+                        bounce = true,
+                    )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 18.dp, end = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) { details() }
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        stats?.invoke(Modifier.fillMaxWidth())
+                        buttons()
+                    }
+                }
+            } else if (centered) {
                 Column(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -107,15 +154,7 @@ internal fun EggikuMoreHero(
                     ) { details() }
                 }
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilledTonalButton(onClick = onCustomize, modifier = Modifier.weight(1f)) {
-                    Icon(Icons.Outlined.Brush, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Text(stringResource(KMR.strings.more_customize), modifier = Modifier.padding(start = 6.dp))
-                }
-                OutlinedButton(onClick = onRankTree, modifier = Modifier.weight(1f)) {
-                    Text("🌳 " + stringResource(KMR.strings.tree_title))
-                }
-            }
+            if (!banner) buttons()
         }
     }
 }

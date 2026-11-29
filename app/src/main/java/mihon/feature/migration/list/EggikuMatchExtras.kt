@@ -140,6 +140,13 @@ internal fun EggikuMatchExtras(
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
+                            candidate.coverSize?.let { size ->
+                                Text(
+                                    text = stringResource(KMR.strings.eggiku_migration_cover_size, size),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
                         }
                         HorizontalDivider()
                     }

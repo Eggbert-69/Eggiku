@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.browse.source.globalsearch
 
 import androidx.compose.runtime.Immutable
+import eu.kanade.tachiyomi.data.search.EggikuCoverSize
 import eu.kanade.tachiyomi.data.search.EggikuSearchText
 import eu.kanade.tachiyomi.source.Source
 import tachiyomi.domain.manga.model.Manga
@@ -112,7 +113,10 @@ object EggikuSearchFiltering {
     }
 
     /** Groups the same series from different sources, biggest groups first */
-    fun merge(items: Map<Source, SearchItemResult>): List<EggikuMergedSeries> {
+    fun merge(
+        items: Map<Source, SearchItemResult>,
+        covers: Map<String, EggikuCoverSize.Size> = EggikuCoverSize.known.value,
+    ): List<EggikuMergedSeries> {
         val groups = LinkedHashMap<String, MutableList<Pair<Source, Manga>>>()
         items.forEach { (source, result) ->
             if (result !is SearchItemResult.Success) return@forEach
@@ -123,16 +127,37 @@ object EggikuSearchFiltering {
                 if (list.none { it.first.id == source.id }) list += source to manga
             }
         }
-        return groups.map { (key, entries) -> EggikuMergedSeries(key, entries.first().second.title, entries) }
+        return groups.map { (key, entries) ->
+            // The sharpest cover goes first, so it's the one on the card (sources keep their order otherwise)
+            val sorted = entries.sortedByDescending { covers[it.second.thumbnailUrl]?.pixels ?: -1L }
+            EggikuMergedSeries(key, entries.first().second.title, sorted)
+        }
             .sortedWith(compareByDescending<EggikuMergedSeries> { it.inLibrary }.thenByDescending { it.entries.size })
     }
 
-    /** The source to read on: most chapters, then the newest chapter. Null until compared */
-    fun best(series: EggikuMergedSeries, details: Map<Long, EggikuSeriesDetails>): Manga? {
+    /**
+     * The source to read on: most chapters, then the sharpest cover among sources within a chapter or two of
+     * the most, then the newest chapter. Null until compared
+     */
+    fun best(
+        series: EggikuMergedSeries,
+        details: Map<Long, EggikuSeriesDetails>,
+        covers: Map<String, EggikuCoverSize.Size> = EggikuCoverSize.known.value,
+    ): Manga? {
         val known = series.entries.mapNotNull { (_, manga) -> details[manga.id]?.takeIf { !it.failed }?.let { manga to it } }
         if (known.isEmpty()) return null
-        return known.maxWithOrNull(compareBy<Pair<Manga, EggikuSeriesDetails>> { it.second.chapters }.thenBy { it.second.latestUpload })
+        val most = known.maxOf { it.second.chapters }
+        return known
+            .filter { it.second.chapters >= most - NEAR_TIE_CHAPTERS }
+            .maxWithOrNull(
+                compareBy<Pair<Manga, EggikuSeriesDetails>> { EggikuCoverSize.bucket(covers[it.first.thumbnailUrl]) }
+                    .thenBy { it.second.chapters }
+                    .thenBy { it.second.latestUpload },
+            )
             ?.first
     }
+
+    /** Sources this many chapters apart still count as a tie, so the cover can decide */
+    const val NEAR_TIE_CHAPTERS = 2
 }
 // KMK <--

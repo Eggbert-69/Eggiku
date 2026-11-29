@@ -48,7 +48,13 @@ private data class ReadTime(
     val chapters: Int,
     val longestMs: Long,
     val lastReadAt: Long,
+    /** Total and count used for the average, leaving out chapters over [ASLEEP_MS] */
+    val averageMs: Long,
+    val averageChapters: Int,
 )
+
+/** A chapter "read" for longer than this was almost certainly a nap, so the average and longest skip it */
+private const val ASLEEP_MS = 2L * 60 * 60 * 1000
 
 @Composable
 fun EggikuReadTimeCard(mangaId: Long, modifier: Modifier = Modifier) {
@@ -93,10 +99,10 @@ fun EggikuReadTimeCard(mangaId: Long, modifier: Modifier = Modifier) {
             if (open) {
                 val dateFormat = remember { DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM) }
                 ReadTimeRow(stringResource(KMR.strings.eggiku_read_time_chapters), data.chapters.toString())
-                if (data.chapters > 0) {
+                if (data.averageChapters > 0) {
                     ReadTimeRow(
                         stringResource(KMR.strings.eggiku_read_time_average),
-                        format(data.totalMs / data.chapters),
+                        format(data.averageMs / data.averageChapters),
                     )
                     ReadTimeRow(stringResource(KMR.strings.eggiku_read_time_longest), format(data.longestMs))
                 }
@@ -127,11 +133,14 @@ private fun ReadTimeRow(label: String, value: String) {
 private suspend fun loadReadTime(mangaId: Long): ReadTime {
     val history = Injekt.get<GetHistory>().await(mangaId)
     val timed = history.filter { it.readDuration > 0 }
+    val awake = timed.filter { it.readDuration <= ASLEEP_MS }
     return ReadTime(
         totalMs = timed.sumOf { it.readDuration },
         chapters = timed.size,
-        longestMs = timed.maxOfOrNull { it.readDuration } ?: 0L,
+        longestMs = awake.maxOfOrNull { it.readDuration } ?: 0L,
         lastReadAt = history.maxOfOrNull { it.readAt?.time ?: 0L } ?: 0L,
+        averageMs = awake.sumOf { it.readDuration },
+        averageChapters = awake.size,
     )
 }
 

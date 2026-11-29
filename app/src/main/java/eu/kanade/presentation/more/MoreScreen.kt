@@ -18,7 +18,6 @@ import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.CloudUpload
-import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.History
@@ -56,7 +55,6 @@ import eu.kanade.tachiyomi.data.backup.EggikuBackupHealth
 import eu.kanade.tachiyomi.data.eggikuupdate.EggikuUpdates
 import eu.kanade.tachiyomi.data.stats.EggikuReadingLog
 import eu.kanade.tachiyomi.ui.avatar.EggikuAvatarEditorScreen
-import eu.kanade.tachiyomi.ui.library.EggikuShelvesScreen
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import eu.kanade.tachiyomi.ui.more.EggikuUpdateScreen
 import eu.kanade.tachiyomi.ui.stats.EggikuAchievementsScreen
@@ -148,11 +146,6 @@ fun MoreScreen(
             },
         )
         add(EggikuMoreAction(Icons.Outlined.QueryStats, stringResource(MR.strings.label_stats), onClick = onClickStats))
-        add(
-            EggikuMoreAction(Icons.Outlined.CollectionsBookmark, stringResource(KMR.strings.shelf_title)) {
-                navigator?.push(EggikuShelvesScreen())
-            },
-        )
         add(EggikuMoreAction(Icons.AutoMirrored.Outlined.Label, stringResource(MR.strings.categories), onClick = onClickCategories))
         add(
             EggikuMoreAction(
@@ -246,25 +239,27 @@ fun MoreScreen(
                 .padding(contentPadding)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
             if (wide) {
-                // Unfolded: avatar and stats on one half, shortcuts and the list on the other
-                Row(modifier = pad, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        EggikuMoreHero(
-                            avatar = avatar,
-                            progress = progress,
-                            catalog = catalog,
-                            name = name,
-                            centered = true,
-                            onCustomize = { navigator?.push(EggikuAvatarEditorScreen()) },
-                            onRankTree = { navigator?.push(EggikuRankTreeScreen()) },
-                        )
-                        EggikuMoreGap()
-                        Stats()
-                    }
-                    Column(modifier = Modifier.weight(1f)) {
-                        EggikuMoreActionGrid(actions)
-                        EggikuMoreGap()
-                        EggikuMoreList(rows)
+                // Unfolded: the avatar stretches across the top, shortcuts on the left, the list on the right
+                Column(modifier = pad) {
+                    EggikuMoreHero(
+                        avatar = avatar,
+                        progress = progress,
+                        catalog = catalog,
+                        name = name,
+                        centered = false,
+                        onCustomize = { navigator?.push(EggikuAvatarEditorScreen()) },
+                        onRankTree = { navigator?.push(EggikuRankTreeScreen()) },
+                        banner = true,
+                        stats = { Stats(it) },
+                    )
+                    EggikuMoreGap()
+                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            EggikuMoreActionGrid(actions)
+                        }
+                        Column(modifier = Modifier.weight(1f)) {
+                            EggikuMoreList(rows)
+                        }
                     }
                 }
             } else {

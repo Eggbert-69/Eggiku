@@ -42,6 +42,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.browse.components.GlobalSearchCardRow
 import eu.kanade.presentation.browse.components.GlobalSearchResultItem
 import eu.kanade.presentation.manga.components.MangaCover
+import eu.kanade.tachiyomi.data.search.EggikuCoverSize
 import eu.kanade.tachiyomi.data.search.EggikuSearchGroups
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SManga
@@ -350,7 +352,8 @@ private fun MergedCard(
     actions: EggikuSearchActions,
     onClickItem: (Manga) -> Unit,
 ) {
-    val best = EggikuSearchFiltering.best(series, eggiku.details)
+    val covers by EggikuCoverSize.known.collectAsState()
+    val best = EggikuSearchFiltering.best(series, eggiku.details, covers)
     val comparing = series.entries.any { it.second.id in eggiku.comparing }
     val compared = series.entries.all { it.second.id in eggiku.details }
     Card(

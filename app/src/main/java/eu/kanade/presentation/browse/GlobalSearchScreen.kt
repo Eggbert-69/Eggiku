@@ -19,6 +19,7 @@ import eu.kanade.presentation.browse.components.GlobalSearchResultItem
 import eu.kanade.presentation.browse.components.GlobalSearchToolbar
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.BulkSelectionToolbar
+import eu.kanade.tachiyomi.data.search.EggikuCoverSize
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.EggikuSearchFiltering
@@ -53,6 +54,9 @@ fun GlobalSearchScreen(
 ) {
     // KMK -->
     val bulkFavoriteState by bulkFavoriteScreenModel.state.collectAsState()
+    // KMK -->
+    val eggikuCovers by EggikuCoverSize.known.collectAsState()
+    // KMK <--
     // KMK <--
 
     Scaffold(
@@ -153,7 +157,7 @@ fun GlobalSearchScreen(
             eggikuMerged = if (eggikuActions != null && state.eggiku.merged) {
                 {
                     eggikuMergedResults(
-                        series = EggikuSearchFiltering.merge(items),
+                        series = EggikuSearchFiltering.merge(items, eggikuCovers),
                         eggiku = state.eggiku,
                         actions = eggikuActions,
                         onClickItem = onClickItem,

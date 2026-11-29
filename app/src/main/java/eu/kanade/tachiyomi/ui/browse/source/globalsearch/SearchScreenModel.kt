@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.data.search.EggikuSearchGroups
 import eu.kanade.tachiyomi.data.search.EggikuSearchHistory
 import eu.kanade.tachiyomi.data.search.EggikuSearchPrefs
 import eu.kanade.tachiyomi.data.search.EggikuSearchText
+import eu.kanade.tachiyomi.data.search.EggikuCoverSize
 import eu.kanade.tachiyomi.data.search.EggikuSourceHealth
 import eu.kanade.tachiyomi.extension.EggikuNsfwOverride
 import eu.kanade.tachiyomi.extension.ExtensionManager
@@ -263,7 +264,22 @@ abstract class SearchScreenModel(
         val on = !state.value.eggiku.merged
         EggikuSearchPrefs.merged().set(on)
         mutableState.update { it.copy(eggiku = it.eggiku.copy(merged = on)) }
+        // KMK -->
+        if (on) {
+            state.value.items.forEach { (source, result) -> eggikuMeasureCovers(source, result) }
+        }
+        // KMK <--
     }
+
+    // KMK -->
+    /** In merged results the sharpest cover goes first, so measure covers as each source answers */
+    private fun eggikuMeasureCovers(source: Source, result: SearchItemResult) {
+        if (!state.value.eggiku.merged || result !is SearchItemResult.Success || result.isEmpty) return
+        screenModelScope.launchIO {
+            EggikuCoverSize.measure(result.result.map { source to it })
+        }
+    }
+    // KMK <--
 
     fun eggikuToggleAltTitles() {
         val on = !state.value.eggiku.altTitlesOn
@@ -537,6 +553,9 @@ abstract class SearchScreenModel(
     }
 
     private fun updateItem(source: Source, result: SearchItemResult) {
+        // KMK -->
+        eggikuMeasureCovers(source, result)
+        // KMK <--
         mutableState.update { currentState ->
             val newItems = currentState.items + (source to result)
             currentState.copy(

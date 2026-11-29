@@ -611,6 +611,7 @@
     <string name="eggiku_migration_unsure">Check this match: it may be a different series. Tap if it\'s right, or it won\'t be moved.</string>
     <string name="eggiku_migration_compare">Compare %1$d matches</string>
     <string name="eggiku_migration_compare_title">Matches, best first</string>
+    <string name="eggiku_migration_cover_size">Cover %1$s</string>
     <string name="eggiku_migration_best">Best</string>
     <string name="eggiku_migration_candidate_line">%1$d chapters, up to %2$s, updated %3$s. Keeps %4$d of %5$d read.</string>
     <string name="eggiku_close">Close</string>
