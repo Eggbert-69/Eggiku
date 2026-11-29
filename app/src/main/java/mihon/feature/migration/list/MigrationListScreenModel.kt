@@ -6,7 +6,6 @@ import androidx.annotation.FloatRange
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import eu.kanade.domain.source.service.SourcePreferences
-import eu.kanade.tachiyomi.data.search.EggikuCoverSize
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.getNameForMangaInfo
 import eu.kanade.tachiyomi.util.system.toast
@@ -34,6 +33,7 @@ import mihon.domain.migration.usecases.EggikuMigrationSmarts
 import mihon.domain.migration.usecases.EggikuMigrationUndo
 import mihon.domain.migration.usecases.MigrateMangaUseCase
 import mihon.domain.source.interactor.UpdateMangaFromRemote
+import mihon.feature.migration.background.EggikuBackgroundMigration
 import mihon.feature.migration.list.models.MigratingManga
 import mihon.feature.migration.list.models.MigratingManga.SearchResult
 import mihon.feature.migration.list.search.SmartSourceSearchEngine
@@ -66,6 +66,10 @@ class MigrationListScreenModel(
 ) : StateScreenModel<MigrationListScreenModel.State>(State()) {
 
     private val smartSearchEngine = SmartSourceSearchEngine(extraSearchQuery)
+
+    // KMK -->
+    private val eggikuExtraSearchQuery = extraSearchQuery
+    // KMK <--
 
     // SY -->
     private val throttleManager = ThrottleManager()
@@ -322,38 +326,7 @@ class MigrationListScreenModel(
         item: MigratingManga,
         found: List<Pair<Manga, ChapterInfo>>,
     ): List<Pair<Manga, ChapterInfo>> {
-        val oldChapters = getChaptersByMangaId.await(item.manga.id)
-        // Measure the covers first: the sharpest one breaks near-ties
-        EggikuCoverSize.measure(found.map { (manga, _) -> sourceManager.get(manga.source) to manga })
-        val scored = found.map { (manga, info) ->
-            val newChapters = getChaptersByMangaId.await(manga.id)
-            val (carried, totalRead) = EggikuMigrationSmarts.carriedReadCount(oldChapters, newChapters)
-            val candidate = MigratingManga.EggikuCandidate(
-                manga = manga,
-                source = sourceManager.getOrStub(manga.source).getNameForMangaInfo(),
-                chapterCount = info.chapterCount,
-                latestChapter = info.latestChapter,
-                lastUploadMillis = newChapters.maxOfOrNull { it.dateUpload } ?: 0L,
-                carriedRead = carried,
-                totalRead = totalRead,
-                coverSize = EggikuCoverSize.get(manga)?.toString(),
-            )
-            Triple(manga, info, candidate)
-        }
-        // Read progress carried over decides first. Among those, sources within a chapter or two of the
-        // newest count as tied, and the sharpest cover wins the tie
-        val newestByCarried = scored.groupBy { it.third.carriedRead }
-            .mapValues { (_, list) -> list.maxOf { it.second.latestChapter ?: 0.0 } }
-        val ranked = scored.sortedWith(
-            compareByDescending<Triple<Manga, ChapterInfo, MigratingManga.EggikuCandidate>> { it.third.carriedRead }
-                .thenBy {
-                    val newest = newestByCarried[it.third.carriedRead] ?: 0.0
-                    if ((it.second.latestChapter ?: 0.0) >= newest - EGGIKU_NEAR_TIE_CHAPTERS) 0 else 1
-                }
-                .thenByDescending { EggikuCoverSize.bucket(it.first) }
-                .thenByDescending { it.second.latestChapter ?: 0.0 }
-                .thenByDescending { it.third.lastUploadMillis },
-        )
+        val ranked = EggikuMigrationRanking.rank(item.manga, found)
         item.eggikuCandidates.value = ranked.map { it.third }
         return ranked.map { it.first to it.second }
     }
@@ -367,6 +340,31 @@ class MigrationListScreenModel(
             targetTitle = result.manga.title,
             targetChapters = result.chapterCount,
         )
+    }
+
+    /**
+     * Hands every series still on this screen to a background migration, keeping the matches already
+     * found (and the unsure ones you confirmed), then leaves the screen so you can read.
+     */
+    fun eggikuFinishInBackground(context: android.content.Context) {
+        val current = items
+        if (current.isEmpty()) return
+        val picked = current.mapNotNull { item ->
+            (item.searchResult.value as? SearchResult.Success)?.let { item.manga.id to it.manga.id }
+        }.toMap()
+        val confirmed = current.filter { it.eggikuConfirmed.value }.map { it.manga.id }
+        current.forEach { it.migrationScope.cancel() }
+        EggikuBackgroundMigration.start(
+            context,
+            EggikuBackgroundMigration.Request(
+                mangaIds = current.map { it.manga.id },
+                extraSearchQuery = eggikuExtraSearchQuery,
+                picked = picked,
+                confirmed = confirmed,
+            ),
+        )
+        context.toast(context.stringResource(KMR.strings.eggiku_bg_migration_started, current.size))
+        screenModelScope.launchIO { navigateBack() }
     }
 
     /** True when this item will be left out of "migrate all" until it's confirmed */
@@ -582,7 +580,3 @@ class MigrationListScreenModel(
     }
 }
 
-// KMK -->
-/** Migration candidates this many chapters apart count as tied, so the cover can decide */
-private const val EGGIKU_NEAR_TIE_CHAPTERS = 2.0
-// KMK <--

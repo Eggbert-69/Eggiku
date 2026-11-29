@@ -123,6 +123,7 @@ class MigrationListScreen(
             openOptionsDialog = screenModel::openOptionsDialog,
             onConfirmMatch = screenModel::eggikuConfirm,
             onPickCandidate = screenModel::eggikuPickCandidate,
+            onFinishInBackground = { screenModel.eggikuFinishInBackground(context) },
             // KMK <--
         )
 

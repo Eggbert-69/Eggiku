@@ -59,6 +59,7 @@ import kotlinx.collections.immutable.persistentListOf
 import mihon.feature.migration.list.models.MigratingManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.Badge
 import tachiyomi.presentation.core.components.BadgeGroup
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
@@ -86,6 +87,7 @@ fun MigrationListScreenContent(
     openOptionsDialog: () -> Unit,
     onConfirmMatch: (Long) -> Unit = {},
     onPickCandidate: (Long, Long) -> Unit = { _, _ -> },
+    onFinishInBackground: (() -> Unit)? = null,
     // KMK <--
 ) {
     Scaffold(
@@ -98,8 +100,8 @@ fun MigrationListScreenContent(
                 },
                 actions = {
                     AppBarActions(
-                        persistentListOf(
-                            // KMK -->
+                        // KMK -->
+                        persistentListOf<AppBar.AppBarAction>(
                             AppBar.Action(
                                 title = stringResource(MR.strings.action_settings),
                                 icon = Icons.Outlined.Settings,
@@ -118,7 +120,20 @@ fun MigrationListScreenContent(
                                 onClick = { openMigrationDialog(false) },
                                 enabled = migrationComplete,
                             ),
-                        ),
+                            // KMK -->
+                        ).let { actions ->
+                            if (onFinishInBackground != null && items.size > 1) {
+                                actions.add(
+                                    AppBar.OverflowAction(
+                                        title = stringResource(KMR.strings.eggiku_bg_migration_handoff),
+                                        onClick = onFinishInBackground,
+                                    ),
+                                )
+                            } else {
+                                actions
+                            }
+                        },
+                        // KMK <--
                     )
                 },
                 scrollBehavior = scrollBehavior,

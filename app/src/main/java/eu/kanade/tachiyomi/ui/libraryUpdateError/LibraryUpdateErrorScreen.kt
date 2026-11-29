@@ -9,6 +9,8 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.libraryUpdateError.LibraryUpdateErrorScreen
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
+import mihon.feature.migration.background.EggikuBackgroundMigration
+import mihon.feature.migration.background.EggikuBackgroundMigrationScreen
 import mihon.feature.migration.config.MigrationConfigScreen
 
 class LibraryUpdateErrorScreen : Screen() {
@@ -18,6 +20,9 @@ class LibraryUpdateErrorScreen : Screen() {
         val navigator = LocalNavigator.currentOrThrow
         val screenModel = rememberScreenModel { LibraryUpdateErrorScreenModel() }
         val state by screenModel.state.collectAsState()
+        // KMK -->
+        val bgReport by EggikuBackgroundMigration.report.collectAsState()
+        // KMK <--
 
         LibraryUpdateErrorScreen(
             state = state,
@@ -34,6 +39,13 @@ class LibraryUpdateErrorScreen : Screen() {
             onErrorDelete = screenModel::delete,
             onErrorSelected = screenModel::toggleSelection,
             navigateUp = navigator::pop,
+            // KMK -->
+            onOpenBackgroundMigration = if (bgReport.startedAt > 0L) {
+                { navigator.push(EggikuBackgroundMigrationScreen()) }
+            } else {
+                null
+            },
+            // KMK <--
         )
     }
 }

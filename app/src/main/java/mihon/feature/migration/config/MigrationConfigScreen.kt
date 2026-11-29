@@ -40,6 +40,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,13 +60,16 @@ import eu.kanade.presentation.components.SOURCE_SEARCH_BOX_HEIGHT
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.util.system.LocaleHelper
+import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.flow.update
+import mihon.feature.migration.background.EggikuBackgroundMigration
 import mihon.feature.migration.list.MigrationListScreen
 import sh.calvin.reorderable.ReorderableCollectionItemScope
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.ReorderableLazyListState
 import sh.calvin.reorderable.rememberReorderableLazyListState
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.source.model.Source
 import tachiyomi.domain.source.service.SourceManager
@@ -98,6 +102,9 @@ class MigrationConfigScreen(private val mangaIds: Collection<Long>) : Screen() {
     @Composable
     override fun Content() {
         val navigator = LocalNavigator.currentOrThrow
+        // KMK -->
+        val context = LocalContext.current
+        // KMK <--
 
         val screenModel = rememberScreenModel { ScreenModel() }
         val state by screenModel.state.collectAsState()
@@ -299,6 +306,15 @@ class MigrationConfigScreen(private val mangaIds: Collection<Long>) : Screen() {
                 },
                 // KMK -->
                 isSingleEntry = mangaIds.size == 1,
+                onStartInBackground = { extraSearchQuery ->
+                    migrationSheetOpen = false
+                    EggikuBackgroundMigration.start(
+                        context,
+                        EggikuBackgroundMigration.Request(mangaIds.toList(), extraSearchQuery),
+                    )
+                    context.toast(context.stringResource(KMR.strings.eggiku_bg_migration_started, mangaIds.size))
+                    navigator.pop()
+                },
                 // KMK <--
             )
         }

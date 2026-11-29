@@ -19,6 +19,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -55,6 +56,8 @@ fun MigrationConfigScreenSheet(
     // KMK -->
     fullSettings: Boolean = true,
     isSingleEntry: Boolean = false,
+    /** Eggiku: run the whole migration in the background instead of on the migration screen */
+    onStartInBackground: ((extraSearchQuery: String?) -> Unit)? = null,
     // KMK <--
 ) {
     var extraSearchQuery by rememberSaveable { mutableStateOf("") }
@@ -213,6 +216,27 @@ fun MigrationConfigScreenSheet(
                     ),
                 )
             }
+            // KMK -->
+            if (fullSettings && onStartInBackground != null) {
+                OutlinedButton(
+                    onClick = { onStartInBackground(extraSearchQuery.trim().ifBlank { null }) },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = MaterialTheme.padding.medium),
+                ) {
+                    Text(text = stringResource(KMR.strings.eggiku_bg_migration_start))
+                }
+                Text(
+                    text = stringResource(KMR.strings.eggiku_bg_migration_start_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(
+                        horizontal = MaterialTheme.padding.medium,
+                        vertical = MaterialTheme.padding.small,
+                    ),
+                )
+            }
+            // KMK <--
         }
     }
 }

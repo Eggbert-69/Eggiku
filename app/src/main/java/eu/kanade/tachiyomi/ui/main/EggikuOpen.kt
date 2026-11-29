@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.ui.library.EggikuShelvesScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.stats.EggikuAchievementsScreen
 import eu.kanade.tachiyomi.ui.stats.EggikuRecapScreen
+import mihon.feature.migration.background.EggikuBackgroundMigrationScreen
 import mihon.feature.migration.config.MigrationConfigScreen
 
 // KMK -->
@@ -27,6 +28,7 @@ object EggikuOpen {
     const val LAST_MONTH_WRAP = "last_month_wrap"
     const val SERIES = "series"
     const val SHELVES = "shelves"
+    const val BG_MIGRATION = "bg_migration"
 
     /** Which shelf to open, passed as the id */
     const val SHELF_DROPPED = 0L
@@ -61,6 +63,7 @@ object EggikuOpen {
             LAST_MONTH_WRAP -> navigator.push(EggikuRecapScreen(startMonthOffset = -1))
             SERIES -> navigator.push(MangaScreen(id))
             SHELVES -> navigator.push(EggikuShelvesScreen(startShelf = id.toInt()))
+            BG_MIGRATION -> navigator.push(EggikuBackgroundMigrationScreen())
         }
         return true
     }

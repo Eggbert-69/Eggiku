@@ -18,6 +18,7 @@ import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.FindReplace
 import androidx.compose.material.icons.outlined.FlipToBack
 import androidx.compose.material.icons.outlined.SelectAll
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.outlined.VerticalAlignBottom
 import androidx.compose.material.icons.outlined.VerticalAlignTop
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +45,7 @@ import eu.kanade.presentation.manga.components.Button
 import eu.kanade.tachiyomi.ui.libraryUpdateError.LibraryUpdateErrorItem
 import eu.kanade.tachiyomi.ui.libraryUpdateError.LibraryUpdateErrorScreenState
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -69,6 +71,9 @@ fun LibraryUpdateErrorScreen(
     onErrorDelete: (Long) -> Unit,
     onErrorSelected: (LibraryUpdateErrorItem, Boolean, Boolean) -> Unit,
     navigateUp: () -> Unit,
+    // KMK -->
+    onOpenBackgroundMigration: (() -> Unit)? = null,
+    // KMK <--
 ) {
     BackHandler(enabled = state.selectionMode, onBack = { onSelectAll(false) })
 
@@ -120,6 +125,9 @@ fun LibraryUpdateErrorScreen(
                 onClickInvertSelection = onInvertSelection,
                 onClickDeleteErrors = onErrorsDelete,
                 scrollBehavior = scrollBehavior,
+                // KMK -->
+                onOpenBackgroundMigration = onOpenBackgroundMigration,
+                // KMK <--
             )
         },
         bottomBar = {
@@ -313,22 +321,39 @@ private fun LibraryUpdateErrorAppBar(
     onClickInvertSelection: () -> Unit,
     onClickDeleteErrors: () -> Unit,
     scrollBehavior: TopAppBarScrollBehavior,
+    // KMK -->
+    onOpenBackgroundMigration: (() -> Unit)? = null,
+    // KMK <--
 ) {
     AppBar(
         title = title,
         navigateUp = navigateUp,
         actions = {
-            if (itemCnt > 0) {
-                AppBarActions(
-                    persistentListOf(
+            // KMK -->
+            val actions = buildList<AppBar.AppBarAction> {
+                if (onOpenBackgroundMigration != null) {
+                    add(
+                        AppBar.Action(
+                            title = stringResource(KMR.strings.eggiku_bg_migration_title),
+                            icon = Icons.Outlined.Sync,
+                            onClick = onOpenBackgroundMigration,
+                        ),
+                    )
+                }
+                if (itemCnt > 0) {
+                    // KMK <--
+                    add(
                         AppBar.Action(
                             title = stringResource(MR.strings.action_select_all),
                             icon = Icons.Outlined.SelectAll,
                             onClick = onClickSelectAll,
                         ),
-                    ),
-                )
+                    )
+                    // KMK -->
+                }
             }
+            if (actions.isNotEmpty()) AppBarActions(actions.toImmutableList())
+            // KMK <--
         },
         actionModeCounter = selectedCount,
         onCancelActionMode = onClickUnselectAll,
