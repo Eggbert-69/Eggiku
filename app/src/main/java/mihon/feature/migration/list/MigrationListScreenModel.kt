@@ -579,4 +579,3 @@ class MigrationListScreenModel(
         val mangaIds: List<Long> = items.map { it.manga.id }
     }
 }
-
