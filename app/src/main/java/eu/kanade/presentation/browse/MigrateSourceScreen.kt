@@ -1,6 +1,11 @@
 package eu.kanade.presentation.browse
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,9 +18,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.FindReplace
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.Numbers
+import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material.icons.outlined.SortByAlpha
+import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -57,6 +67,7 @@ import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.theme.header
 import tachiyomi.presentation.core.util.secondaryItemAlpha
+import tachiyomi.source.local.isLocal
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -69,6 +80,11 @@ fun MigrateSourceScreen(
     onToggleSortingMode: () -> Unit,
     // KMK -->
     onChangeSearchQuery: (String?) -> Unit,
+    onToggleSelection: (Source) -> Unit = {},
+    onSelectOldOrMissing: () -> Unit = {},
+    onSelectAll: () -> Unit = {},
+    onClearSelection: () -> Unit = {},
+    onMigrateSelected: () -> Unit = {},
     // KMK <--
 ) {
     val context = LocalContext.current
@@ -85,11 +101,22 @@ fun MigrateSourceScreen(
             MigrateSourceList(
                 list = state.items,
                 contentPadding = contentPadding,
-                onClickItem = onClickItem,
+                // KMK -->
+                // Press and hold picks extensions; while picking, a tap adds or removes one
+                onClickItem = { source -> if (state.selectionMode) onToggleSelection(source) else onClickItem(source) },
                 onLongClickItem = { source ->
-                    val sourceId = source.id.toString()
-                    context.copyToClipboard(sourceId, sourceId)
+                    if (source.isLocal()) {
+                        val sourceId = source.id.toString()
+                        context.copyToClipboard(sourceId, sourceId)
+                    } else {
+                        onToggleSelection(source)
+                    }
                 },
+                onSelectOldOrMissing = onSelectOldOrMissing,
+                onSelectAll = onSelectAll,
+                onClearSelection = onClearSelection,
+                onMigrateSelected = onMigrateSelected,
+                // KMK <--
                 sortingMode = state.sortingMode,
                 onToggleSortingMode = onToggleSortingMode,
                 sortingDirection = state.sortingDirection,
@@ -115,10 +142,16 @@ private fun MigrateSourceList(
     // KMK -->
     state: MigrateSourceScreenModel.State,
     onChangeSearchQuery: (String?) -> Unit,
+    onSelectOldOrMissing: () -> Unit,
+    onSelectAll: () -> Unit,
+    onClearSelection: () -> Unit,
+    onMigrateSelected: () -> Unit,
     // KMK <--
 ) {
     // KMK -->
     val lazyListState = rememberLazyListState()
+
+    BackHandler(enabled = state.selectionMode, onBack = onClearSelection)
     var filterObsoleteSource by rememberSaveable { mutableStateOf(false) }
     val isHentaiEnabled = remember { Injekt.get<ExhPreferences>().isHentaiEnabled().get() }
 
@@ -136,13 +169,36 @@ private fun MigrateSourceList(
                 .padding(start = MaterialTheme.padding.medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            // KMK -->
+            if (state.selectionMode) {
+                IconButton(onClick = onClearSelection) {
+                    Icon(Icons.Outlined.Close, contentDescription = stringResource(MR.strings.action_cancel))
+                }
+            }
+            // KMK <--
             Text(
-                text = stringResource(MR.strings.migration_selection_prompt),
+                text = /* KMK --> */ if (state.selectionMode) {
+                    stringResource(KMR.strings.eggiku_migrate_selected_count, state.selected.size)
+                } else {
+                    // KMK <--
+                    stringResource(MR.strings.migration_selection_prompt)
+                },
                 modifier = Modifier.weight(1f),
                 style = MaterialTheme.typography.header,
             )
 
             // KMK -->
+            IconButton(onClick = onSelectOldOrMissing) {
+                Icon(
+                    Icons.Outlined.Checklist,
+                    contentDescription = stringResource(KMR.strings.eggiku_migrate_select_old),
+                )
+            }
+            if (state.selectionMode) {
+                IconButton(onClick = onSelectAll) {
+                    Icon(Icons.Outlined.SelectAll, contentDescription = stringResource(MR.strings.action_select_all))
+                }
+            }
             IconButton(onClick = { filterObsoleteSource = !filterObsoleteSource }) {
                 Icon(
                     Icons.Outlined.NewReleases,
@@ -211,6 +267,9 @@ private fun MigrateSourceList(
                         count = count,
                         onClickItem = { onClickItem(source) },
                         onLongClickItem = { onLongClickItem(source) },
+                        // KMK -->
+                        selected = source.id in state.selected,
+                        // KMK <--
                     )
                 }
             }
@@ -231,6 +290,29 @@ private fun MigrateSourceList(
                     searchBoxHeight = with(density) { layoutCoordinates.size.height.toDp() }
                 },
             )
+
+            AnimatedVisibility(
+                visible = state.selectionMode,
+                enter = fadeIn() + slideInVertically { it },
+                exit = fadeOut() + slideOutVertically { it },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(MaterialTheme.padding.medium),
+            ) {
+                ExtendedFloatingActionButton(
+                    text = {
+                        Text(
+                            stringResource(
+                                KMR.strings.eggiku_migrate_selected,
+                                state.selected.size,
+                                state.selectedSeriesCount.toInt(),
+                            ),
+                        )
+                    },
+                    icon = { Icon(Icons.Outlined.FindReplace, contentDescription = null) },
+                    onClick = onMigrateSelected,
+                )
+            }
             // KMK <--
         }
     }
@@ -243,9 +325,21 @@ private fun MigrateSourceItem(
     onClickItem: () -> Unit,
     onLongClickItem: () -> Unit,
     modifier: Modifier = Modifier,
+    // KMK -->
+    selected: Boolean = false,
+    // KMK <--
 ) {
     BaseSourceItem(
-        modifier = modifier,
+        modifier = modifier
+            // KMK -->
+            .then(
+                if (selected) {
+                    Modifier.background(MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.shapes.medium)
+                } else {
+                    Modifier
+                },
+            ),
+        // KMK <--
         source = source,
         showLanguageInContent = source.lang != "",
         onClickItem = onClickItem,

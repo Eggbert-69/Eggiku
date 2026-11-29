@@ -128,6 +128,27 @@ abstract class SyncService(
             }
         }
 
+        // KMK -->
+        /**
+         * Eggiku: the categories come from whichever phone moved the series most recently, not from
+         * whichever copy won on the change counter (that's what kept undoing moves like "Up next").
+         */
+        fun pickCategories(winner: BackupManga, local: BackupManga, remote: BackupManga) {
+            val useRemote = when {
+                remote.eggikuCategoriesChangedAt > local.eggikuCategoriesChangedAt -> true
+                local.eggikuCategoriesChangedAt > remote.eggikuCategoriesChangedAt -> false
+                else -> winner === remote
+            }
+            val source = if (useRemote) remote else local
+            val sourceMap = if (useRemote) remoteCategoriesMapByOrder else localCategoriesMapByOrder
+            winner.categories = source.categories.mapNotNull {
+                sourceMap[it]?.let { category -> mergedCategoriesMapByName[category.name]?.order }
+            }
+            winner.eggikuCategoriesChangedAt =
+                maxOf(local.eggikuCategoriesChangedAt, remote.eggikuCategoriesChangedAt)
+        }
+        // KMK <--
+
         logcat(LogPriority.DEBUG, logTag) {
             "Starting merge. Local list size: ${localMangaListSafe.size}, Remote list size: ${remoteMangaListSafe.size}"
         }
@@ -153,14 +174,18 @@ abstract class SyncService(
                             "Keeping local version of ${local.title} with merged chapters."
                         }
                         local.chapters = mergeChapters(local.chapters, remote.chapters)
-                        updateCategories(local, localCategoriesMapByOrder)
+                        // KMK -->
+                        pickCategories(local, local, remote)
+                        // KMK <--
                         local
                     } else {
                         logcat(LogPriority.DEBUG, logTag) {
                             "Keeping remote version of ${remote.title} with merged chapters."
                         }
                         remote.chapters = mergeChapters(local.chapters, remote.chapters)
-                        updateCategories(remote, remoteCategoriesMapByOrder)
+                        // KMK -->
+                        pickCategories(remote, local, remote)
+                        // KMK <--
                         remote
                     }
                 }

@@ -5,6 +5,7 @@ import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalUriHandler
 import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.core.screen.Screen
@@ -15,6 +16,8 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.TabContent
 import eu.kanade.tachiyomi.ui.browse.migration.manga.MigrateMangaScreen
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.coroutines.launch
+import mihon.feature.migration.config.MigrationConfigScreen
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -24,6 +27,9 @@ fun Screen.migrateSourceTab(): TabContent {
     val navigator = LocalNavigator.currentOrThrow
     val screenModel = rememberScreenModel { MigrateSourceScreenModel() }
     val state by screenModel.state.collectAsState()
+    // KMK -->
+    val scope = rememberCoroutineScope()
+    // KMK <--
 
     return TabContent(
         titleRes = MR.strings.label_migration,
@@ -47,6 +53,20 @@ fun Screen.migrateSourceTab(): TabContent {
                 onToggleSortingMode = screenModel::toggleSortingMode,
                 // KMK -->
                 onChangeSearchQuery = screenModel::search,
+                onToggleSelection = { source -> screenModel.toggleSelection(source.id) },
+                onSelectOldOrMissing = screenModel::selectOldOrMissing,
+                onSelectAll = screenModel::selectAll,
+                onClearSelection = screenModel::clearSelection,
+                onMigrateSelected = {
+                    scope.launch {
+                        val ids = screenModel.selectedMangaIds()
+                        if (ids.isNotEmpty()) {
+                            screenModel.clearSelection()
+                            // One setup for everything picked; "Migrate in background" is on that screen
+                            navigator.push(MigrationConfigScreen(ids))
+                        }
+                    }
+                },
                 // KMK <--
             )
         },

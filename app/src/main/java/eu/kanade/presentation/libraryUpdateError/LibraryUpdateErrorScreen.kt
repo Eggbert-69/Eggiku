@@ -2,6 +2,7 @@ package eu.kanade.presentation.libraryUpdateError
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -50,6 +51,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import mihon.feature.migration.background.EggikuBackgroundMigrationCard
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
@@ -169,30 +171,41 @@ fun LibraryUpdateErrorScreen(
             )
         },
     ) { contentPadding ->
-        when {
-            state.isLoading -> LoadingScreen(modifier = Modifier.padding(contentPadding))
-            state.items.isEmpty() -> EmptyScreen(
-                message = stringResource(KMR.strings.info_empty_library_update_errors),
-                modifier = Modifier.padding(contentPadding),
-            )
+        // KMK -->
+        // The background migration's live status sits on top, so coming back here shows how it's going
+        Column(modifier = Modifier.padding(contentPadding)) {
+            if (onOpenBackgroundMigration != null) {
+                EggikuBackgroundMigrationCard(onOpen = onOpenBackgroundMigration)
+            }
+            val bodyModifier = Modifier.weight(1f)
+            // KMK <--
+            when {
+                state.isLoading -> LoadingScreen(modifier = bodyModifier)
+                state.items.isEmpty() -> EmptyScreen(
+                    message = stringResource(KMR.strings.info_empty_library_update_errors),
+                    modifier = bodyModifier,
+                )
 
-            else -> {
-                FastScrollLazyColumn(
-                    // Using modifier instead of contentPadding so we can use stickyHeader
-                    modifier = Modifier.padding(contentPadding),
-                    state = listState,
-                ) {
-                    libraryUpdateErrorUiItems(
-                        uiModels = uiModels,
-                        selectionMode = state.selectionMode,
-                        onErrorSelected = onErrorSelected,
-                        onClick = onClick,
-                        onClickCover = onClickCover,
-                        onDelete = onErrorDelete,
-                    )
+                else -> {
+                    FastScrollLazyColumn(
+                        // Using modifier instead of contentPadding so we can use stickyHeader
+                        modifier = bodyModifier,
+                        state = listState,
+                    ) {
+                        libraryUpdateErrorUiItems(
+                            uiModels = uiModels,
+                            selectionMode = state.selectionMode,
+                            onErrorSelected = onErrorSelected,
+                            onClick = onClick,
+                            onClickCover = onClickCover,
+                            onDelete = onErrorDelete,
+                        )
+                    }
                 }
             }
+        // KMK -->
         }
+        // KMK <--
     }
 }
 

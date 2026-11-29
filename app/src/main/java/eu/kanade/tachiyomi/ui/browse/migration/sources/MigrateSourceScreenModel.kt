@@ -9,8 +9,11 @@ import eu.kanade.domain.source.model.installedExtension
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.components.SEARCH_DEBOUNCE_MILLIS
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.collections.immutable.ImmutableSet
 import kotlinx.collections.immutable.persistentListOf
+import kotlinx.collections.immutable.persistentSetOf
 import kotlinx.collections.immutable.toImmutableList
+import kotlinx.collections.immutable.toImmutableSet
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
@@ -25,7 +28,9 @@ import kotlinx.coroutines.flow.update
 import logcat.LogPriority
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.manga.interactor.GetFavorites
 import tachiyomi.domain.source.model.Source
+import tachiyomi.source.local.isLocal
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -33,6 +38,9 @@ class MigrateSourceScreenModel(
     preferences: SourcePreferences = Injekt.get(),
     private val getSourcesWithFavoriteCount: GetSourcesWithFavoriteCount = Injekt.get(),
     private val setMigrateSorting: SetMigrateSorting = Injekt.get(),
+    // KMK -->
+    private val getFavorites: GetFavorites = Injekt.get(),
+    // KMK <--
 ) : StateScreenModel<MigrateSourceScreenModel.State>(State()) {
 
     private val _channel = Channel<Event>(Int.MAX_VALUE)
@@ -72,6 +80,12 @@ class MigrateSourceScreenModel(
                         it.copy(
                             isLoading = false,
                             items = sources.toImmutableList(),
+                            // KMK -->
+                            // Drop picks for extensions that no longer have series here
+                            selected = it.selected
+                                .filter { id -> sources.any { (source, _) -> source.id == id } }
+                                .toImmutableSet(),
+                            // KMK <--
                         )
                     }
                 }
@@ -114,6 +128,36 @@ class MigrateSourceScreenModel(
             it.copy(searchQuery = query)
         }
     }
+
+    /** Eggiku: pick several extensions and migrate every series from them in one go */
+    fun toggleSelection(sourceId: Long) {
+        mutableState.update {
+            val picked = if (sourceId in it.selected) it.selected - sourceId else it.selected + sourceId
+            it.copy(selected = picked.toImmutableSet())
+        }
+    }
+
+    fun selectOldOrMissing() {
+        mutableState.update { state ->
+            val old = state.items.filter { (source, _) -> source.isOldOrMissing() }.map { it.first.id }
+            state.copy(selected = (state.selected + old).toImmutableSet())
+        }
+    }
+
+    fun selectAll() {
+        mutableState.update { state -> state.copy(selected = state.items.map { it.first.id }.toImmutableSet()) }
+    }
+
+    fun clearSelection() {
+        mutableState.update { it.copy(selected = persistentSetOf()) }
+    }
+
+    /** Every library series from the picked extensions, for one migration */
+    suspend fun selectedMangaIds(): List<Long> {
+        val picked = state.value.selected
+        if (picked.isEmpty()) return emptyList()
+        return getFavorites.await().filter { it.source in picked }.map { it.id }.distinct()
+    }
     // KMK <--
 
     @Immutable
@@ -124,12 +168,23 @@ class MigrateSourceScreenModel(
         val sortingDirection: SetMigrateSorting.Direction = SetMigrateSorting.Direction.ASCENDING,
         // KMK -->
         val searchQuery: String? = null,
+        val selected: ImmutableSet<Long> = persistentSetOf(),
         // KMK <--
     ) {
         val isEmpty = items.isEmpty()
+
+        // KMK -->
+        val selectionMode: Boolean get() = selected.isNotEmpty()
+        val selectedSeriesCount: Long get() = items.filter { it.first.id in selected }.sumOf { it.second }
+        // KMK <--
     }
 
     sealed interface Event {
         data object FailedFetchingSourcesWithCount : Event
     }
 }
+
+// KMK -->
+/** Eggiku: extensions that are uninstalled (stub) or marked obsolete */
+fun Source.isOldOrMissing(): Boolean = !isLocal() && (isStub || installedExtension?.isObsolete == true)
+// KMK <--

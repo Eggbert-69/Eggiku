@@ -70,6 +70,9 @@ class BackupManga(
 
     // Eggiku: your own tags on this series
     @ProtoNumber(1103) var eggikuTags: List<String> = emptyList(),
+
+    // Eggiku: when this series' categories were last changed (Fold sync keeps the newest)
+    @ProtoNumber(1104) var eggikuCategoriesChangedAt: Long = 0,
     // KMK <--
 
 ) {

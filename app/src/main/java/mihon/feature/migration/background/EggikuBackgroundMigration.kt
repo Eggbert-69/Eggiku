@@ -92,6 +92,8 @@ object EggikuBackgroundMigration {
         val held: List<Move> = emptyList(),
         val notFound: List<Long> = emptyList(),
         val failed: List<Long> = emptyList(),
+        /** You closed the status card on the errors screen for this run */
+        val cardDismissed: Boolean = false,
     ) {
         val running: Boolean get() = startedAt > 0 && finishedAt == 0L
         val needsLook: Boolean get() = held.isNotEmpty() || notFound.isNotEmpty()
@@ -178,6 +180,11 @@ object EggikuBackgroundMigration {
     fun skipHeld(pair: Move) = updateReport { it.copy(held = it.held - pair, notFound = it.notFound + pair.oldId) }
 
     fun clearNotFound() = updateReport { it.copy(notFound = emptyList()) }
+
+    fun dismissCard() = updateReport { it.copy(cardDismissed = true) }
+
+    /** "Background migration done" notification; the progress one has to stay while it runs (Android rule) */
+    fun doneNotificationPref() = preferenceStore.getBoolean("eggiku_bg_migration_done_notify", true)
 
     class MigrationWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
@@ -391,6 +398,7 @@ object EggikuBackgroundMigration {
             val context = applicationContext
             val report = _report.value
             context.cancelNotification(ID_PROGRESS)
+            if (!doneNotificationPref().get()) return
             context.notify(
                 ID_DONE,
                 context.notificationBuilder(Notifications.CHANNEL_COMMON) {

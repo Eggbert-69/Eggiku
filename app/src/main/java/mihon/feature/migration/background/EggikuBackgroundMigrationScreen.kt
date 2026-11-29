@@ -15,6 +15,7 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -50,6 +51,7 @@ import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
+import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -106,6 +108,30 @@ class EggikuBackgroundMigrationScreen : Screen() {
                             }
                         },
                     )
+                }
+
+                item {
+                    val notifyDone by remember { EggikuBackgroundMigration.doneNotificationPref() }.collectAsState()
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable { EggikuBackgroundMigration.doneNotificationPref().set(!notifyDone) }
+                            .padding(horizontal = 16.dp, vertical = 8.dp),
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(stringResource(KMR.strings.eggiku_bg_migration_done_notify))
+                            Text(
+                                text = stringResource(KMR.strings.eggiku_bg_migration_done_notify_hint),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = notifyDone,
+                            onCheckedChange = { EggikuBackgroundMigration.doneNotificationPref().set(it) },
+                        )
+                    }
                 }
 
                 if (report.held.isNotEmpty()) {

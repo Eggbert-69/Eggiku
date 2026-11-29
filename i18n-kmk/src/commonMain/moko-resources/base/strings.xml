@@ -632,6 +632,14 @@
     <string name="eggiku_bg_migration_clear">Clear</string>
     <string name="eggiku_bg_migration_search_manually">Search these</string>
     <string name="eggiku_bg_migration_none">No background migrations yet</string>
+    <string name="eggiku_bg_migration_close">Close</string>
+    <string name="eggiku_bg_migration_details">Details</string>
+    <string name="eggiku_bg_migration_review">Review %1$d</string>
+    <string name="eggiku_bg_migration_done_notify">Notify me when it\'s done</string>
+    <string name="eggiku_bg_migration_done_notify_hint">Progress also shows on the errors screen. Android keeps a small notification while it runs.</string>
+    <string name="eggiku_migrate_select_old">Select all old/missing</string>
+    <string name="eggiku_migrate_selected">Migrate %1$d extensions (%2$d series)</string>
+    <string name="eggiku_migrate_selected_count">%1$d selected</string>
     <string name="eggiku_migration_cover_size">Cover %1$s</string>
     <string name="eggiku_migration_best">Best</string>
     <string name="eggiku_migration_candidate_line">%1$d chapters, up to %2$s, updated %3$s. Keeps %4$d of %5$d read.</string>

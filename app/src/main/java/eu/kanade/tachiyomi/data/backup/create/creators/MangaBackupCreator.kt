@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.data.backup.models.backupMergedMangaReferenceMapper
 import eu.kanade.tachiyomi.data.backup.models.backupTrackMapper
 import eu.kanade.tachiyomi.data.music.EggikuMusicPreferences
 import eu.kanade.tachiyomi.data.rating.EggikuRatings
+import eu.kanade.tachiyomi.data.sync.EggikuCategoryStamps
 import eu.kanade.tachiyomi.data.tags.EggikuTags
 import eu.kanade.tachiyomi.source.online.MetadataSource
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
@@ -62,6 +63,7 @@ class MangaBackupCreator(
         mangaObject.eggikuPlaylistAutoStart = musicPreferences.seriesAutoStart(manga.id).get()
         mangaObject.eggikuRating = EggikuRatings.get(manga.id)
         mangaObject.eggikuTags = EggikuTags.assignments()[manga.id].orEmpty()
+        mangaObject.eggikuCategoriesChangedAt = EggikuCategoryStamps.get(manga.id)
         // KMK <--
 
         // SY -->

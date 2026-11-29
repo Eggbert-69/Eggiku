@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupMergedMangaReference
 import eu.kanade.tachiyomi.data.backup.models.BackupTracking
 import eu.kanade.tachiyomi.data.music.EggikuMusicPreferences
 import eu.kanade.tachiyomi.data.rating.EggikuRatings
+import eu.kanade.tachiyomi.data.sync.EggikuCategoryStamps
 import eu.kanade.tachiyomi.data.tags.EggikuTags
 import exh.EXHMigrations
 import exh.source.MERGED_SOURCE_ID
@@ -116,6 +117,9 @@ class MangaRestorer(
                 val musicPreferences = Injekt.get<EggikuMusicPreferences>()
                 musicPreferences.seriesPlaylist(restoredManga.id).set(link)
                 musicPreferences.seriesAutoStart(restoredManga.id).set(backupManga.eggikuPlaylistAutoStart)
+            }
+            if (backupManga.eggikuCategoriesChangedAt > 0L) {
+                EggikuCategoryStamps.set(restoredManga.id, backupManga.eggikuCategoriesChangedAt)
             }
             if (backupManga.eggikuRating in 1..5) {
                 EggikuRatings.set(restoredManga.id, backupManga.eggikuRating)
@@ -413,7 +417,11 @@ class MangaRestorer(
             }
         }
 
-        if (mangaCategoriesToUpdate.isNotEmpty()) {
+        // KMK -->
+        // Fold sync: a series taken out of every category on the other phone goes back to Default here too
+        val clearAll = isSync && categories.isEmpty()
+        // KMK <--
+        if (mangaCategoriesToUpdate.isNotEmpty() /* KMK --> */ || clearAll /* KMK <-- */) {
             handler.await(true) {
                 mangas_categoriesQueries.deleteMangaCategoryByMangaId(manga.id)
                 mangaCategoriesToUpdate.forEach { (mangaId, categoryId) ->
