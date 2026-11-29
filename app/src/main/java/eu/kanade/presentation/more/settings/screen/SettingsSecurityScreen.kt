@@ -42,6 +42,7 @@ import androidx.fragment.app.FragmentActivity
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.tachiyomi.core.security.PrivacyPreferences
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
@@ -81,7 +82,20 @@ object SettingsSecurityScreen : SearchableSettings {
     override fun getPreferences(): List<Preference> {
         val securityPreferences = remember { Injekt.get<SecurityPreferences>() }
         val privacyPreferences = remember { Injekt.get<PrivacyPreferences>() }
-        return buildList(3) {
+        // KMK -->
+        val basePreferences = remember { Injekt.get<BasePreferences>() }
+        // KMK <--
+        return buildList(4) {
+            // KMK -->
+            // Eggiku: moved here from the More tab
+            add(
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = basePreferences.incognitoMode(),
+                    title = stringResource(MR.strings.pref_incognito_mode),
+                    subtitle = stringResource(MR.strings.pref_incognito_mode_summary),
+                ),
+            )
+            // KMK <--
             add(getSecurityGroup(securityPreferences))
             // KMK -->
             add(getLockedCategoriesGroup())

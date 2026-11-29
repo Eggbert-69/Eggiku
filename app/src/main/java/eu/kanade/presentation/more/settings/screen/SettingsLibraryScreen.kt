@@ -15,6 +15,7 @@ import androidx.core.content.ContextCompat
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import eu.kanade.domain.base.BasePreferences
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.components.EggikuSpoilerShield
 import eu.kanade.presentation.more.settings.Preference
@@ -63,7 +64,18 @@ object SettingsLibraryScreen : SearchableSettings {
         val libraryPreferences = remember { Injekt.get<LibraryPreferences>() }
         val allCategories by getCategories.subscribe().collectAsState(initial = emptyList())
 
+        // KMK -->
+        val basePreferences = remember { Injekt.get<BasePreferences>() }
+        // KMK <--
         return listOf(
+            // KMK -->
+            // Eggiku: moved here from the More tab
+            Preference.PreferenceItem.SwitchPreference(
+                preference = basePreferences.downloadedOnly(),
+                title = stringResource(MR.strings.label_downloaded_only),
+                subtitle = stringResource(MR.strings.downloaded_only_summary),
+            ),
+            // KMK <--
             getCategoriesGroup(LocalNavigator.currentOrThrow, allCategories, libraryPreferences),
             getGlobalUpdateGroup(allCategories, libraryPreferences),
             getBehaviorGroup(libraryPreferences),

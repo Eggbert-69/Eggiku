@@ -1,21 +1,25 @@
 package eu.kanade.presentation.more
 
-import androidx.compose.animation.graphics.res.animatedVectorResource
-import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
-import androidx.compose.animation.graphics.vector.AnimatedImageVector
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.CloudOff
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.outlined.CollectionsBookmark
+import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
@@ -23,46 +27,52 @@ import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.QueryStats
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SystemUpdate
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.LocalNavigator
-import eu.kanade.presentation.avatar.EggikuAchievementsMoreCard
-import eu.kanade.presentation.avatar.EggikuAvatarMoreCard
-import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
-import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
+import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.presentation.avatar.rememberEggikuAvatarCatalog
+import eu.kanade.presentation.avatar.rememberMyEggikuAvatar
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
+import eu.kanade.presentation.util.relativeTimeSpanString
 import eu.kanade.presentation.util.toDurationString
-import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.achievements.EggikuAchievements
+import eu.kanade.tachiyomi.data.achievements.EggikuCompare
+import eu.kanade.tachiyomi.data.avatar.EggikuAvatarProgress
+import eu.kanade.tachiyomi.data.backup.EggikuBackupHealth
 import eu.kanade.tachiyomi.data.eggikuupdate.EggikuUpdates
 import eu.kanade.tachiyomi.data.stats.EggikuReadingLog
 import eu.kanade.tachiyomi.ui.avatar.EggikuAvatarEditorScreen
+import eu.kanade.tachiyomi.ui.library.EggikuShelvesScreen
 import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import eu.kanade.tachiyomi.ui.more.EggikuUpdateScreen
 import eu.kanade.tachiyomi.ui.stats.EggikuAchievementsScreen
+import eu.kanade.tachiyomi.ui.stats.EggikuRankTreeScreen
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import exh.pref.DelegateSourcePreferences
 import exh.source.ExhPreferences
 import tachiyomi.core.common.Constants
+import tachiyomi.domain.backup.service.BackupPreferences
+import tachiyomi.domain.libraryUpdateError.interactor.GetLibraryUpdateErrors
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
-import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.TextButton
 import tachiyomi.presentation.core.components.material.padding
-import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
@@ -99,191 +109,186 @@ fun MoreScreen(
     val delegateSourcePreferences = remember { Injekt.get<DelegateSourcePreferences>() }
     // SY <--
 
-    Scaffold { contentPadding ->
-        ScrollbarLazyColumn(
-            // KMK: use contentPadding as preferable padding for ScrollbarLazyColumn when not using stickyHeader
-            contentPadding = contentPadding,
-        ) {
-            item {
-                LogoHeader()
-            }
-            // KMK -->
-            item {
-                val navigator = LocalNavigator.current
-                EggikuAvatarMoreCard(onClick = { navigator?.push(EggikuAvatarEditorScreen()) })
-            }
-            item {
-                val navigator = LocalNavigator.current
-                EggikuAchievementsMoreCard(onClick = { navigator?.push(EggikuAchievementsScreen()) })
-            }
-            // KMK <--
-            item {
-                SwitchPreferenceWidget(
-                    title = stringResource(MR.strings.label_downloaded_only),
-                    subtitle = stringResource(MR.strings.downloaded_only_summary),
-                    icon = Icons.Outlined.CloudOff,
-                    checked = downloadedOnly,
-                    onCheckedChanged = onDownloadedOnlyChange,
-                )
-            }
-            item {
-                SwitchPreferenceWidget(
-                    title = stringResource(MR.strings.pref_incognito_mode),
-                    subtitle = stringResource(MR.strings.pref_incognito_mode_summary),
-                    // KMK -->
-                    icon = rememberAnimatedVectorPainter(
-                        AnimatedImageVector.animatedVectorResource(R.drawable.anim_incognito),
-                        incognitoMode,
-                    ),
-                    // KMK <--
-                    checked = incognitoMode,
-                    onCheckedChanged = onIncognitoModeChange,
-                )
-            }
+    // KMK -->
+    // Eggiku More tab: avatar and rank up top, a few stats, shortcut tiles and a short list.
+    // Downloaded only and Incognito moved to Settings (Library and Privacy).
+    val navigator = LocalNavigator.current
+    val context = LocalContext.current
+    val catalog = rememberEggikuAvatarCatalog()
+    val avatar = rememberMyEggikuAvatar()
+    val earned by remember { EggikuAchievements.earnedPref() }.collectAsState()
+    val nickname by remember { EggikuCompare.nickname() }.collectAsState()
+    val progress = remember(earned) { EggikuAvatarProgress.mine() }
+    val log = remember(earned) { EggikuReadingLog.all() }
+    val today = remember { EggikuReadingLog.today() }
+    val weekSeconds = remember(log) { EggikuReadingLog.sum(log, EggikuReadingLog.weekStart(), today).seconds }
+    val streak = remember(log) { EggikuReadingLog.streak(log, today).current }
+    val badges = remember(earned) { EggikuAchievements.earned().size.coerceAtMost(EggikuAchievements.totalCount) }
+    val errors by remember { Injekt.get<GetLibraryUpdateErrors>().subscribe() }.collectAsState(initial = emptyList())
+    val uiPreferences = remember { Injekt.get<UiPreferences>() }
+    val theme by uiPreferences.appTheme().collectAsState()
+    val backupPreferences = remember { Injekt.get<BackupPreferences>() }
+    val lastBackup by backupPreferences.lastBackupTime().collectAsState()
+    val backupInterval by backupPreferences.backupInterval().collectAsState()
+    val backupError by backupPreferences.lastBackupError().collectAsState()
+    val cloudError by backupPreferences.cloudCopyLastError().collectAsState()
+    val available by EggikuUpdates.availableTag().collectAsState()
+    val seenTag by EggikuUpdates.lastSeenTag().collectAsState()
+    val pending = when (val queue = downloadQueueStateProvider()) {
+        DownloadQueueState.Stopped -> 0
+        is DownloadQueueState.Paused -> queue.pending
+        is DownloadQueueState.Downloading -> queue.pending
+    }
 
-            item { HorizontalDivider() }
+    val actions = buildList {
+        add(EggikuMoreAction(Icons.Outlined.GetApp, stringResource(KMR.strings.more_downloads), pending, onClickDownloadQueue))
+        add(
+            EggikuMoreAction(Icons.Outlined.EmojiEvents, stringResource(KMR.strings.ach_title)) {
+                navigator?.push(EggikuAchievementsScreen())
+            },
+        )
+        add(EggikuMoreAction(Icons.Outlined.QueryStats, stringResource(MR.strings.label_stats), onClick = onClickStats))
+        add(
+            EggikuMoreAction(Icons.Outlined.CollectionsBookmark, stringResource(KMR.strings.shelf_title)) {
+                navigator?.push(EggikuShelvesScreen())
+            },
+        )
+        add(EggikuMoreAction(Icons.AutoMirrored.Outlined.Label, stringResource(MR.strings.categories), onClick = onClickCategories))
+        add(
+            EggikuMoreAction(
+                Icons.Outlined.NewReleases,
+                stringResource(KMR.strings.more_errors),
+                errors.size,
+                onClickLibraryUpdateErrors,
+            ),
+        )
+        // SY -->
+        if (!showNavUpdates) {
+            add(EggikuMoreAction(Icons.Outlined.NewReleases, stringResource(MR.strings.label_recent_updates), onClick = onClickUpdates))
+        }
+        if (!showNavHistory) {
+            add(EggikuMoreAction(Icons.Outlined.History, stringResource(MR.strings.label_recent_manga), onClick = onClickHistory))
+        }
+        if (exhPreferences.isHentaiEnabled().get() || delegateSourcePreferences.delegateSources().get()) {
+            add(EggikuMoreAction(Icons.AutoMirrored.Outlined.PlaylistAdd, stringResource(SYMR.strings.eh_batch_add), onClick = onClickBatchAdd))
+        }
+        // SY <--
+    }
+    val health = EggikuBackupHealth.level(lastBackup, backupInterval, backupError, cloudError)
+    val rows = listOf(
+        EggikuMoreRow(
+            Icons.Outlined.Settings,
+            stringResource(MR.strings.label_settings),
+            summary = theme.titleRes?.let { stringResource(it) },
+            onClick = onClickSettings,
+        ),
+        EggikuMoreRow(
+            Icons.Outlined.CloudUpload,
+            stringResource(KMR.strings.more_backup),
+            summary = if (lastBackup > 0) relativeTimeSpanString(lastBackup) else stringResource(KMR.strings.more_backup_never),
+            dot = when (health) {
+                EggikuBackupHealth.Level.GOOD -> Color(0xFF7FAF6E)
+                EggikuBackupHealth.Level.WARNING -> Color(0xFFE0B040)
+                EggikuBackupHealth.Level.PROBLEM -> Color(0xFFE05A4F)
+            },
+            onClick = onClickDataAndStorage,
+        ),
+        EggikuMoreRow(
+            Icons.Outlined.SystemUpdate,
+            stringResource(KMR.strings.eggiku_updates),
+            summary = if (available.isNotEmpty() && available != seenTag) {
+                stringResource(KMR.strings.eggiku_update_new_build)
+            } else {
+                stringResource(KMR.strings.eggiku_update_based_on, EggikuUpdates.baseVersion)
+            },
+            onClick = { navigator?.push(EggikuUpdateScreen()) },
+        ),
+        EggikuMoreRow(Icons.Outlined.Info, stringResource(MR.strings.pref_category_about), onClick = onClickAbout),
+        EggikuMoreRow(
+            Icons.AutoMirrored.Outlined.HelpOutline,
+            stringResource(MR.strings.label_help),
+            onClick = { uriHandler.openUri(Constants.URL_HELP) },
+        ),
+    )
+    val name = nickname.ifBlank { stringResource(KMR.strings.avatar_title) }
 
-            // SY -->
-            if (!showNavUpdates) {
-                item {
-                    TextPreferenceWidget(
-                        title = stringResource(MR.strings.label_recent_updates),
-                        icon = Icons.Outlined.NewReleases,
-                        onPreferenceClick = onClickUpdates,
-                    )
-                }
-            }
-            if (!showNavHistory) {
-                item {
-                    TextPreferenceWidget(
-                        title = stringResource(MR.strings.label_recent_manga),
-                        icon = Icons.Outlined.History,
-                        onPreferenceClick = onClickHistory,
-                    )
-                }
-            }
-            // SY <--
-
-            item {
-                val downloadQueueState = downloadQueueStateProvider()
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.label_download_queue),
-                    subtitle = when (downloadQueueState) {
-                        DownloadQueueState.Stopped -> null
-                        is DownloadQueueState.Paused -> {
-                            val pending = downloadQueueState.pending
-                            if (pending == 0) {
-                                stringResource(MR.strings.paused)
-                            } else {
-                                "${stringResource(MR.strings.paused)} • ${
-                                    pluralStringResource(
-                                        MR.plurals.download_queue_summary,
-                                        count = pending,
-                                        pending,
-                                    )
-                                }"
-                            }
-                        }
-                        is DownloadQueueState.Downloading -> {
-                            val pending = downloadQueueState.pending
-                            pluralStringResource(MR.plurals.download_queue_summary, count = pending, pending)
-                        }
-                    },
-                    icon = Icons.Outlined.GetApp,
-                    onPreferenceClick = onClickDownloadQueue,
-                )
-            }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.categories),
-                    icon = Icons.AutoMirrored.Outlined.Label,
-                    onPreferenceClick = onClickCategories,
-                )
-            }
-            item {
-                // KMK -->
-                val weekSeconds = remember {
-                    EggikuReadingLog.sum(EggikuReadingLog.all(), EggikuReadingLog.weekStart(), EggikuReadingLog.today()).seconds
-                }
-                // KMK <--
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.label_stats),
-                    // KMK -->
-                    subtitle = weekSeconds.takeIf { it >= 60 }?.let {
-                        stringResource(KMR.strings.more_stats_week, it.seconds.toDurationString(LocalContext.current, ""))
-                    },
-                    // KMK <--
-                    icon = Icons.Outlined.QueryStats,
-                    onPreferenceClick = onClickStats,
-                )
-            }
-            // KMK -->
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(KMR.strings.option_label_library_update_errors),
-                    icon = Icons.Outlined.NewReleases,
-                    onPreferenceClick = onClickLibraryUpdateErrors,
-                )
-            }
-            // KMK <--
-            // KMK -->
-            // Eggiku: Data and storage lives in Settings (Backup and sync) now
-            // KMK <--
-            // SY -->
-            if (exhPreferences.isHentaiEnabled().get() || delegateSourcePreferences.delegateSources().get()) {
-                item {
-                    TextPreferenceWidget(
-                        title = stringResource(SYMR.strings.eh_batch_add),
-                        icon = Icons.AutoMirrored.Outlined.PlaylistAdd,
-                        onPreferenceClick = onClickBatchAdd,
-                    )
-                }
-            }
-            // SY <--
-
-            item { HorizontalDivider() }
-
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.label_settings),
-                    icon = Icons.Outlined.Settings,
-                    onPreferenceClick = onClickSettings,
-                )
-            }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.pref_category_about),
-                    icon = Icons.Outlined.Info,
-                    onPreferenceClick = onClickAbout,
-                )
-            }
-            item {
-                TextPreferenceWidget(
-                    title = stringResource(MR.strings.label_help),
-                    icon = Icons.AutoMirrored.Outlined.HelpOutline,
-                    onPreferenceClick = { uriHandler.openUri(Constants.URL_HELP) },
-                )
-            }
-            // KMK -->
-            // Eggiku: where the sponsor button was, check GitHub for a newer Eggiku build
-            item {
-                val navigator = LocalNavigator.current
-                val available by EggikuUpdates.availableTag().collectAsState()
-                val seen by EggikuUpdates.lastSeenTag().collectAsState()
-                TextPreferenceWidget(
-                    title = stringResource(KMR.strings.eggiku_updates),
-                    subtitle = if (available.isNotEmpty() && available != seen) {
-                        stringResource(KMR.strings.eggiku_update_new_build)
-                    } else {
-                        stringResource(KMR.strings.eggiku_update_based_on, EggikuUpdates.baseVersion)
-                    },
-                    icon = Icons.Outlined.SystemUpdate,
-                    onPreferenceClick = { navigator?.push(EggikuUpdateScreen()) },
-                )
-            }
-            // KMK <--
+    @Composable
+    fun Stats(modifier: Modifier = Modifier) {
+        Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            EggikuMoreStat(
+                value = if (weekSeconds >= 60) weekSeconds.seconds.toDurationString(context, "0m") else "0m",
+                label = stringResource(KMR.strings.more_stat_week),
+                onClick = onClickStats,
+                modifier = Modifier.weight(1f),
+            )
+            EggikuMoreStat(
+                value = "🔥 $streak",
+                label = stringResource(KMR.strings.more_stat_streak),
+                onClick = onClickStats,
+                modifier = Modifier.weight(1f),
+            )
+            EggikuMoreStat(
+                value = "$badges/${EggikuAchievements.totalCount}",
+                label = stringResource(KMR.strings.ach_badges),
+                onClick = { navigator?.push(EggikuAchievementsScreen()) },
+                modifier = Modifier.weight(1f),
+            )
         }
     }
+
+    Scaffold { contentPadding ->
+        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+            val wide = maxWidth >= 600.dp
+            val scroll = rememberScrollState()
+            val pad = Modifier
+                .fillMaxSize()
+                .verticalScroll(scroll)
+                .padding(contentPadding)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
+            if (wide) {
+                // Unfolded: avatar and stats on one half, shortcuts and the list on the other
+                Row(modifier = pad, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        EggikuMoreHero(
+                            avatar = avatar,
+                            progress = progress,
+                            catalog = catalog,
+                            name = name,
+                            centered = true,
+                            onCustomize = { navigator?.push(EggikuAvatarEditorScreen()) },
+                            onRankTree = { navigator?.push(EggikuRankTreeScreen()) },
+                        )
+                        EggikuMoreGap()
+                        Stats()
+                    }
+                    Column(modifier = Modifier.weight(1f)) {
+                        EggikuMoreActionGrid(actions)
+                        EggikuMoreGap()
+                        EggikuMoreList(rows)
+                    }
+                }
+            } else {
+                Column(modifier = pad) {
+                    EggikuMoreHero(
+                        avatar = avatar,
+                        progress = progress,
+                        catalog = catalog,
+                        name = name,
+                        centered = false,
+                        onCustomize = { navigator?.push(EggikuAvatarEditorScreen()) },
+                        onRankTree = { navigator?.push(EggikuRankTreeScreen()) },
+                    )
+                    EggikuMoreGap()
+                    Stats()
+                    EggikuMoreGap()
+                    EggikuMoreActionGrid(actions)
+                    EggikuMoreGap()
+                    EggikuMoreList(rows)
+                }
+            }
+        }
+    }
+    // KMK <--
 }
 
 // KMK -->
