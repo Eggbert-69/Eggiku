@@ -76,6 +76,16 @@ object EggikuShelves {
         val key: String get() = "$sourceId|$url"
     }
 
+    /** An official relation Universe knows about but couldn't find in any of your sources */
+    @Serializable
+    data class Missing(
+        val title: String,
+        val kind: String,
+        val titles: List<String> = emptyList(),
+    ) {
+        val kindEnum: Kind get() = Kind.entries.firstOrNull { it.name == kind } ?: Kind.SIDE_STORY
+    }
+
     @Serializable
     data class Store(
         val dropped: Map<Long, Drop> = emptyMap(),
@@ -90,6 +100,8 @@ object EggikuShelves {
         val announced: Set<Long> = emptySet(),
         /** Dropped series already given a second-chance nudge */
         val nudged: Set<Long> = emptySet(),
+        /** Series id -> official relations Universe couldn't find in your sources */
+        val missing: Map<Long, List<Missing>> = emptyMap(),
     )
 
     private val json = Json {

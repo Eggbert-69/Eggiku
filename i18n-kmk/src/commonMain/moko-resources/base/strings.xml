@@ -1390,4 +1390,11 @@
     <string name="tree_status_new">Not started</string>
     <string name="tree_prestige_rewards">Prestige rewards</string>
     <string name="tree_locked_until">Finish your current branch to switch</string>
+    <string name="universe_checking">Checking MangaUpdates and AniList…</string>
+    <string name="universe_check_now">Check Universe now</string>
+    <string name="universe_check_not_found">Couldn\'t find this series on MangaUpdates or AniList</string>
+    <string name="universe_check_none">No official sequels or spin-offs listed for this series</string>
+    <string name="universe_check_result">Linked %1$d, added %2$d, couldn\'t find %3$d</string>
+    <string name="universe_not_in_sources">not in your sources</string>
+    <string name="universe_find">Find</string>
 </resources>

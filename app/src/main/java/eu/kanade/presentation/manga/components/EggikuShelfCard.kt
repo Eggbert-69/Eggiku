@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -16,11 +17,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.HourglassEmpty
+import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Replay
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -44,9 +47,13 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import eu.kanade.tachiyomi.data.shelves.EggikuShelves
+import eu.kanade.tachiyomi.data.shelves.EggikuUniverseSync
+import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.library.EggikuShelvesScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
+import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.manga.interactor.GetLibraryManga
@@ -90,6 +97,10 @@ fun EggikuShelfCard(manga: Manga, modifier: Modifier = Modifier) {
         }
     }
     val found = store.found.filter { it.parentId == manga.id }
+    // KMK -->
+    val missing = store.missing[manga.id].orEmpty()
+    var checking by remember { mutableStateOf(false) }
+    // KMK <--
 
     var dropDialog by remember { mutableStateOf(false) }
     var linkDialog by remember { mutableStateOf(false) }
@@ -184,12 +195,43 @@ fun EggikuShelfCard(manga: Manga, modifier: Modifier = Modifier) {
                     style = MaterialTheme.typography.labelLarge,
                     modifier = Modifier.weight(1f),
                 )
+                // KMK -->
+                IconButton(
+                    enabled = !checking,
+                    onClick = {
+                        checking = true
+                        scope.launch {
+                            context.toast(context.stringResource(KMR.strings.universe_checking))
+                            val outcome = EggikuUniverseSync.checkNow(context, manga.id)
+                            checking = false
+                            context.toast(
+                                when {
+                                    !outcome.lookedUp -> context.stringResource(KMR.strings.universe_check_not_found)
+                                    outcome.found == 0 -> context.stringResource(KMR.strings.universe_check_none)
+                                    else -> context.stringResource(
+                                        KMR.strings.universe_check_result,
+                                        outcome.linked,
+                                        outcome.added.size,
+                                        outcome.missing,
+                                    )
+                                },
+                            )
+                        }
+                    },
+                ) {
+                    if (checking) {
+                        CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Outlined.Refresh, contentDescription = stringResource(KMR.strings.universe_check_now))
+                    }
+                }
+                // KMK <--
                 TextButton(onClick = { linkDialog = true }) {
                     Icon(Icons.Outlined.Add, contentDescription = null)
                     Text(stringResource(KMR.strings.universe_link))
                 }
             }
-            if (universe.isEmpty()) {
+            if (universe.isEmpty() && missing.isEmpty()) {
                 Text(
                     text = stringResource(KMR.strings.universe_empty),
                     style = MaterialTheme.typography.bodySmall,
@@ -241,6 +283,35 @@ fun EggikuShelfCard(manga: Manga, modifier: Modifier = Modifier) {
                     }
                 }
             }
+            // KMK -->
+            // Official relations that aren't in any of your sources (that Universe could find)
+            missing.forEach { entry ->
+                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 28.dp),
+                    ) {
+                        Text(
+                            text = entry.title,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        Text(
+                            text = stringResource(kindLabel(entry.kindEnum)) + " · " +
+                                stringResource(KMR.strings.universe_not_in_sources),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    TextButton(onClick = { navigator?.push(GlobalSearchScreen(entry.title)) }) {
+                        Text(stringResource(KMR.strings.universe_find))
+                    }
+                }
+            }
+            // KMK <--
             found.forEach { candidate ->
                 Text(
                     text = stringResource(KMR.strings.universe_found, candidate.title),
