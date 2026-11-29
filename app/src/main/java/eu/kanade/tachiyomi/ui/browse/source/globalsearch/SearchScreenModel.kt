@@ -9,11 +9,11 @@ import eu.kanade.domain.manga.model.toSManga
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.util.ioCoroutineScope
 import eu.kanade.tachiyomi.data.search.EggikuAltTitles
+import eu.kanade.tachiyomi.data.search.EggikuCoverSize
 import eu.kanade.tachiyomi.data.search.EggikuSearchGroups
 import eu.kanade.tachiyomi.data.search.EggikuSearchHistory
 import eu.kanade.tachiyomi.data.search.EggikuSearchPrefs
 import eu.kanade.tachiyomi.data.search.EggikuSearchText
-import eu.kanade.tachiyomi.data.search.EggikuCoverSize
 import eu.kanade.tachiyomi.data.search.EggikuSourceHealth
 import eu.kanade.tachiyomi.extension.EggikuNsfwOverride
 import eu.kanade.tachiyomi.extension.ExtensionManager
