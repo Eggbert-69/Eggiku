@@ -1,7 +1,9 @@
 package eu.kanade.tachiyomi.ui.reader.viewer.pager
 
+import android.app.Application
 import android.graphics.Color
 import androidx.annotation.ColorInt
+import eu.kanade.presentation.theme.eggikuThemeBackgroundArgb
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences.LandscapeZoomScaleType
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderPageImageView
@@ -12,6 +14,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.navigation.EdgeNavigation
 import eu.kanade.tachiyomi.ui.reader.viewer.navigation.KindlishNavigation
 import eu.kanade.tachiyomi.ui.reader.viewer.navigation.LNavigation
 import eu.kanade.tachiyomi.ui.reader.viewer.navigation.RightAndLeftNavigation
+import eu.kanade.tachiyomi.util.system.isNightMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
@@ -266,6 +269,9 @@ class PagerConfig(
         pageCanvasColor = when (theme) {
             1 -> Color.BLACK
             2 -> 0x202125
+            // KMK -->
+            4 -> eggikuThemeBackgroundArgb(Injekt.get<Application>(), Injekt.get<Application>().isNightMode())
+            // KMK <--
             else -> Color.WHITE
         }
     }

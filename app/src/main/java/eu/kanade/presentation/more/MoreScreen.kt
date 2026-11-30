@@ -259,6 +259,7 @@ fun MoreScreen(
                         stats = { Stats(it) },
                     )
                     EggikuMoreGap()
+                    EggikuThemeOfWeekCard(modifier = Modifier.padding(bottom = 12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                         Column(modifier = Modifier.weight(1f)) {
                             EggikuMoreActionGrid(actions)
@@ -282,6 +283,7 @@ fun MoreScreen(
                     EggikuMoreGap()
                     Stats()
                     EggikuMoreGap()
+                    EggikuThemeOfWeekCard(modifier = Modifier.padding(bottom = 12.dp))
                     EggikuMoreActionGrid(actions)
                     EggikuMoreGap()
                     EggikuMoreList(rows)

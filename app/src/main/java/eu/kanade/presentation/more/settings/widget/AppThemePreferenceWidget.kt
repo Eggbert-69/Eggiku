@@ -45,7 +45,6 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
-import eu.kanade.domain.ui.model.HiddenAppThemes
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.theme.TachiyomiTheme
 import tachiyomi.core.common.preference.InMemoryPreferenceStore
@@ -85,9 +84,7 @@ private fun AppThemesList(
         AppTheme.entries
             .filterNot { it.titleRes == null }
             // KMK -->
-            .filterNot {
-                it in HiddenAppThemes && !Injekt.get<UiPreferences>().isHiddenThemeUnlocked(it)
-            }
+            .filter { Injekt.get<UiPreferences>().isThemeAvailable(it) }
         // KMK <--
     }
     LazyRow(

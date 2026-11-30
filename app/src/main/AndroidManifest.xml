@@ -290,6 +290,232 @@
                 android:name="android.app.shortcuts"
                 android:resource="@xml/shortcuts" />
         </activity-alias>
+        <!-- KMK: Eggiku theme pack icons -->
+        <activity-alias
+            android:name=".EggikuIconThemeLibraryAtMidnight"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eggiku_icon_theme_libraryatmidnight"
+            android:roundIcon="@mipmap/eggiku_icon_theme_libraryatmidnight"
+            android:targetActivity=".ui.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".EggikuIconThemeKoiPond"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eggiku_icon_theme_koipond"
+            android:roundIcon="@mipmap/eggiku_icon_theme_koipond"
+            android:targetActivity=".ui.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".EggikuIconThemeOldArcade"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eggiku_icon_theme_oldarcade"
+            android:roundIcon="@mipmap/eggiku_icon_theme_oldarcade"
+            android:targetActivity=".ui.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".EggikuIconThemeRainyWindow"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eggiku_icon_theme_rainywindow"
+            android:roundIcon="@mipmap/eggiku_icon_theme_rainywindow"
+            android:targetActivity=".ui.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".EggikuIconThemeParchmentQuill"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eggiku_icon_theme_parchmentquill"
+            android:roundIcon="@mipmap/eggiku_icon_theme_parchmentquill"
+            android:targetActivity=".ui.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".EggikuIconThemeDeepSpaceStation"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eggiku_icon_theme_deepspacestation"
+            android:roundIcon="@mipmap/eggiku_icon_theme_deepspacestation"
+            android:targetActivity=".ui.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".EggikuIconThemeAutumnOrchard"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eggiku_icon_theme_autumnorchard"
+            android:roundIcon="@mipmap/eggiku_icon_theme_autumnorchard"
+            android:targetActivity=".ui.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".EggikuIconThemePorcelain"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eggiku_icon_theme_porcelain"
+            android:roundIcon="@mipmap/eggiku_icon_theme_porcelain"
+            android:targetActivity=".ui.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".EggikuIconThemeVolcanic"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eggiku_icon_theme_volcanic"
+            android:roundIcon="@mipmap/eggiku_icon_theme_volcanic"
+            android:targetActivity=".ui.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".EggikuIconThemeEggCarton"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eggiku_icon_theme_eggcarton"
+            android:roundIcon="@mipmap/eggiku_icon_theme_eggcarton"
+            android:targetActivity=".ui.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".EggikuIconThemeDesertDusk"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eggiku_icon_theme_desertdusk"
+            android:roundIcon="@mipmap/eggiku_icon_theme_desertdusk"
+            android:targetActivity=".ui.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".EggikuIconThemeLighthouse"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eggiku_icon_theme_lighthouse"
+            android:roundIcon="@mipmap/eggiku_icon_theme_lighthouse"
+            android:targetActivity=".ui.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".EggikuIconThemeCherryCola"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eggiku_icon_theme_cherrycola"
+            android:roundIcon="@mipmap/eggiku_icon_theme_cherrycola"
+            android:targetActivity=".ui.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".EggikuIconThemeSeaGlass"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eggiku_icon_theme_seaglass"
+            android:roundIcon="@mipmap/eggiku_icon_theme_seaglass"
+            android:targetActivity=".ui.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
+        <activity-alias
+            android:name=".EggikuIconThemePaperLantern"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/eggiku_icon_theme_paperlantern"
+            android:roundIcon="@mipmap/eggiku_icon_theme_paperlantern"
+            android:targetActivity=".ui.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <meta-data
+                android:name="android.app.shortcuts"
+                android:resource="@xml/shortcuts" />
+        </activity-alias>
         <!-- KMK -->
 
         <activity

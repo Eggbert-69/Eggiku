@@ -69,6 +69,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import coil3.compose.AsyncImage
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.presentation.avatar.EGGIKU_AVATAR_ASSETS
 import eu.kanade.presentation.avatar.EggikuAvatarImage
 import eu.kanade.presentation.avatar.EggikuRankProgress
@@ -700,6 +701,9 @@ class EggikuAvatarEditorScreen : Screen() {
                     unlock.condition.orEmpty()
                 }
             }
+            "theme" -> AppTheme.entries.firstOrNull { it.name == unlock.key }?.titleRes
+                ?.let { stringResource(KMR.strings.avatar_comes_with_theme, stringResource(it)) }
+                ?: unlock.condition.orEmpty()
             // KMK <--
             else -> ""
         }

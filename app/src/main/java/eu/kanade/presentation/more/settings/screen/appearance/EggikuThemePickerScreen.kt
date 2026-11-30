@@ -43,13 +43,13 @@ import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.domain.ui.model.EggikuThemeMood
-import eu.kanade.domain.ui.model.HiddenAppThemes
 import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.domain.ui.model.inMood
 import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemePreviewItem
+import eu.kanade.presentation.theme.EggikuThemePacks
 import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.presentation.util.Screen
 import kotlinx.coroutines.delay
@@ -101,10 +101,11 @@ class EggikuThemePickerScreen : Screen() {
             }
         }
 
-        val themes = remember(mood) {
+        val showAll by remember { prefs.showAllThemes() }.collectAsState()
+        val themes = remember(mood, showAll) {
             AppTheme.entries
                 .filterNot { it.titleRes == null }
-                .filterNot { it in HiddenAppThemes && !prefs.isHiddenThemeUnlocked(it) }
+                .filter { prefs.isThemeAvailable(it) }
                 .filter { it.inMood(mood) }
         }
 
@@ -117,6 +118,7 @@ class EggikuThemePickerScreen : Screen() {
                 EggikuThemeUndo.previous = null
             }
             prefs.appTheme().set(theme)
+            EggikuThemePacks.apply(context, theme)
             (context as? Activity)?.let { ActivityCompat.recreate(it) }
         }
 

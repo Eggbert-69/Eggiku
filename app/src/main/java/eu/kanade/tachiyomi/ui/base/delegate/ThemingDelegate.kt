@@ -4,6 +4,7 @@ import android.app.Activity
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.util.system.isNightMode
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -25,7 +26,12 @@ interface ThemingDelegate {
 class ThemingDelegateImpl : ThemingDelegate {
     override fun applyAppTheme(activity: Activity) {
         val uiPreferences = Injekt.get<UiPreferences>()
-        ThemingDelegate.getThemeResIds(uiPreferences.appTheme().get(), uiPreferences.themeDarkAmoled().get())
+        ThemingDelegate.getThemeResIds(
+            // KMK -->
+            uiPreferences.effectiveTheme(activity.isNightMode()),
+            // KMK <--
+            uiPreferences.themeDarkAmoled().get(),
+        )
             .forEach(activity::setTheme)
     }
 }
@@ -83,5 +89,20 @@ private val themeResources: Map<AppTheme, Int> = mapOf(
     AppTheme.OBSIDIAN_JADE to R.style.Theme_Tachiyomi_GreenApple,
     AppTheme.GRAPHITE to R.style.Theme_Tachiyomi_Monochrome,
     AppTheme.SMOKED_AMETHYST to R.style.Theme_Tachiyomi_Lavender,
+    AppTheme.LIBRARY_AT_MIDNIGHT to R.style.Theme_Tachiyomi_Yotsuba,
+    AppTheme.KOI_POND to R.style.Theme_Tachiyomi_TealTurquoise,
+    AppTheme.OLD_ARCADE to R.style.Theme_Tachiyomi_MidnightDusk,
+    AppTheme.RAINY_WINDOW to R.style.Theme_Tachiyomi_TidalWave,
+    AppTheme.PARCHMENT_QUILL to R.style.Theme_Tachiyomi_Yotsuba,
+    AppTheme.DEEP_SPACE_STATION to R.style.Theme_Tachiyomi_Monochrome,
+    AppTheme.AUTUMN_ORCHARD to R.style.Theme_Tachiyomi_StrawberryDaiquiri,
+    AppTheme.PORCELAIN to R.style.Theme_Tachiyomi_TidalWave,
+    AppTheme.VOLCANIC to R.style.Theme_Tachiyomi_StrawberryDaiquiri,
+    AppTheme.EGG_CARTON to R.style.Theme_Tachiyomi_Yotsuba,
+    AppTheme.DESERT_DUSK to R.style.Theme_Tachiyomi_Lavender,
+    AppTheme.LIGHTHOUSE to R.style.Theme_Tachiyomi_TidalWave,
+    AppTheme.CHERRY_COLA to R.style.Theme_Tachiyomi_StrawberryDaiquiri,
+    AppTheme.SEA_GLASS to R.style.Theme_Tachiyomi_TealTurquoise,
+    AppTheme.PAPER_LANTERN to R.style.Theme_Tachiyomi_StrawberryDaiquiri,
     // KMK <--
 )

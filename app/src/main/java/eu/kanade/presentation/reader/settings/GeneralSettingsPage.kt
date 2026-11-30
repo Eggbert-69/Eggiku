@@ -24,6 +24,9 @@ private val themes = listOf(
     MR.strings.gray_background to 2,
     MR.strings.white_background to 0,
     MR.strings.automatic_background to 3,
+    // KMK -->
+    KMR.strings.reader_background_theme to 4,
+    // KMK <--
 )
 
 private val flashColors = listOf(

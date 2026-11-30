@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -102,6 +103,8 @@ import soup.compose.material.motion.animation.materialFadeThroughIn
 import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.material.EggikuEffect
+import tachiyomi.presentation.core.components.material.LocalEggikuEffect
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
 import tachiyomi.presentation.core.components.material.LocalScaffoldExtraBottomInset
 import tachiyomi.presentation.core.components.material.NavigationBar
@@ -407,7 +410,18 @@ object HomeScreen : Screen() {
                             scaleX = 0.5f + 0.5f * amount
                             alpha = amount.coerceIn(0f, 1f)
                         }
-                        .background(colors.secondaryContainer, CircleShape),
+                        .then(
+                            // Volcanic: the highlight glows like magma
+                            if (LocalEggikuEffect.current == EggikuEffect.VOLCANIC) {
+                                Modifier.background(
+                                    Brush.horizontalGradient(listOf(colors.primary, colors.secondary)),
+                                    CircleShape,
+                                    alpha = 0.6f,
+                                )
+                            } else {
+                                Modifier.background(colors.secondaryContainer, CircleShape)
+                            },
+                        ),
                 )
                 CompositionLocalProvider(LocalContentColor provides contentColor) {
                     NavigationIconItem(tab)

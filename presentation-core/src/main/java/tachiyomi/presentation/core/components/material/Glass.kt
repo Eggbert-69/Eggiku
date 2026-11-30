@@ -68,6 +68,8 @@ fun Modifier.glass(
     val hazeState = LocalGlassHazeState.current
     val scheme = MaterialTheme.colorScheme
     val isDark = scheme.background.luminance() < 0.5f
+    // Sea Glass leans hardest into the look: more frost, more blur
+    val seaGlass = LocalEggikuEffect.current == EggikuEffect.SEA_GLASS
 
     val backdrop = if (hazeState != null) {
         this
@@ -76,8 +78,8 @@ fun Modifier.glass(
                 state = hazeState,
                 style = HazeStyle(
                     backgroundColor = scheme.background,
-                    tint = HazeDefaults.tint(tint.copy(alpha = 0.8f)),
-                    blurRadius = GlassDefaults.BlurRadius,
+                    tint = HazeDefaults.tint(tint.copy(alpha = if (seaGlass) 0.62f else 0.8f)),
+                    blurRadius = if (seaGlass) GlassDefaults.BlurRadius * 1.5f else GlassDefaults.BlurRadius,
                 ),
             )
     } else {
@@ -88,7 +90,7 @@ fun Modifier.glass(
 
     val sheen = Brush.verticalGradient(
         listOf(
-            Color.White.copy(alpha = if (isDark) 0.08f else 0.30f),
+            Color.White.copy(alpha = (if (isDark) 0.08f else 0.30f) * (if (seaGlass) 1.8f else 1f)),
             Color.Transparent,
         ),
     )

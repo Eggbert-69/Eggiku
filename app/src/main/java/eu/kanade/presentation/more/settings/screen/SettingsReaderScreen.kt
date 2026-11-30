@@ -224,6 +224,9 @@ object SettingsReaderScreen : SearchableSettings {
                         2 to stringResource(MR.strings.gray_background),
                         0 to stringResource(MR.strings.white_background),
                         3 to stringResource(MR.strings.automatic_background),
+                        // KMK -->
+                        4 to stringResource(KMR.strings.reader_background_theme),
+                        // KMK <--
                     ),
                     title = stringResource(MR.strings.pref_reader_theme),
                 ),

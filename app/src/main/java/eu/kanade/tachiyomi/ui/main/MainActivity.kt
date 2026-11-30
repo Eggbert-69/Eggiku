@@ -9,6 +9,7 @@ import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
 import android.os.Looper
+import android.view.MotionEvent
 import android.view.View
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -84,6 +85,7 @@ import eu.kanade.tachiyomi.data.coil.MangaCoverMetadata
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.cook.EggikuCookTimer
 import eu.kanade.tachiyomi.data.download.DownloadCache
+import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.smartdownload.EggikuSmartDownloads
@@ -143,6 +145,8 @@ import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.release.interactor.GetApplicationRelease
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.EggikuAmbientOverlay
+import tachiyomi.presentation.core.components.material.EggikuEffectEvents
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
@@ -205,6 +209,14 @@ class MainActivity : BaseActivity() {
 
     private var runExhConfigureDialog by mutableStateOf(false)
     // SY <--
+
+    // KMK -->
+    /** Koi Pond's ripples start where you touch; the touch itself carries on as normal */
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) EggikuEffectEvents.tap(ev.x, ev.y)
+        return super.dispatchTouchEvent(ev)
+    }
+    // KMK <--
 
     override fun onCreate(savedInstanceState: Bundle?) {
         val isLaunch = savedInstanceState == null
@@ -421,6 +433,8 @@ class MainActivity : BaseActivity() {
             // SY <--
 
             // KMK -->
+            // Theme effects drawn over the app (rain, scanlines, ripples…); never takes touches
+            EggikuAmbientOverlay()
             if (isLaunch) EggikuIntroOverlay()
             // The tutorial's spotlight sits over everything, including pushed screens
             EggikuTutorialOverlay(navigator)
@@ -512,6 +526,17 @@ class MainActivity : BaseActivity() {
             // KMK <--
         }
         setSplashScreenExitAnimation(splashScreen)
+
+        // KMK -->
+        // Deep Space Station's docking ship: downloads went from running to done
+        lifecycleScope.launch {
+            var wasRunning = false
+            Injekt.get<DownloadManager>().isDownloaderRunning.collect { running ->
+                if (wasRunning && !running) EggikuEffectEvents.downloadsDone()
+                wasRunning = running
+            }
+        }
+        // KMK <--
 
         if (isLaunch && libraryPreferences.autoClearChapterCache().get()) {
             lifecycleScope.launchIO {

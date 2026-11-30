@@ -1,6 +1,7 @@
 package tachiyomi.presentation.core.screens
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -24,6 +25,7 @@ import androidx.compose.ui.util.fastForEach
 import dev.icerock.moko.resources.StringResource
 import kotlinx.collections.immutable.ImmutableList
 import tachiyomi.presentation.core.components.ActionButton
+import tachiyomi.presentation.core.components.material.EggikuScreenBackdrop
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.secondaryItemAlpha
@@ -64,52 +66,59 @@ fun EmptyScreen(
     // KMK <--
 ) {
     val face = remember { getRandomErrorFace() }
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 24.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Text(
-                text = face,
-                modifier = Modifier.secondaryItemAlpha(),
-                style = MaterialTheme.typography.displayMedium,
-            )
-        }
-
-        Text(
-            text = message,
-            modifier = Modifier
-                .paddingFromBaseline(top = 24.dp)
-                .secondaryItemAlpha(),
-            style = MaterialTheme.typography.bodyMedium,
-            textAlign = TextAlign.Center,
-        )
-
-        // KMK -->
-        help?.invoke()
+    // KMK -->
+    Box(modifier = modifier.fillMaxSize()) {
+        EggikuScreenBackdrop()
         // KMK <--
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                Text(
+                    text = face,
+                    modifier = Modifier.secondaryItemAlpha(),
+                    style = MaterialTheme.typography.displayMedium,
+                )
+            }
 
-        if (!actions.isNullOrEmpty()) {
-            Row(
+            Text(
+                text = message,
                 modifier = Modifier
-                    .padding(top = 24.dp),
-                horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
-            ) {
-                actions.fastForEach {
-                    ActionButton(
-                        modifier = Modifier.weight(1f),
-                        title = stringResource(it.stringRes),
-                        icon = it.icon,
-                        onClick = it.onClick,
-                    )
+                    .paddingFromBaseline(top = 24.dp)
+                    .secondaryItemAlpha(),
+                style = MaterialTheme.typography.bodyMedium,
+                textAlign = TextAlign.Center,
+            )
+
+            // KMK -->
+            help?.invoke()
+            // KMK <--
+
+            if (!actions.isNullOrEmpty()) {
+                Row(
+                    modifier = Modifier
+                        .padding(top = 24.dp),
+                    horizontalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small),
+                ) {
+                    actions.fastForEach {
+                        ActionButton(
+                            modifier = Modifier.weight(1f),
+                            title = stringResource(it.stringRes),
+                            icon = it.icon,
+                            onClick = it.onClick,
+                        )
+                    }
                 }
             }
         }
+    // KMK -->
     }
+    // KMK <--
 }
 
 private val ErrorFaces = listOf(

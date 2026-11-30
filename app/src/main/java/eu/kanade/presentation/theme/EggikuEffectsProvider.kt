@@ -1,0 +1,86 @@
+package eu.kanade.presentation.theme
+
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.os.Build
+import android.os.PowerManager
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.content.ContextCompat
+import eu.kanade.domain.ui.UiPreferences
+import tachiyomi.presentation.core.components.material.EggikuEffect
+import tachiyomi.presentation.core.components.material.LocalEggikuEffect
+import tachiyomi.presentation.core.components.material.LocalEggikuEffectMotion
+import tachiyomi.presentation.core.components.material.rememberReduceMotion
+import tachiyomi.presentation.core.util.collectAsState
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+
+// KMK -->
+/**
+ * Eggiku: turns on the current theme's effect for everything inside. Motion pauses on battery
+ * saver, while the phone is hot (the same signal Cool egg mode uses) and when animations are off.
+ */
+@Composable
+fun EggikuEffectsProvider(content: @Composable () -> Unit) {
+    val prefs = remember { Injekt.get<UiPreferences>() }
+    val on by remember { prefs.themeEffects() }.collectAsState()
+    val isDark = isSystemInDarkTheme()
+    val effect = remember(on, isDark) {
+        if (!on) return@remember null
+        val theme = prefs.effectiveTheme(isDark)
+        EggikuEffect.entries.firstOrNull { it.name == theme.name }
+    }
+    val motion = effect != null && !rememberReduceMotion() && !rememberPowerPaused()
+    CompositionLocalProvider(
+        LocalEggikuEffect provides effect,
+        LocalEggikuEffectMotion provides motion,
+        content = content,
+    )
+}
+
+/** True on battery saver or while the phone is running hot */
+@Composable
+private fun rememberPowerPaused(): Boolean {
+    val context = LocalContext.current
+    val power = remember { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
+    fun hot() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&
+        power.currentThermalStatus >= PowerManager.THERMAL_STATUS_MODERATE
+    var paused by remember { mutableStateOf(power.isPowerSaveMode || hot()) }
+    DisposableEffect(power) {
+        val receiver = object : BroadcastReceiver() {
+            override fun onReceive(context: Context?, intent: Intent?) {
+                paused = power.isPowerSaveMode || hot()
+            }
+        }
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
+        val thermal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            PowerManager.OnThermalStatusChangedListener { paused = power.isPowerSaveMode || hot() }
+                .also { power.addThermalStatusListener(ContextCompat.getMainExecutor(context), it) }
+        } else {
+            null
+        }
+        onDispose {
+            context.unregisterReceiver(receiver)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && thermal != null) {
+                power.removeThermalStatusListener(thermal)
+            }
+        }
+    }
+    return paused
+}
+// KMK <--

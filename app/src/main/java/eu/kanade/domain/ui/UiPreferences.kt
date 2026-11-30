@@ -3,6 +3,8 @@ package eu.kanade.domain.ui
 import androidx.compose.material3.FabPosition
 import com.materialkolor.PaletteStyle
 import eu.kanade.domain.ui.model.AppTheme
+import eu.kanade.domain.ui.model.EarnedAppThemes
+import eu.kanade.domain.ui.model.HiddenAppThemes
 import eu.kanade.domain.ui.model.TabletUiMode
 import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.presentation.theme.EggikuFont
@@ -50,6 +52,34 @@ class UiPreferences(
         AppTheme.GLIB_GLORB -> glibGlorbUnlocked().get()
         else -> theme.name in unlockedHiddenThemes().get()
     }
+
+    /** Shows the themes you'd otherwise earn by reading (not the secret ones) */
+    fun showAllThemes() = preferenceStore.getBoolean("eggiku_show_all_themes", false)
+
+    /** Whether a hidden theme can be picked: found, earned, or shown by "Show all themes" */
+    fun isThemeAvailable(theme: AppTheme): Boolean =
+        theme !in HiddenAppThemes || isHiddenThemeUnlocked(theme) || (theme in EarnedAppThemes && showAllThemes().get())
+
+    /** Theme used while dark mode is on; empty means the same theme day and night */
+    fun nightTheme() = preferenceStore.getString("eggiku_night_theme", "")
+
+    /** The theme to show right now: the night theme while dark mode is on, if one is set */
+    fun effectiveTheme(isDark: Boolean): AppTheme {
+        val day = appTheme().get()
+        if (!isDark) return day
+        val night = nightTheme().get().takeIf { it.isNotBlank() }
+            ?.let { name -> AppTheme.entries.firstOrNull { it.name == name } }
+        return night?.takeIf { it.titleRes != null && isThemeAvailable(it) } ?: day
+    }
+
+    /** The little touches some themes have (rain, koi, fizz, beams…) */
+    fun themeEffects() = preferenceStore.getBoolean("eggiku_theme_effects", true)
+
+    /** Picking a theme also switches to its matching app icon, avatar backdrop and reader background */
+    fun themePacks() = preferenceStore.getBoolean("eggiku_theme_packs", true)
+
+    /** Week ("2026-W48") whose theme suggestion you closed on the More tab */
+    fun themeOfWeekDismissed() = preferenceStore.getString("eggiku_theme_week_dismissed", "")
 
     // App font (bundled open fonts, or the phone's own)
     fun eggikuFont() = preferenceStore.getEnum("eggiku_font", EggikuFont.SYSTEM)

@@ -42,6 +42,7 @@ fun PullRefresh(
         content()
 
         // KMK -->
+        EggikuRefreshDecoration(refreshing = refreshing, modifier = Modifier.padding(indicatorPadding))
         if (LocalGlibGlorb.current) {
             // Glib Glorb: a flying saucer drops in instead of the spinner
             EggikuUfo(

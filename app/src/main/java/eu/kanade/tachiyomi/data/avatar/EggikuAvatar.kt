@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.data.avatar
 
 import android.content.Context
+import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.tachiyomi.data.achievements.EggikuAchievements
 import eu.kanade.tachiyomi.data.achievements.EggikuCompare
 import exh.log.xLogE
@@ -355,6 +357,15 @@ data class EggikuAvatarProgress(
             "prestige" -> {
                 val branch = EggikuRankTree.Branch.of(unlock.branch) ?: return true
                 treeState.prestige(branch) >= (unlock.level ?: 1)
+            }
+            // Theme pack backdrops come with their theme
+            "theme" -> {
+                val theme = AppTheme.entries.firstOrNull { it.name == unlock.key } ?: return true
+                try {
+                    Injekt.get<UiPreferences>().isThemeAvailable(theme)
+                } catch (_: Exception) {
+                    true
+                }
             }
             // KMK <--
             else -> true

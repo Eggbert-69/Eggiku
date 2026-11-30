@@ -111,7 +111,10 @@ fun Context.createReaderThemeContext(): Context {
     val themeMode = preferences.themeMode().get()
     val isDarkBackground = when (readerPreferences.readerTheme().get()) {
         1, 2 -> true // Black, Gray
-        3 -> when (themeMode) { // Automatic bg uses activity background by default
+        // KMK -->
+        // 4 = Theme: the app theme's own background, light or dark with the app
+        3, 4 -> when (themeMode) { // Automatic bg uses activity background by default
+            // KMK <--
             ThemeMode.SYSTEM -> applicationContext.isNightMode()
             // KMK -->
             ThemeMode.SCHEDULED -> isScheduledDarkNow()
@@ -128,7 +131,12 @@ fun Context.createReaderThemeContext(): Context {
 
         val wrappedContext = ContextThemeWrapper(this, R.style.Theme_Tachiyomi)
         wrappedContext.applyOverrideConfiguration(overrideConf)
-        ThemingDelegate.getThemeResIds(preferences.appTheme().get(), preferences.themeDarkAmoled().get())
+        ThemingDelegate.getThemeResIds(
+            // KMK -->
+            preferences.effectiveTheme(isDarkBackground),
+            // KMK <--
+            preferences.themeDarkAmoled().get(),
+        )
             .forEach { wrappedContext.theme.applyStyle(it, true) }
         return wrappedContext
     }

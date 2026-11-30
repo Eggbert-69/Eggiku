@@ -25,6 +25,7 @@ import eu.kanade.presentation.more.settings.screen.appearance.EggikuThemeEditorS
 import eu.kanade.presentation.more.settings.screen.appearance.EggikuThemePickerScreen
 import eu.kanade.presentation.theme.EggikuFont
 import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableMap
 import tachiyomi.i18n.MR
@@ -162,6 +163,31 @@ object SettingsAppearanceScreen : SearchableSettings {
                         (context as? Activity)?.let { ActivityCompat.recreate(it) }
                         true
                     },
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.nightTheme(),
+                    entries = nightThemeEntries(uiPreferences),
+                    title = stringResource(KMR.strings.pref_night_theme),
+                    subtitle = stringResource(KMR.strings.pref_night_theme_summary),
+                    onValueChanged = {
+                        (context as? Activity)?.let { ActivityCompat.recreate(it) }
+                        true
+                    },
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.showAllThemes(),
+                    title = stringResource(KMR.strings.pref_show_all_themes),
+                    subtitle = stringResource(KMR.strings.pref_show_all_themes_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.themeEffects(),
+                    title = stringResource(KMR.strings.pref_theme_effects),
+                    subtitle = stringResource(KMR.strings.pref_theme_effects_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.themePacks(),
+                    title = stringResource(KMR.strings.pref_theme_packs),
+                    subtitle = stringResource(KMR.strings.pref_theme_packs_summary),
                 ),
                 // KMK <--
             ),
@@ -388,6 +414,15 @@ object SettingsAppearanceScreen : SearchableSettings {
 
     // KMK -->
     @Composable
+    @Composable
+    private fun nightThemeEntries(uiPreferences: UiPreferences): ImmutableMap<String, String> {
+        val same = stringResource(KMR.strings.pref_night_theme_same)
+        val names = AppTheme.entries
+            .filter { it.titleRes != null && it != AppTheme.MONET && uiPreferences.isThemeAvailable(it) }
+            .map { it.name to stringResource(it.titleRes!!) }
+        return (listOf("" to same) + names).toMap().toImmutableMap()
+    }
+
     private fun scheduleItems(
         uiPreferences: UiPreferences,
         themeMode: ThemeMode,

@@ -50,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color as ComposeColor
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -91,6 +92,7 @@ import eu.kanade.presentation.reader.appbars.NavBarType
 import eu.kanade.presentation.reader.appbars.ReaderAppBars
 import eu.kanade.presentation.reader.settings.ReaderSettingsDialog
 import eu.kanade.presentation.theme.TachiyomiTheme
+import eu.kanade.presentation.theme.eggikuThemeBackgroundArgb
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.coil.TachiyomiImageDecoder
@@ -181,7 +183,6 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.ByteArrayOutputStream
 import kotlin.time.Duration.Companion.seconds
-import androidx.compose.ui.graphics.Color as ComposeColor
 
 class ReaderActivity : BaseActivity() {
 
@@ -1698,6 +1699,9 @@ class ReaderActivity : BaseActivity() {
                             0 -> Color.WHITE
                             2 -> grayBackgroundColor
                             3 -> automaticBackgroundColor()
+                            // KMK -->
+                            4 -> eggikuThemeBackgroundArgb(this@ReaderActivity, baseContext.isNightMode())
+                            // KMK <--
                             else -> Color.BLACK
                         },
                     )
@@ -1708,9 +1712,19 @@ class ReaderActivity : BaseActivity() {
                 .onEach { setDisplayProfile(it) }
                 .launchIn(lifecycleScope)
 
-            readerPreferences.keepScreenOn().changes()
+            // KMK -->
+            // Hands-free reading (auto-scroll, either kind, or tilt) keeps the screen awake too; it goes
+            // back to your Keep screen on setting the moment it stops
+            combine(
+                readerPreferences.keepScreenOn().changes(),
+                EggikuAutoScroll.active,
+                EggikuTilt.active,
+                viewModel.state.map { it.autoScroll }.distinctUntilChanged(),
+            ) { keepOn, eggikuScroll, tilt, exhScroll -> keepOn || eggikuScroll || tilt || exhScroll }
+                .distinctUntilChanged()
                 .onEach(::setKeepScreenOn)
                 .launchIn(lifecycleScope)
+            // KMK <--
 
             readerPreferences.customBrightness().changes()
                 .onEach(::setCustomBrightness)

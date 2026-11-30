@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KMK: Eggiku Library at Midnight theme egg -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- motif pulled into the safe zone so round masks keep it -->
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.72" android:scaleY="0.72">
+        <path android:fillColor="#38F4D27A" android:pathData="M66,24a16,16 0 1,0 32,0a16,16 0 1,0 -32,0Z" />
+        <path android:fillColor="#FF2F6B45" android:pathData="M70,22L94,22L88,12L76,12Z" />
+        <path android:strokeColor="#FFD9B36C" android:strokeWidth="2" android:strokeLineCap="round" android:pathData="M82,22L82,30" />
+        <path android:fillColor="#FF5A3F27" android:pathData="M11,88h86a1,1 0 0,1 1,1v2a1,1 0 0,1 -1,1h-86a1,1 0 0,1 -1,-1v-2a1,1 0 0,1 1,-1Z" />
+        <path android:fillColor="#FF8A5A3B" android:pathData="M15,74h4a1,1 0 0,1 1,1v12a1,1 0 0,1 -1,1h-4a1,1 0 0,1 -1,-1v-12a1,1 0 0,1 1,-1Z" />
+        <path android:fillColor="#FF2F6B45" android:pathData="M23,78h3a1,1 0 0,1 1,1v8a1,1 0 0,1 -1,1h-3a1,1 0 0,1 -1,-1v-8a1,1 0 0,1 1,-1Z" />
+        <path android:fillColor="#FFB98A5E" android:pathData="M87,76h4a1,1 0 0,1 1,1v10a1,1 0 0,1 -1,1h-4a1,1 0 0,1 -1,-1v-10a1,1 0 0,1 1,-1Z" />
+    </group>
+    <path android:fillType="evenOdd" android:fillColor="#FFD9B36C" android:pathData="M54,25C67,25 76,44 76,58C76,72 66.5,82 54,82C41.5,82 32,72 32,58C32,44 41,25 54,25ZM52.6,53.5C48.5,50.6 43.5,50 39.5,51.2L39.5,66.8C43.5,65.6 48.5,66.2 52.6,69.2ZM55.4,53.5C59.5,50.6 64.5,50 68.5,51.2L68.5,66.8C64.5,65.6 59.5,66.2 55.4,69.2Z" />
+</vector>

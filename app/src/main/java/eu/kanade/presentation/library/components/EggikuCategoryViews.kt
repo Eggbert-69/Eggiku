@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.Icon
@@ -33,6 +34,8 @@ import eu.kanade.tachiyomi.ui.library.EggikuCategoryLock
 import mihon.feature.tutorial.EggikuTutorial
 import mihon.feature.tutorial.eggikuTutorialTarget
 import tachiyomi.domain.category.model.Category
+import tachiyomi.presentation.core.components.material.EggikuEffect
+import tachiyomi.presentation.core.components.material.LocalEggikuEffect
 
 // KMK -->
 
@@ -81,9 +84,11 @@ internal fun EggikuCategoryPills(
                 label = "pill",
             )
             val content = if (selected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurface
+            // Egg Carton: pills shaped like carton cups (flat top, round bottom)
+            val pillShape = if (LocalEggikuEffect.current == EggikuEffect.EGG_CARTON) CartonCupShape else CircleShape
             Row(
                 modifier = Modifier
-                    .clip(CircleShape)
+                    .clip(pillShape)
                     .background(container)
                     .combinedClickable(
                         onClick = { onTabItemClick(index) },
@@ -122,4 +127,13 @@ internal fun EggikuCategoryPills(
     }
 }
 
+// KMK <--
+
+// KMK -->
+private val CartonCupShape = RoundedCornerShape(
+    topStartPercent = 18,
+    topEndPercent = 18,
+    bottomEndPercent = 50,
+    bottomStartPercent = 50,
+)
 // KMK <--

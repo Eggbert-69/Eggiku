@@ -5289,6 +5289,276 @@
         "condition": "Rebirth the Samurai branch 3 times"
       },
       "collection": "tree-samurai"
+    },
+    {
+      "id": "theme-libraryatmidnight",
+      "name": "Library at Midnight",
+      "slot": "background_pattern",
+      "layer": "background_pattern",
+      "layerIndex": 1,
+      "files": {
+        "svg": "background_pattern/theme-libraryatmidnight.svg"
+      },
+      "anchor": "full canvas",
+      "unlock": {
+        "type": "theme",
+        "key": "LIBRARY_AT_MIDNIGHT",
+        "condition": "Comes with the Library at Midnight theme"
+      },
+      "usesOwnColours": true,
+      "collection": "themes"
+    },
+    {
+      "id": "theme-koipond",
+      "name": "Koi Pond",
+      "slot": "background_pattern",
+      "layer": "background_pattern",
+      "layerIndex": 1,
+      "files": {
+        "svg": "background_pattern/theme-koipond.svg"
+      },
+      "anchor": "full canvas",
+      "unlock": {
+        "type": "theme",
+        "key": "KOI_POND",
+        "condition": "Comes with the Koi Pond theme"
+      },
+      "usesOwnColours": true,
+      "collection": "themes"
+    },
+    {
+      "id": "theme-oldarcade",
+      "name": "Old Arcade",
+      "slot": "background_pattern",
+      "layer": "background_pattern",
+      "layerIndex": 1,
+      "files": {
+        "svg": "background_pattern/theme-oldarcade.svg"
+      },
+      "anchor": "full canvas",
+      "unlock": {
+        "type": "theme",
+        "key": "OLD_ARCADE",
+        "condition": "Comes with the Old Arcade theme"
+      },
+      "usesOwnColours": true,
+      "collection": "themes"
+    },
+    {
+      "id": "theme-rainywindow",
+      "name": "Rainy Window",
+      "slot": "background_pattern",
+      "layer": "background_pattern",
+      "layerIndex": 1,
+      "files": {
+        "svg": "background_pattern/theme-rainywindow.svg"
+      },
+      "anchor": "full canvas",
+      "unlock": {
+        "type": "theme",
+        "key": "RAINY_WINDOW",
+        "condition": "Comes with the Rainy Window theme"
+      },
+      "usesOwnColours": true,
+      "collection": "themes"
+    },
+    {
+      "id": "theme-parchmentquill",
+      "name": "Parchment & Quill",
+      "slot": "background_pattern",
+      "layer": "background_pattern",
+      "layerIndex": 1,
+      "files": {
+        "svg": "background_pattern/theme-parchmentquill.svg"
+      },
+      "anchor": "full canvas",
+      "unlock": {
+        "type": "theme",
+        "key": "PARCHMENT_QUILL",
+        "condition": "Comes with the Parchment & Quill theme"
+      },
+      "usesOwnColours": true,
+      "collection": "themes"
+    },
+    {
+      "id": "theme-deepspacestation",
+      "name": "Deep Space Station",
+      "slot": "background_pattern",
+      "layer": "background_pattern",
+      "layerIndex": 1,
+      "files": {
+        "svg": "background_pattern/theme-deepspacestation.svg"
+      },
+      "anchor": "full canvas",
+      "unlock": {
+        "type": "theme",
+        "key": "DEEP_SPACE_STATION",
+        "condition": "Comes with the Deep Space Station theme"
+      },
+      "usesOwnColours": true,
+      "collection": "themes"
+    },
+    {
+      "id": "theme-autumnorchard",
+      "name": "Autumn Orchard",
+      "slot": "background_pattern",
+      "layer": "background_pattern",
+      "layerIndex": 1,
+      "files": {
+        "svg": "background_pattern/theme-autumnorchard.svg"
+      },
+      "anchor": "full canvas",
+      "unlock": {
+        "type": "theme",
+        "key": "AUTUMN_ORCHARD",
+        "condition": "Comes with the Autumn Orchard theme"
+      },
+      "usesOwnColours": true,
+      "collection": "themes"
+    },
+    {
+      "id": "theme-porcelain",
+      "name": "Porcelain",
+      "slot": "background_pattern",
+      "layer": "background_pattern",
+      "layerIndex": 1,
+      "files": {
+        "svg": "background_pattern/theme-porcelain.svg"
+      },
+      "anchor": "full canvas",
+      "unlock": {
+        "type": "theme",
+        "key": "PORCELAIN",
+        "condition": "Comes with the Porcelain theme"
+      },
+      "usesOwnColours": true,
+      "collection": "themes"
+    },
+    {
+      "id": "theme-volcanic",
+      "name": "Volcanic",
+      "slot": "background_pattern",
+      "layer": "background_pattern",
+      "layerIndex": 1,
+      "files": {
+        "svg": "background_pattern/theme-volcanic.svg"
+      },
+      "anchor": "full canvas",
+      "unlock": {
+        "type": "theme",
+        "key": "VOLCANIC",
+        "condition": "Comes with the Volcanic theme"
+      },
+      "usesOwnColours": true,
+      "collection": "themes"
+    },
+    {
+      "id": "theme-eggcarton",
+      "name": "Egg Carton",
+      "slot": "background_pattern",
+      "layer": "background_pattern",
+      "layerIndex": 1,
+      "files": {
+        "svg": "background_pattern/theme-eggcarton.svg"
+      },
+      "anchor": "full canvas",
+      "unlock": {
+        "type": "theme",
+        "key": "EGG_CARTON",
+        "condition": "Comes with the Egg Carton theme"
+      },
+      "usesOwnColours": true,
+      "collection": "themes"
+    },
+    {
+      "id": "theme-desertdusk",
+      "name": "Desert Dusk",
+      "slot": "background_pattern",
+      "layer": "background_pattern",
+      "layerIndex": 1,
+      "files": {
+        "svg": "background_pattern/theme-desertdusk.svg"
+      },
+      "anchor": "full canvas",
+      "unlock": {
+        "type": "theme",
+        "key": "DESERT_DUSK",
+        "condition": "Comes with the Desert Dusk theme"
+      },
+      "usesOwnColours": true,
+      "collection": "themes"
+    },
+    {
+      "id": "theme-lighthouse",
+      "name": "Lighthouse",
+      "slot": "background_pattern",
+      "layer": "background_pattern",
+      "layerIndex": 1,
+      "files": {
+        "svg": "background_pattern/theme-lighthouse.svg"
+      },
+      "anchor": "full canvas",
+      "unlock": {
+        "type": "theme",
+        "key": "LIGHTHOUSE",
+        "condition": "Comes with the Lighthouse theme"
+      },
+      "usesOwnColours": true,
+      "collection": "themes"
+    },
+    {
+      "id": "theme-cherrycola",
+      "name": "Cherry Cola",
+      "slot": "background_pattern",
+      "layer": "background_pattern",
+      "layerIndex": 1,
+      "files": {
+        "svg": "background_pattern/theme-cherrycola.svg"
+      },
+      "anchor": "full canvas",
+      "unlock": {
+        "type": "theme",
+        "key": "CHERRY_COLA",
+        "condition": "Comes with the Cherry Cola theme"
+      },
+      "usesOwnColours": true,
+      "collection": "themes"
+    },
+    {
+      "id": "theme-seaglass",
+      "name": "Sea Glass",
+      "slot": "background_pattern",
+      "layer": "background_pattern",
+      "layerIndex": 1,
+      "files": {
+        "svg": "background_pattern/theme-seaglass.svg"
+      },
+      "anchor": "full canvas",
+      "unlock": {
+        "type": "theme",
+        "key": "SEA_GLASS",
+        "condition": "Comes with the Sea Glass theme"
+      },
+      "usesOwnColours": true,
+      "collection": "themes"
+    },
+    {
+      "id": "theme-paperlantern",
+      "name": "Paper Lantern",
+      "slot": "background_pattern",
+      "layer": "background_pattern",
+      "layerIndex": 1,
+      "files": {
+        "svg": "background_pattern/theme-paperlantern.svg"
+      },
+      "anchor": "full canvas",
+      "unlock": {
+        "type": "theme",
+        "key": "PAPER_LANTERN",
+        "condition": "Comes with the Paper Lantern theme"
+      },
+      "usesOwnColours": true,
+      "collection": "themes"
     }
   ],
   "ranks": [

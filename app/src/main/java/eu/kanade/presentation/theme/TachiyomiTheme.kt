@@ -14,23 +14,29 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.materialkolor.DynamicMaterialExpressiveTheme
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.presentation.theme.colorscheme.AuroraColorScheme
+import eu.kanade.presentation.theme.colorscheme.AutumnOrchardColorScheme
 import eu.kanade.presentation.theme.colorscheme.BaseColorScheme
 import eu.kanade.presentation.theme.colorscheme.BubbleTeaColorScheme
 import eu.kanade.presentation.theme.colorscheme.CampfireColorScheme
 import eu.kanade.presentation.theme.colorscheme.CatppuccinColorScheme
+import eu.kanade.presentation.theme.colorscheme.CherryColaColorScheme
 import eu.kanade.presentation.theme.colorscheme.CloudflareColorScheme
 import eu.kanade.presentation.theme.colorscheme.CottoncandyColorScheme
 import eu.kanade.presentation.theme.colorscheme.CustomColorScheme
+import eu.kanade.presentation.theme.colorscheme.DeepSpaceStationColorScheme
+import eu.kanade.presentation.theme.colorscheme.DesertDuskColorScheme
 import eu.kanade.presentation.theme.colorscheme.DinoEggColorScheme
 import eu.kanade.presentation.theme.colorscheme.DoomColorScheme
 import eu.kanade.presentation.theme.colorscheme.DraculaColorScheme
 import eu.kanade.presentation.theme.colorscheme.EasterBasketColorScheme
+import eu.kanade.presentation.theme.colorscheme.EggCartonColorScheme
 import eu.kanade.presentation.theme.colorscheme.EspressoColorScheme
 import eu.kanade.presentation.theme.colorscheme.EverforestColorScheme
 import eu.kanade.presentation.theme.colorscheme.FrostbiteColorScheme
@@ -42,7 +48,10 @@ import eu.kanade.presentation.theme.colorscheme.GruvboxColorScheme
 import eu.kanade.presentation.theme.colorscheme.HotSauceColorScheme
 import eu.kanade.presentation.theme.colorscheme.InkPaperColorScheme
 import eu.kanade.presentation.theme.colorscheme.KanagawaColorScheme
+import eu.kanade.presentation.theme.colorscheme.KoiPondColorScheme
 import eu.kanade.presentation.theme.colorscheme.LavenderColorScheme
+import eu.kanade.presentation.theme.colorscheme.LibraryAtMidnightColorScheme
+import eu.kanade.presentation.theme.colorscheme.LighthouseColorScheme
 import eu.kanade.presentation.theme.colorscheme.MatchaLatteColorScheme
 import eu.kanade.presentation.theme.colorscheme.MatrixColorScheme
 import eu.kanade.presentation.theme.colorscheme.MidnightArcadeColorScheme
@@ -53,13 +62,19 @@ import eu.kanade.presentation.theme.colorscheme.MonetColorScheme
 import eu.kanade.presentation.theme.colorscheme.MonochromeColorScheme
 import eu.kanade.presentation.theme.colorscheme.NordColorScheme
 import eu.kanade.presentation.theme.colorscheme.ObsidianJadeColorScheme
+import eu.kanade.presentation.theme.colorscheme.OldArcadeColorScheme
 import eu.kanade.presentation.theme.colorscheme.OneDarkColorScheme
 import eu.kanade.presentation.theme.colorscheme.OxbloodColorScheme
+import eu.kanade.presentation.theme.colorscheme.PaperLanternColorScheme
+import eu.kanade.presentation.theme.colorscheme.ParchmentQuillColorScheme
 import eu.kanade.presentation.theme.colorscheme.PocketPixelColorScheme
+import eu.kanade.presentation.theme.colorscheme.PorcelainColorScheme
+import eu.kanade.presentation.theme.colorscheme.RainyWindowColorScheme
 import eu.kanade.presentation.theme.colorscheme.RamenNightColorScheme
 import eu.kanade.presentation.theme.colorscheme.RosePineColorScheme
 import eu.kanade.presentation.theme.colorscheme.SakuraDriftColorScheme
 import eu.kanade.presentation.theme.colorscheme.SapphireColorScheme
+import eu.kanade.presentation.theme.colorscheme.SeaGlassColorScheme
 import eu.kanade.presentation.theme.colorscheme.SmokedAmethystColorScheme
 import eu.kanade.presentation.theme.colorscheme.SolarizedColorScheme
 import eu.kanade.presentation.theme.colorscheme.StrawberryColorScheme
@@ -70,6 +85,7 @@ import eu.kanade.presentation.theme.colorscheme.TealTurqoiseColorScheme
 import eu.kanade.presentation.theme.colorscheme.ThunderstormColorScheme
 import eu.kanade.presentation.theme.colorscheme.TidalWaveColorScheme
 import eu.kanade.presentation.theme.colorscheme.TokyoNightColorScheme
+import eu.kanade.presentation.theme.colorscheme.VolcanicColorScheme
 import eu.kanade.presentation.theme.colorscheme.YinYangColorScheme
 import eu.kanade.presentation.theme.colorscheme.YotsubaColorScheme
 import tachiyomi.domain.library.service.LibraryPreferences
@@ -87,7 +103,9 @@ fun TachiyomiTheme(
 ) {
     val uiPreferences = Injekt.get<UiPreferences>()
     BaseTachiyomiTheme(
-        appTheme = appTheme ?: uiPreferences.appTheme().get(),
+        // KMK -->
+        appTheme = appTheme ?: uiPreferences.effectiveTheme(isSystemInDarkTheme()),
+        // KMK <--
         isAmoled = amoled ?: uiPreferences.themeDarkAmoled().get(),
         // KMK -->
         content = { GlassProvider(content) },
@@ -131,18 +149,23 @@ private fun GlassProvider(content: @Composable () -> Unit) {
         LocalGlassEnabled provides glassEnabled,
         LocalLargeBadges provides largeBadges,
     ) {
-        val font = remember { Injekt.get<UiPreferences>().eggikuFont().get() }
-        if (glassEnabled || font != EggikuFont.SYSTEM) {
-            MaterialTheme(
-                colorScheme = MaterialTheme.colorScheme,
-                // Rounder, bubblier corners on cards, covers, menus, sheets and dialogs
-                shapes = if (glassEnabled) BubblyShapes else MaterialTheme.shapes,
-                typography = EggikuFonts.apply(MaterialTheme.typography, font),
-                content = content,
-            )
-        } else {
-            content()
-        }
+        EggikuEffectsProvider { GlassContent(glassEnabled, content) }
+    }
+}
+
+@Composable
+private fun GlassContent(glassEnabled: Boolean, content: @Composable () -> Unit) {
+    val font = remember { Injekt.get<UiPreferences>().eggikuFont().get() }
+    if (glassEnabled || font != EggikuFont.SYSTEM) {
+        MaterialTheme(
+            colorScheme = MaterialTheme.colorScheme,
+            // Rounder, bubblier corners on cards, covers, menus, sheets and dialogs
+            shapes = if (glassEnabled) BubblyShapes else MaterialTheme.shapes,
+            typography = EggikuFonts.apply(MaterialTheme.typography, font),
+            content = content,
+        )
+    } else {
+        content()
     }
 }
 
@@ -276,5 +299,33 @@ private val colorSchemes: Map<AppTheme, BaseColorScheme> = mapOf(
     AppTheme.OBSIDIAN_JADE to ObsidianJadeColorScheme,
     AppTheme.GRAPHITE to GraphiteColorScheme,
     AppTheme.SMOKED_AMETHYST to SmokedAmethystColorScheme,
+    AppTheme.LIBRARY_AT_MIDNIGHT to LibraryAtMidnightColorScheme,
+    AppTheme.KOI_POND to KoiPondColorScheme,
+    AppTheme.OLD_ARCADE to OldArcadeColorScheme,
+    AppTheme.RAINY_WINDOW to RainyWindowColorScheme,
+    AppTheme.PARCHMENT_QUILL to ParchmentQuillColorScheme,
+    AppTheme.DEEP_SPACE_STATION to DeepSpaceStationColorScheme,
+    AppTheme.AUTUMN_ORCHARD to AutumnOrchardColorScheme,
+    AppTheme.PORCELAIN to PorcelainColorScheme,
+    AppTheme.VOLCANIC to VolcanicColorScheme,
+    AppTheme.EGG_CARTON to EggCartonColorScheme,
+    AppTheme.DESERT_DUSK to DesertDuskColorScheme,
+    AppTheme.LIGHTHOUSE to LighthouseColorScheme,
+    AppTheme.CHERRY_COLA to CherryColaColorScheme,
+    AppTheme.SEA_GLASS to SeaGlassColorScheme,
+    AppTheme.PAPER_LANTERN to PaperLanternColorScheme,
     // KMK <--
 )
+
+// KMK -->
+/** Eggiku: the current theme's background, for the reader's "Theme" background option */
+fun eggikuThemeBackgroundArgb(context: Context, isDark: Boolean): Int {
+    val prefs = Injekt.get<UiPreferences>()
+    return getThemeColorScheme(
+        context = context,
+        appTheme = prefs.effectiveTheme(isDark),
+        isDark = isDark,
+        isAmoled = prefs.themeDarkAmoled().get(),
+    ).background.toArgb()
+}
+// KMK <--

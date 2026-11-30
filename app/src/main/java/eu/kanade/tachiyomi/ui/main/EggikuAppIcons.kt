@@ -29,7 +29,14 @@ import java.time.Month
  */
 object EggikuAppIcons {
 
-    enum class Icon(val alias: String, val drawable: Int, val title: StringResource, val seasonal: Boolean = false) {
+    enum class Icon(
+        val alias: String,
+        val drawable: Int,
+        val title: StringResource,
+        val seasonal: Boolean = false,
+        /** Theme pack icons: the theme they come with */
+        val theme: AppTheme? = null,
+    ) {
         Classic("EggikuIconClassic", R.mipmap.ic_launcher, KMR.strings.icon_classic),
         Cracked("EggikuIconCracked", R.mipmap.eggiku_icon_cracked, KMR.strings.icon_cracked),
         Alien("EggikuIconAlien", R.mipmap.eggiku_icon_alien, KMR.strings.icon_alien),
@@ -41,6 +48,23 @@ object EggikuAppIcons {
         Autumn("EggikuIconAutumn", R.mipmap.eggiku_icon_autumn, KMR.strings.icon_autumn, seasonal = true),
         Pumpkin("EggikuIconPumpkin", R.mipmap.eggiku_icon_pumpkin, KMR.strings.icon_pumpkin, seasonal = true),
         Ufo("EggikuIconUfo", R.mipmap.eggiku_icon_ufo, KMR.strings.icon_ufo, seasonal = true),
+
+        // Theme packs (wave four themes)
+        ThemeLibraryAtMidnight("EggikuIconThemeLibraryAtMidnight", R.mipmap.eggiku_icon_theme_libraryatmidnight, KMR.strings.icon_theme_libraryatmidnight, theme = AppTheme.LIBRARY_AT_MIDNIGHT),
+        ThemeKoiPond("EggikuIconThemeKoiPond", R.mipmap.eggiku_icon_theme_koipond, KMR.strings.icon_theme_koipond, theme = AppTheme.KOI_POND),
+        ThemeOldArcade("EggikuIconThemeOldArcade", R.mipmap.eggiku_icon_theme_oldarcade, KMR.strings.icon_theme_oldarcade, theme = AppTheme.OLD_ARCADE),
+        ThemeRainyWindow("EggikuIconThemeRainyWindow", R.mipmap.eggiku_icon_theme_rainywindow, KMR.strings.icon_theme_rainywindow, theme = AppTheme.RAINY_WINDOW),
+        ThemeParchmentQuill("EggikuIconThemeParchmentQuill", R.mipmap.eggiku_icon_theme_parchmentquill, KMR.strings.icon_theme_parchmentquill, theme = AppTheme.PARCHMENT_QUILL),
+        ThemeDeepSpaceStation("EggikuIconThemeDeepSpaceStation", R.mipmap.eggiku_icon_theme_deepspacestation, KMR.strings.icon_theme_deepspacestation, theme = AppTheme.DEEP_SPACE_STATION),
+        ThemeAutumnOrchard("EggikuIconThemeAutumnOrchard", R.mipmap.eggiku_icon_theme_autumnorchard, KMR.strings.icon_theme_autumnorchard, theme = AppTheme.AUTUMN_ORCHARD),
+        ThemePorcelain("EggikuIconThemePorcelain", R.mipmap.eggiku_icon_theme_porcelain, KMR.strings.icon_theme_porcelain, theme = AppTheme.PORCELAIN),
+        ThemeVolcanic("EggikuIconThemeVolcanic", R.mipmap.eggiku_icon_theme_volcanic, KMR.strings.icon_theme_volcanic, theme = AppTheme.VOLCANIC),
+        ThemeEggCarton("EggikuIconThemeEggCarton", R.mipmap.eggiku_icon_theme_eggcarton, KMR.strings.icon_theme_eggcarton, theme = AppTheme.EGG_CARTON),
+        ThemeDesertDusk("EggikuIconThemeDesertDusk", R.mipmap.eggiku_icon_theme_desertdusk, KMR.strings.icon_theme_desertdusk, theme = AppTheme.DESERT_DUSK),
+        ThemeLighthouse("EggikuIconThemeLighthouse", R.mipmap.eggiku_icon_theme_lighthouse, KMR.strings.icon_theme_lighthouse, theme = AppTheme.LIGHTHOUSE),
+        ThemeCherryCola("EggikuIconThemeCherryCola", R.mipmap.eggiku_icon_theme_cherrycola, KMR.strings.icon_theme_cherrycola, theme = AppTheme.CHERRY_COLA),
+        ThemeSeaGlass("EggikuIconThemeSeaGlass", R.mipmap.eggiku_icon_theme_seaglass, KMR.strings.icon_theme_seaglass, theme = AppTheme.SEA_GLASS),
+        ThemePaperLantern("EggikuIconThemePaperLantern", R.mipmap.eggiku_icon_theme_paperlantern, KMR.strings.icon_theme_paperlantern, theme = AppTheme.PAPER_LANTERN),
     }
 
     /** Achievements needed for the golden egg */
@@ -59,7 +83,14 @@ object EggikuAppIcons {
         Icon.Golden -> EggikuAchievements.earned().size >= GOLDEN_AT
         // The UFO only lands while the Glib Glorb theme is on
         Icon.Ufo -> isGlibGlorb()
-        else -> true
+        // Theme pack icons come with their theme
+        else -> icon.theme?.let { theme ->
+            try {
+                Injekt.get<UiPreferences>().isThemeAvailable(theme)
+            } catch (_: Exception) {
+                true
+            }
+        } ?: true
     }
 
     private fun isGlibGlorb(): Boolean = try {
@@ -128,6 +159,9 @@ object EggikuAppIcons {
     fun markIntroduced(icon: Icon) {
         introducedPref().set("${icon.name}:${LocalDate.now().year}")
     }
+
+    /** The theme pack icon for [theme], if it has one */
+    fun forTheme(theme: AppTheme): Icon? = Icon.entries.firstOrNull { it.theme == theme }
 
     /** [lock] = picked by hand, which turns seasonal mode off */
     fun set(context: Context, icon: Icon, lock: Boolean = true) {

@@ -65,6 +65,23 @@ enum class AppTheme(val titleRes: StringResource?) {
     GRAPHITE(KMR.strings.theme_graphite),
     SMOKED_AMETHYST(KMR.strings.theme_smokedamethyst),
 
+    // Eggiku themes, wave four: each with its own little touches (Theme effects)
+    LIBRARY_AT_MIDNIGHT(KMR.strings.theme_libraryatmidnight),
+    KOI_POND(KMR.strings.theme_koipond),
+    OLD_ARCADE(KMR.strings.theme_oldarcade),
+    RAINY_WINDOW(KMR.strings.theme_rainywindow),
+    PARCHMENT_QUILL(KMR.strings.theme_parchmentquill),
+    DEEP_SPACE_STATION(KMR.strings.theme_deepspacestation),
+    AUTUMN_ORCHARD(KMR.strings.theme_autumnorchard),
+    PORCELAIN(KMR.strings.theme_porcelain),
+    VOLCANIC(KMR.strings.theme_volcanic),
+    EGG_CARTON(KMR.strings.theme_eggcarton),
+    DESERT_DUSK(KMR.strings.theme_desertdusk),
+    LIGHTHOUSE(KMR.strings.theme_lighthouse),
+    CHERRY_COLA(KMR.strings.theme_cherrycola),
+    SEA_GLASS(KMR.strings.theme_seaglass),
+    PAPER_LANTERN(KMR.strings.theme_paperlantern),
+
     /** Hidden until unlocked: type "wyatt" in the settings search and launch the rocket */
     GLIB_GLORB(KMR.strings.theme_glibglorb),
 
@@ -107,5 +124,34 @@ val HiddenAppThemes = setOf(
     AppTheme.GOLDEN_HOUR,
     AppTheme.DINO_EGG,
     AppTheme.EASTER_BASKET,
+    // Earned by reading (see EarnedAppThemes)
+    AppTheme.VOLCANIC,
+    AppTheme.OLD_ARCADE,
+    AppTheme.DEEP_SPACE_STATION,
+    AppTheme.PAPER_LANTERN,
+)
+
+/** The original secret themes, for the find-them-all achievement */
+val SecretHuntThemes = setOf(
+    AppTheme.GLIB_GLORB,
+    AppTheme.SUNNY_SIDE_UP,
+    AppTheme.MIDNIGHT_ARCADE,
+    AppTheme.HOT_SAUCE,
+    AppTheme.GOLDEN_HOUR,
+    AppTheme.DINO_EGG,
+    AppTheme.EASTER_BASKET,
+)
+
+/**
+ * Hidden themes you earn by reading rather than find. "Show all themes" (Appearance) reveals these
+ * without earning them; the secret ones still have to be found.
+ */
+val EarnedAppThemes = setOf(
+    AppTheme.HOT_SAUCE,
+    AppTheme.GOLDEN_HOUR,
+    AppTheme.VOLCANIC,
+    AppTheme.OLD_ARCADE,
+    AppTheme.DEEP_SPACE_STATION,
+    AppTheme.PAPER_LANTERN,
 )
 // KMK <--
