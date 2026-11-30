@@ -1,5 +1,13 @@
 [
   {
+    "build": 46,
+    "date": "2026-11-29",
+    "changes": [
+      "Fixed migration closing the app as soon as it started searching",
+      "If a migration search ever goes wrong, that series shows as not found instead of the app closing"
+    ]
+  },
+  {
     "build": 45,
     "date": "2026-11-29",
     "changes": [

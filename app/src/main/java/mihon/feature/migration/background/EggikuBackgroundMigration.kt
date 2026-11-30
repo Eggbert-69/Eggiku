@@ -302,7 +302,7 @@ object EggikuBackgroundMigration {
                     }
                 } catch (e: CancellationException) {
                     throw e
-                } catch (e: Exception) {
+                } catch (e: Throwable) {
                     xLogE("Eggiku: background migration failed for ${current.title}", e)
                     updateReport { it.copy(failed = it.failed + id) }
                 }

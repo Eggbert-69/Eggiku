@@ -189,13 +189,21 @@ class MigrationListScreenModel(
 
         val found = try {
             val job = manga.migrationScope.async {
-                finder.find(
-                    current = manga.manga,
-                    sources = sources,
-                    byChapters = prioritizeByChapters,
-                    deep = deepSearchMode,
-                    throttle = throttleManager::throttle,
-                )
+                // A search that goes wrong counts as not found instead of closing the app
+                try {
+                    finder.find(
+                        current = manga.manga,
+                        sources = sources,
+                        byChapters = prioritizeByChapters,
+                        deep = deepSearchMode,
+                        throttle = throttleManager::throttle,
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Throwable) {
+                    logcat(LogPriority.ERROR, e) { "Eggiku: migration search failed for ${manga.manga.title}" }
+                    null
+                }
             }
             manga.searchingJob = job
             job.await()

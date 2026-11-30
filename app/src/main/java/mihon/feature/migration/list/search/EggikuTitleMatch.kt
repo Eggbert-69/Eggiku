@@ -14,7 +14,8 @@ object EggikuTitleMatch {
 
     private val levenshtein = NormalizedLevenshtein()
 
-    private val brackets = Regex("""\(.*?\)|\[.*?]|\{.*?}|【.*?】|<.*?>""")
+    // Every bracket escaped: Android's regex engine rejects a bare ] or }
+    private val brackets = Regex("""\(.*?\)|\[.*?\]|\{.*?\}|【.*?】|<.*?>""")
     private val marks = Regex("""\p{Mn}+""")
     private val nonWord = Regex("""[^\p{L}\p{N}]+""")
     private val spaces = Regex("""\s+""")
