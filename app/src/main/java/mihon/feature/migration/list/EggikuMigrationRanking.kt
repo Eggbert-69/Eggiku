@@ -139,7 +139,7 @@ object EggikuMigrationRanking {
         val y = names(b)
         if (x.isEmpty() || y.isEmpty()) return null
         // Same name written in another order ("Oda Eiichiro" vs "Eiichiro Oda") still counts
-        return x.any { n -> y.any { m -> n == m || n.toSet() == m.toSet() && n.length == m.length } }
+        return x.any { n -> y.any { m -> n == m || (n.toSet() == m.toSet() && n.length == m.length) } }
     }
 
     private const val TITLE_WEIGHT = 0.6
