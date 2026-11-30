@@ -1,5 +1,20 @@
 [
   {
+    "build": 47,
+    "date": "2026-11-30",
+    "changes": [
+      "15 new themes: Library at Midnight, Koi Pond, Rainy Window, Parchment & Quill, Autumn Orchard, Porcelain, Egg Carton, Desert Dusk, Lighthouse, Cherry Cola and Sea Glass, plus Old Arcade, Deep Space Station, Paper Lantern and Volcanic, which you earn by reading",
+      "Theme effects: koi ripples where you tap, rain on the top bar, CRT scanlines, paper grain, falling leaves or fizz while refreshing, a sweeping lighthouse beam, swaying lanterns, heat shimmer, a magma tab highlight, carton-cup category pills, a docking ship when downloads finish, and more. Pauses on battery saver, while the phone is hot, and when animations are off",
+      "Theme packs: picking one of the new themes also switches to its matching app icon, avatar backdrop and reader background (turn off in Appearance to keep yours)",
+      "Night theme: pick a second theme for when dark mode is on",
+      "Theme of the week on the More tab, with Autumn Orchard showing up in the fall",
+      "Show all themes reveals the ones you'd otherwise earn by reading",
+      "New look across the app: settings pages are grouped rounded cards, and sources, extensions, chapters, Updates, History, downloads and migrations are all rounded cards. The series action buttons share one card, the reader's top bar is a frosted sheet with its bottom bar floating, and dialogs frost what's behind them",
+      "Smoother: Eggiku asks for your screen's highest refresh rate (Smooth scrolling in Appearance), the glass blur costs far less to draw, and the screens you use most are precompiled when the app installs",
+      "Auto-scroll and tilt scrolling keep the screen from turning off while they run"
+    ]
+  },
+  {
     "build": 46,
     "date": "2026-11-29",
     "changes": [

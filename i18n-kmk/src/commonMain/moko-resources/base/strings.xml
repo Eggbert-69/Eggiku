@@ -1624,7 +1624,7 @@
     <string name="tut_settings_appearance_title">Appearance</string>
     <string name="tut_settings_appearance_body">Themes, dark mode, fonts, app icons and the glass look.</string>
     <string name="tut_settings_themes_title">Themes</string>
-    <string name="tut_settings_themes_body">Filter by mood and tap one to try it. The newest are the dark, refined ones: Oxblood, Midnight Velvet, Obsidian Jade, Graphite and Smoked Amethyst. A few are hidden until you find them.</string>
+    <string name="tut_settings_themes_body">Filter by mood and tap one to try it. The newest ones have their own touches, like rain, koi, fizz or lanterns (Theme effects), and many come with a matching app icon and avatar backdrop (Theme packs). Some are earned by reading, and a few are hidden until you find them.</string>
     <string name="tut_settings_done_title">That\'s the tour</string>
     <string name="tut_settings_done_body">You can replay any part of it from More → Tutorial. Happy reading!</string>
 </resources>

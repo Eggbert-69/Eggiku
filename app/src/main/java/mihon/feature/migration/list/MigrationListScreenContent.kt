@@ -66,6 +66,7 @@ import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.Icon
 import tachiyomi.presentation.core.components.material.IconButton
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.eggikuListCard
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
@@ -143,7 +144,13 @@ fun MigrationListScreenContent(
         FastScrollLazyColumn(contentPadding = contentPadding + topSmallPaddingValues) {
             items(items, key = { it.manga.id }) { item ->
                 // KMK -->
-                Column(modifier = Modifier.animateItemFastScroll()) {
+                // Each series being migrated sits on its own rounded card
+                Column(
+                    modifier = Modifier
+                        .animateItemFastScroll()
+                        .eggikuListCard(shape = RoundedCornerShape(22.dp), vertical = 4.dp)
+                        .padding(vertical = 6.dp),
+                ) {
                     // KMK <--
                     Row(
                         Modifier

@@ -305,7 +305,10 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
                     .build(),
             )
 
-            crossfade((300 * this@App.animatorDurationScale).toInt())
+            // KMK -->
+            // Quicker cover fade-in: feels snappier and costs less while scrolling fast
+            crossfade((180 * this@App.animatorDurationScale).toInt())
+            // KMK <--
             allowRgb565(DeviceUtil.isLowRamDevice(this@App))
             // KMK -->
             if (EHLogLevel.isExtraLogging()) logger(DebugLogger())
@@ -313,7 +316,14 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
             // Coil spawns a new thread for every image load by default
             fetcherCoroutineContext(Dispatchers.IO.limitedParallelism(8))
-            decoderCoroutineContext(Dispatchers.IO.limitedParallelism(3))
+            // KMK -->
+            // One more cover decoding at a time on phones with the cores for it
+            decoderCoroutineContext(
+                Dispatchers.IO.limitedParallelism(
+                    if (Runtime.getRuntime().availableProcessors() >= 8 && !DeviceUtil.isLowRamDevice(this@App)) 4 else 3,
+                ),
+            )
+            // KMK <--
         }
             .build()
     }

@@ -423,7 +423,6 @@ object SettingsAppearanceScreen : SearchableSettings {
 
     // KMK -->
     @Composable
-    @Composable
     private fun nightThemeEntries(uiPreferences: UiPreferences): ImmutableMap<String, String> {
         val same = stringResource(KMR.strings.pref_night_theme_same)
         val names = AppTheme.entries
@@ -432,6 +431,7 @@ object SettingsAppearanceScreen : SearchableSettings {
         return (listOf("" to same) + names).toMap().toImmutableMap()
     }
 
+    @Composable
     private fun scheduleItems(
         uiPreferences: UiPreferences,
         themeMode: ThemeMode,
