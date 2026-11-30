@@ -5,6 +5,7 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -28,6 +29,8 @@ import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TitleFontSize
 import eu.kanade.presentation.more.settings.widget.TrackingPreferenceWidget
 import kotlinx.coroutines.launch
+import mihon.feature.tutorial.EggikuTutorial
+import mihon.feature.tutorial.eggikuTutorialTarget
 import tachiyomi.presentation.core.components.BaseSliderItem
 import tachiyomi.presentation.core.util.collectAsState
 
@@ -49,7 +52,14 @@ fun StatusWrapper(
         content = {
             CompositionLocalProvider(
                 LocalPreferenceHighlighted provides highlighted,
-                content = content,
+                // KMK -->
+                // Lets the tutorial point at a setting by its title
+                content = {
+                    Box(modifier = Modifier.eggikuTutorialTarget(EggikuTutorial.prefTarget(item.title))) {
+                        content()
+                    }
+                },
+                // KMK <--
             )
         },
     )

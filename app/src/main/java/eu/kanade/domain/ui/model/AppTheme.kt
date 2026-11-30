@@ -58,6 +58,13 @@ enum class AppTheme(val titleRes: StringResource?) {
     FROSTBITE(KMR.strings.theme_frostbite),
     THUNDERSTORM(KMR.strings.theme_thunderstorm),
 
+    // Eggiku themes, wave three: darker and more refined
+    OXBLOOD(KMR.strings.theme_oxblood),
+    MIDNIGHT_VELVET(KMR.strings.theme_midnightvelvet),
+    OBSIDIAN_JADE(KMR.strings.theme_obsidianjade),
+    GRAPHITE(KMR.strings.theme_graphite),
+    SMOKED_AMETHYST(KMR.strings.theme_smokedamethyst),
+
     /** Hidden until unlocked: type "wyatt" in the settings search and launch the rocket */
     GLIB_GLORB(KMR.strings.theme_glibglorb),
 

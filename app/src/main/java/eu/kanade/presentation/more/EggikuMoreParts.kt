@@ -38,6 +38,8 @@ import eu.kanade.presentation.avatar.eggikuRankTitle
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatar
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarProgress
+import mihon.feature.tutorial.EggikuTutorial
+import mihon.feature.tutorial.eggikuTutorialTarget
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -61,7 +63,9 @@ internal fun EggikuMoreHero(
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .eggikuTutorialTarget(EggikuTutorial.MORE_HERO),
     ) {
         val buttons: @Composable () -> Unit = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -206,7 +210,9 @@ internal fun EggikuMoreActionGrid(actions: List<EggikuMoreAction>) {
                         onClick = action.onClick,
                         shape = RoundedCornerShape(18.dp),
                         color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier.weight(1f),
+                        modifier = Modifier
+                            .weight(1f)
+                            .eggikuTutorialTarget(EggikuTutorial.moreTarget(action.label)),
                     ) {
                         Box {
                             Column(
@@ -285,7 +291,11 @@ internal fun EggikuMoreList(rows: List<EggikuMoreRow>) {
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                     )
                 }
-                Surface(onClick = row.onClick, color = Color.Transparent) {
+                Surface(
+                    onClick = row.onClick,
+                    color = Color.Transparent,
+                    modifier = Modifier.eggikuTutorialTarget(EggikuTutorial.moreTarget(row.title)),
+                ) {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

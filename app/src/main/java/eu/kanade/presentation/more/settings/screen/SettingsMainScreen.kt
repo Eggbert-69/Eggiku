@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.core.graphics.ColorUtils
+import cafe.adriel.voyager.core.screen.Screen as VoyagerScreen
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
@@ -52,6 +53,8 @@ import eu.kanade.presentation.more.settings.widget.SwitchPreferenceWidget
 import eu.kanade.presentation.more.settings.widget.TextPreferenceWidget
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.presentation.util.Screen
+import mihon.feature.tutorial.EggikuTutorial
+import mihon.feature.tutorial.eggikuTutorialTarget
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -59,7 +62,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import cafe.adriel.voyager.core.screen.Screen as VoyagerScreen
 
 object SettingsMainScreen : Screen() {
     @Suppress("unused")
@@ -185,13 +187,14 @@ object SettingsMainScreen : Screen() {
                                             LocalContentColor.current
                                         },
                                     ) {
+                                        val itemTitle = stringResource(item.titleRes)
                                         TextPreferenceWidget(
                                             modifier = if (selected) {
                                                 Modifier.background(MaterialTheme.colorScheme.surfaceVariant)
                                             } else {
                                                 Modifier
-                                            },
-                                            title = stringResource(item.titleRes),
+                                            }.eggikuTutorialTarget(EggikuTutorial.prefTarget(itemTitle)),
+                                            title = itemTitle,
                                             subtitle = item.formatSubtitle(),
                                             icon = item.icon,
                                             onPreferenceClick = { navigator.navigate(item.screen, twoPane) },

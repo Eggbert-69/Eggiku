@@ -7,12 +7,14 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.platform.LocalContext
 import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.tab.LocalTabNavigator
 import cafe.adriel.voyager.navigator.tab.TabOptions
+import dev.icerock.moko.resources.StringResource
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.EggikuTabIcons
@@ -68,6 +70,15 @@ data object BrowseTab : Tab {
     fun showExtension() {
         switchToExtensionTabChannel.trySend(Unit)
     }
+
+    // KMK -->
+    private val switchToPageChannel = Channel<StringResource>(1, BufferOverflow.DROP_OLDEST)
+
+    /** Eggiku tutorial: flip to the page with this title (Sources, Extensions, Migrate…) */
+    fun showPage(title: StringResource) {
+        switchToPageChannel.trySend(title)
+    }
+    // KMK <--
 
     @Composable
     override fun Content() {
@@ -141,6 +152,15 @@ data object BrowseTab : Tab {
             switchToExtensionTabChannel.receiveAsFlow()
                 .collectLatest { state.scrollToPage(/* SY --> */2/* SY <-- */) }
         }
+        // KMK -->
+        val currentTabs by rememberUpdatedState(tabs)
+        LaunchedEffect(Unit) {
+            switchToPageChannel.receiveAsFlow().collectLatest { title ->
+                val index = currentTabs.indexOfFirst { it.titleRes == title }
+                if (index >= 0) state.animateScrollToPage(index)
+            }
+        }
+        // KMK <--
 
         LaunchedEffect(Unit) {
             (context as? MainActivity)?.ready = true

@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.filled.Favorite
@@ -24,6 +23,7 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.NewReleases
 import androidx.compose.material.icons.outlined.QueryStats
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material3.Icon
@@ -38,7 +38,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -62,6 +61,9 @@ import eu.kanade.tachiyomi.ui.stats.EggikuRankTreeScreen
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import exh.pref.DelegateSourcePreferences
 import exh.source.ExhPreferences
+import mihon.feature.tutorial.EggikuTutorial
+import mihon.feature.tutorial.EggikuTutorialScreen
+import mihon.feature.tutorial.eggikuTutorialTarget
 import tachiyomi.core.common.Constants
 import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.libraryUpdateError.interactor.GetLibraryUpdateErrors
@@ -101,7 +103,6 @@ fun MoreScreen(
     onClickLibraryUpdateErrors: () -> Unit,
     // KMK <--
 ) {
-    val uriHandler = LocalUriHandler.current
     // SY -->
     val exhPreferences = remember { Injekt.get<ExhPreferences>() }
     val delegateSourcePreferences = remember { Injekt.get<DelegateSourcePreferences>() }
@@ -197,17 +198,22 @@ fun MoreScreen(
             onClick = { navigator?.push(EggikuUpdateScreen()) },
         ),
         EggikuMoreRow(Icons.Outlined.Info, stringResource(MR.strings.pref_category_about), onClick = onClickAbout),
+        // Help used to open Komikku's website; the tutorial walks through Eggiku itself
         EggikuMoreRow(
-            Icons.AutoMirrored.Outlined.HelpOutline,
-            stringResource(MR.strings.label_help),
-            onClick = { uriHandler.openUri(Constants.URL_HELP) },
+            Icons.Outlined.School,
+            stringResource(KMR.strings.tutorial_title),
+            summary = stringResource(KMR.strings.tutorial_more_summary),
+            onClick = { navigator?.push(EggikuTutorialScreen()) },
         ),
     )
     val name = nickname.ifBlank { stringResource(KMR.strings.avatar_title) }
 
     @Composable
     fun Stats(modifier: Modifier = Modifier) {
-        Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = modifier.eggikuTutorialTarget(EggikuTutorial.MORE_STATS),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             EggikuMoreStat(
                 value = if (weekSeconds >= 60) weekSeconds.seconds.toDurationString(context, "0m") else "0m",
                 label = stringResource(KMR.strings.more_stat_week),

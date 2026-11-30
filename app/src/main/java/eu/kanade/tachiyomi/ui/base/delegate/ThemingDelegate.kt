@@ -78,5 +78,10 @@ private val themeResources: Map<AppTheme, Int> = mapOf(
     AppTheme.POCKET_PIXEL to R.style.Theme_Tachiyomi_GreenApple,
     AppTheme.FROSTBITE to R.style.Theme_Tachiyomi_Sapphire,
     AppTheme.THUNDERSTORM to R.style.Theme_Tachiyomi_Yotsuba,
+    AppTheme.OXBLOOD to R.style.Theme_Tachiyomi_StrawberryDaiquiri,
+    AppTheme.MIDNIGHT_VELVET to R.style.Theme_Tachiyomi_MidnightDusk,
+    AppTheme.OBSIDIAN_JADE to R.style.Theme_Tachiyomi_GreenApple,
+    AppTheme.GRAPHITE to R.style.Theme_Tachiyomi_Monochrome,
+    AppTheme.SMOKED_AMETHYST to R.style.Theme_Tachiyomi_Lavender,
     // KMK <--
 )

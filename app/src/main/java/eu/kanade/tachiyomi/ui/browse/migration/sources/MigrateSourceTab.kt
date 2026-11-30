@@ -1,12 +1,11 @@
 package eu.kanade.tachiyomi.ui.browse.migration.sources
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.outlined.School
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.ui.platform.LocalUriHandler
 import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -18,12 +17,14 @@ import eu.kanade.tachiyomi.ui.browse.migration.manga.MigrateMangaScreen
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
 import mihon.feature.migration.config.MigrationConfigScreen
+import mihon.feature.tutorial.EggikuTutorial
+import mihon.feature.tutorial.EggikuTutorialSections
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
 fun Screen.migrateSourceTab(): TabContent {
-    val uriHandler = LocalUriHandler.current
     val navigator = LocalNavigator.currentOrThrow
     val screenModel = rememberScreenModel { MigrateSourceScreenModel() }
     val state by screenModel.state.collectAsState()
@@ -34,13 +35,14 @@ fun Screen.migrateSourceTab(): TabContent {
     return TabContent(
         titleRes = MR.strings.label_migration,
         actions = persistentListOf(
+            // KMK -->
+            // Walks through migrating on this screen instead of opening Komikku's guide
             AppBar.Action(
-                title = stringResource(MR.strings.migration_help_guide),
-                icon = Icons.AutoMirrored.Outlined.HelpOutline,
-                onClick = {
-                    uriHandler.openUri("https://komikku-app.github.io/docs/guides/source-migration")
-                },
+                title = stringResource(KMR.strings.tutorial_title),
+                icon = Icons.Outlined.School,
+                onClick = { EggikuTutorial.start(EggikuTutorialSections.migrate) },
             ),
+            // KMK <--
         ),
         content = { contentPadding, _ ->
             MigrateSourceScreen(

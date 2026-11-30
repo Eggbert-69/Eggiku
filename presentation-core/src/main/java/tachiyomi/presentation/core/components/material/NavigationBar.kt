@@ -49,6 +49,8 @@ fun NavigationBar(
                         .fillMaxWidth()
                         .height(64.dp)
                         .glass(shape = GlassDefaults.BarShape)
+                        // Keeps the first and last tab's highlight clear of the rounded ends
+                        .padding(horizontal = 8.dp)
                         .selectableGroup(),
                     content = content,
                 )

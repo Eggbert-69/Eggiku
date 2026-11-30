@@ -11,19 +11,13 @@ enum class EggikuThemeMood {
     EGGIKU,
 }
 
-/** Themes added in the latest wave, shown under "New" */
+/** Themes added in the latest wave, shown under "New" (wave three: the dark, refined ones) */
 val NewAppThemes = setOf(
-    AppTheme.ESPRESSO,
-    AppTheme.INK_PAPER,
-    AppTheme.MATCHA_LATTE,
-    AppTheme.RAMEN_NIGHT,
-    AppTheme.SAKURA_DRIFT,
-    AppTheme.AURORA,
-    AppTheme.CAMPFIRE,
-    AppTheme.BUBBLE_TEA,
-    AppTheme.POCKET_PIXEL,
-    AppTheme.FROSTBITE,
-    AppTheme.THUNDERSTORM,
+    AppTheme.OXBLOOD,
+    AppTheme.MIDNIGHT_VELVET,
+    AppTheme.OBSIDIAN_JADE,
+    AppTheme.GRAPHITE,
+    AppTheme.SMOKED_AMETHYST,
 )
 
 private val cozy = setOf(
@@ -40,7 +34,8 @@ private val calm = setOf(
     AppTheme.DEFAULT, AppTheme.MONET, AppTheme.NORD, AppTheme.TIDAL_WAVE, AppTheme.TEALTURQUOISE,
     AppTheme.LAVENDER, AppTheme.MIDNIGHT_DUSK, AppTheme.MONOCHROME, AppTheme.SAPPHIRE, AppTheme.TOKYO_NIGHT,
     AppTheme.KANAGAWA, AppTheme.ONE_DARK, AppTheme.SOLARIZED, AppTheme.FROSTBITE, AppTheme.GREEN_APPLE,
-    AppTheme.CUSTOM,
+    AppTheme.CUSTOM, AppTheme.OXBLOOD, AppTheme.MIDNIGHT_VELVET, AppTheme.OBSIDIAN_JADE, AppTheme.GRAPHITE,
+    AppTheme.SMOKED_AMETHYST,
 )
 private val eggiku = setOf(
     AppTheme.SUNNY_SIDE_UP,

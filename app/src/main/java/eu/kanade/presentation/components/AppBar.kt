@@ -58,6 +58,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.collections.immutable.ImmutableList
+import mihon.feature.tutorial.EggikuTutorial
+import mihon.feature.tutorial.eggikuTutorialTarget
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
 import tachiyomi.presentation.core.components.material.eggikuPop
@@ -244,6 +246,9 @@ fun AppBarActions(
             IconButton(
                 onClick = it.onClick,
                 enabled = it.enabled,
+                // KMK -->
+                modifier = Modifier.eggikuTutorialTarget(EggikuTutorial.actionTarget(it.title)),
+                // KMK <--
             ) {
                 Icon(
                     imageVector = it.icon,
@@ -295,6 +300,9 @@ fun AppBarActions(
         ) {
             IconButton(
                 onClick = { showMenu = !showMenu },
+                // KMK -->
+                modifier = Modifier.eggikuTutorialTarget(EggikuTutorial.OVERFLOW),
+                // KMK <--
             ) {
                 Icon(
                     Icons.Outlined.MoreVert,
@@ -424,6 +432,11 @@ fun SearchToolbar(
                     ) {
                         IconButton(
                             onClick = onClick,
+                            // KMK -->
+                            modifier = Modifier.eggikuTutorialTarget(
+                                EggikuTutorial.actionTarget(stringResource(MR.strings.action_search)),
+                            ),
+                            // KMK <--
                         ) {
                             Icon(
                                 Icons.Outlined.Search,

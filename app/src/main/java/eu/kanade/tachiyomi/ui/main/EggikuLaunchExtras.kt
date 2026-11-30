@@ -38,14 +38,18 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
+import eu.kanade.domain.base.BasePreferences
 import eu.kanade.tachiyomi.data.eggikuupdate.EggikuUpdates
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import mihon.feature.tutorial.EggikuTutorial
+import mihon.feature.tutorial.EggikuTutorialOffer
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.rememberReduceMotion
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -64,6 +68,9 @@ fun EggikuLaunchExtras(isLaunch: Boolean, ready: Boolean, onOpenUpdates: () -> U
     var update by remember { mutableStateOf<EggikuUpdates.Build?>(null) }
     var checked by rememberSaveable { mutableStateOf(!isLaunch) }
     var seasonIcon by remember { mutableStateOf<EggikuAppIcons.Icon?>(null) }
+    // Last in line: offer the tour once, after onboarding, the update prompt and the seasonal icon
+    var offerTour by rememberSaveable { mutableStateOf(isLaunch && !EggikuTutorial.offeredPref().get()) }
+    val onboarded by remember { Injekt.get<BasePreferences>().shownOnboardingFlow() }.collectAsState()
 
     LaunchedEffect(Unit) {
         if (checked) return@LaunchedEffect
@@ -116,10 +123,17 @@ fun EggikuLaunchExtras(isLaunch: Boolean, ready: Boolean, onOpenUpdates: () -> U
         return
     }
 
-    val icon = seasonIcon ?: return
-    EggikuSeasonPop(icon) {
-        EggikuAppIcons.markIntroduced(icon)
-        seasonIcon = null
+    val icon = seasonIcon
+    if (icon != null) {
+        EggikuSeasonPop(icon) {
+            EggikuAppIcons.markIntroduced(icon)
+            seasonIcon = null
+        }
+        return
+    }
+
+    if (offerTour && onboarded && !EggikuTutorial.active) {
+        EggikuTutorialOffer { offerTour = false }
     }
 }
 

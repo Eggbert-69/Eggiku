@@ -29,6 +29,8 @@ import eu.kanade.tachiyomi.ui.browse.feed.FeedScreenModel
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.launch
+import mihon.feature.tutorial.EggikuTutorial
+import mihon.feature.tutorial.eggikuTutorialTarget
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.TabText
 import tachiyomi.presentation.core.i18n.stringResource
@@ -104,7 +106,13 @@ fun TabbedScreen(
                 modifier = Modifier.zIndex(1f),
             ) {
                 tabs.forEachIndexed { index, tab ->
+                    // KMK -->
+                    val tabTitle = stringResource(tab.titleRes)
+                    // KMK <--
                     Tab(
+                        // KMK -->
+                        modifier = Modifier.eggikuTutorialTarget(EggikuTutorial.pageTarget(tabTitle)),
+                        // KMK <--
                         selected = state.currentPage == index,
                         onClick = { scope.launch { state.animateScrollToPage(index) } },
                         text = { TabText(text = stringResource(tab.titleRes), badgeCount = tab.badgeNumber) },

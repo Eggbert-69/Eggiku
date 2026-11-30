@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import eu.kanade.presentation.category.visualName
 import eu.kanade.tachiyomi.ui.library.EggikuCategoryLock
+import mihon.feature.tutorial.EggikuTutorial
+import mihon.feature.tutorial.eggikuTutorialTarget
 import tachiyomi.domain.category.model.Category
 
 // KMK -->
@@ -68,7 +70,9 @@ internal fun EggikuCategoryPills(
         state = listState,
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.zIndex(2f),
+        modifier = Modifier
+            .zIndex(2f)
+            .eggikuTutorialTarget(EggikuTutorial.LIBRARY_PILLS),
     ) {
         itemsIndexed(categories, key = { _, it -> it.id }) { index, category ->
             val selected = index == current

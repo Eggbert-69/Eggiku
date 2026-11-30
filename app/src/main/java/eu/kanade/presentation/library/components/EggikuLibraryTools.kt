@@ -38,6 +38,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.launch
+import mihon.feature.tutorial.EggikuTutorial
+import mihon.feature.tutorial.eggikuTutorialTarget
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -72,6 +74,7 @@ fun EggikuLibraryToolsButton(title: String, groups: List<EggikuLibraryToolGroup>
 
     Box(
         modifier = Modifier
+            .eggikuTutorialTarget(EggikuTutorial.LIBRARY_TOOLS)
             .minimumInteractiveComponentSize()
             .size(40.dp)
             .clip(CircleShape)

@@ -1,5 +1,117 @@
 [
   {
+    "build": 44,
+    "date": "2026-11-29",
+    "changes": [
+      "Tutorial: More → Tutorial walks you through Eggiku on the real screens, pointing at the actual buttons. Take the whole tour or just one part",
+      "New users (and you, once) get asked if they want the tour",
+      "5 darker, refined themes: Oxblood, Midnight Velvet, Obsidian Jade, Graphite and Smoked Amethyst",
+      "The tab bar is much snappier: the highlight jumps to the tab you touch right away and follows your finger as you slide, no hold needed",
+      "The tab highlight is no longer cut off on Library and More",
+      "The unfolded side rail matches the tab bar: the same floating glass and pill highlight",
+      "Patch notes are filled in for every build, here and on GitHub"
+    ]
+  },
+  {
+    "build": 43,
+    "date": "2026-11-29",
+    "changes": [
+      "Fold sync keeps the newest category move, so series stay in categories like Up next instead of being moved back",
+      "A running background migration shows at the top of the errors screen, with progress, Stop and Review, and stays there with the results until you close it",
+      "Switch for the 'migration done' notification",
+      "Browse → Migrate: hold a source to pick several, or pick every old or missing one, then migrate them all through one setup"
+    ]
+  },
+  {
+    "build": 42,
+    "date": "2026-11-29",
+    "changes": [
+      "Background migrations: choose Migrate in background and keep reading while it runs, from the errors screen, a dead source or the dead-series finder",
+      "Already on the migration screen? ⋮ → Finish in background keeps the matches found so far",
+      "Unsure matches wait for you to check. A notification shows progress with a Stop button, and it pauses while the phone is hot",
+      "When it's done: confirm or skip held matches, search the ones it couldn't find, or undo the whole run"
+    ]
+  },
+  {
+    "build": 41,
+    "date": "2026-11-28",
+    "changes": [
+      "Global search puts the sharpest cover first, and uses cover size to break near-ties when picking the best source",
+      "Migration uses cover size as a tie-breaker too (chapters and progress still come first) and shows it in the compare list",
+      "Unfolded More tab: avatar across the top, shortcuts on the left, settings list on the right",
+      "Chapters read for over 2 hours (you probably fell asleep) are left out of average and longest read times"
+    ]
+  },
+  {
+    "build": 40,
+    "date": "2026-11-28",
+    "changes": [
+      "Hold the tab bar, slide to a tab and let go to switch",
+      "Pick a colour for each category: hold its pill, or tap the dot on the Categories screen (16 swatches or your own hex code). Colours are saved in backups",
+      "Removed the shelves view and press-and-slide in menus"
+    ]
+  },
+  {
+    "build": 39,
+    "date": "2026-11-28",
+    "changes": [
+      "The Library's ⋮ menu is now a Library tools sheet, grouped and with short descriptions",
+      "Category tabs are colour pills",
+      "Settings → Library: a separate view when unfolded"
+    ]
+  },
+  {
+    "build": 38,
+    "date": "2026-11-28",
+    "changes": [
+      "New More tab: your avatar and rank card with Customize and Rank tree, tiles for this week, your streak and badges, and a shortcut grid with live counts",
+      "Two columns when unfolded",
+      "Downloaded only moved to Settings → Library, and Incognito to Settings → Privacy"
+    ]
+  },
+  {
+    "build": 37,
+    "date": "2026-11-28",
+    "changes": [
+      "Universe looks on MangaUpdates first (best for webtoons), then AniList",
+      "It matches alternate titles and near-matches, and searches the series' own source plus your 4 most-used sources",
+      "Spin-offs it couldn't find are listed on the series page with a Find button, and Check Universe now gives a summary"
+    ]
+  },
+  {
+    "build": 36,
+    "date": "2026-11-28",
+    "changes": [
+      "Rank tree: pick a branch (Chicken, Reader, Cosmic, Deep Sea, Garden or Samurai), finish it, then rebirth for prestige stars",
+      "78 new avatar accessories earned through the rank tree, new rank borders and saved outfits",
+      "Achievements screen: rank tree up top, recently earned, and Ladders, Badges and Secret tabs",
+      "11 new themes: Espresso, Ink & Paper, Matcha Latte, Ramen Night, Sakura Drift, Aurora, Campfire, Bubble Tea, Pocket Pixel, Frostbite and Thunderstorm",
+      "New theme picker with moods, a preview and undo",
+      "Settings redo: a grouped main page with a search bar and your current values, a Sources and accounts page, and reader settings in General, Paged and Webtoon tabs",
+      "Universe finds official sequels and spin-offs and adds the missing ones to your library"
+    ]
+  },
+  {
+    "build": 35,
+    "date": "2026-11-28",
+    "changes": [
+      "Read time: every series page shows how long you've spent reading it, with chapters timed, average, longest and last read",
+      "Each chapter in the list shows how long you spent on it, and History shows the series total",
+      "The clock stops when the screen has been untouched for a while (2, 5 or 10 minutes, set in Reader settings). Auto-scroll and tilt count as reading"
+    ]
+  },
+  {
+    "build": 34,
+    "date": "2026-11-27",
+    "changes": [
+      "Cool egg mode: Eggiku watches your phone's temperature while downloading. When it's warm it slows down, when it's hot it pauses until it cools off",
+      "Downloads do far less work per page, so the phone stays cooler and the battery lasts longer",
+      "Smart downloads wait until the phone is idle and skip runs while it's warm",
+      "The download notification updates about once a second instead of constantly",
+      "New defaults: 3 series and 3 pages at a time"
+    ]
+  },
+  {
     "build": 33,
     "date": "2026-11-25",
     "changes": [
@@ -78,7 +190,12 @@
     "date": "2026-11-15",
     "changes": [
       "Reader: a headphones button in the bottom bar opens the audio output picker, so you can switch to your AirPods or other Bluetooth headphones without leaving Eggiku",
-      "Settings → Music → Audio output: open the picker, hide the reader button, or jump to Bluetooth settings to pair something new"
+      "Settings → Music → Audio output: open the picker, hide the reader button, or jump to Bluetooth settings to pair something new",
+      "Stats are split into clear cards, with a compact streak, a 7-day strip and the calendar when you want it",
+      "Avatars: an egg avatar editor, a friend card to share and compare, unlocks from achievements, rank XP and borders",
+      "Your avatar card is in the More tab",
+      "Reader extras: page tint (the menus take on the page's colours), tilt to scroll, a spoiler shield, and an egg timer for reading sessions with a weekly egg carton",
+      "Fixed the music player jumping up, library updates failing on the first download, and crashes from page tint and sharpening"
     ]
   },
   {
@@ -153,6 +270,89 @@
       "Cooking shelf and \"cook until X new chapters\"",
       "Continue reading: swipe to skip, plus nudges for series you binged then dropped",
       "Quick sort your library into categories, share a series with a friend, two more hidden themes"
+    ]
+  },
+  {
+    "build": 20,
+    "date": "2026-11-12",
+    "changes": [
+      "Each extension's info page has a switch to mark it as 18+ or not yourself, and the egg, the lists and global search all follow it"
+    ]
+  },
+  {
+    "build": 19,
+    "date": "2026-11-12",
+    "changes": [
+      "The 18+ egg in Browse: a whole egg hides 18+ sources everywhere, including global search; a cracked egg spilling its yolk shows them",
+      "New tab icons for Library (a bookcase with an egg), Updates (a bell with a sparkle) and Browse, each with its own little animation",
+      "Hidden theme: Glib Glorb. A starfield, shooting stars and alien tab icons, if you can find how to unlock it",
+      "Cook timer on series pages: let a series cook for 2 weeks to 12 months, then it comes back to Continue reading",
+      "Little animations all over: buttons squish, switches pop, the heart and bookmark bounce. All skipped when system animations are off",
+      "Music picks back up when you return to the reader",
+      "Migration sets categories last and checks they stuck"
+    ]
+  },
+  {
+    "build": 16,
+    "date": "2026-11-12",
+    "changes": [
+      "Reading music: a floating mini player in the reader, playlists per series or category, pause when you leave and a sleep fade (Settings → Music)",
+      "Reading stats: a day-by-day log, streaks with freezes, a 12-week heatmap, a weekly goal and shareable week, month and year recaps",
+      "Backup health: a status for your backups, plain-language alerts when one fails, and restore straight from the Drive copy",
+      "Lock categories behind your fingerprint or PIN",
+      "Clearer banners for extensions that are gone, with the reason and how to fix it, and warnings for failing sources",
+      "Side padding in the reader is saved separately for folded and unfolded",
+      "The Eggiku egg replaces the old Komikku picture on notifications",
+      "Google Drive sync turns itself off instead of failing when it can't work"
+    ]
+  },
+  {
+    "build": 12,
+    "date": "2026-11-11",
+    "changes": [
+      "Bubbly look: rounder corners everywhere and pill-shaped category tabs; selection bars always show each button's name",
+      "Continue reading row at the top of the Library: tap to pick up where you left off, hold to open the series",
+      "More Library filters: ongoing, on hiatus or cancelled, source not installed, not read in 30 days, no new chapters in 6 months, plus genre chips",
+      "Saved filters: save a set of filters under a name and switch between them in one tap",
+      "Clearer messages when a source is blocked, gone, rate limited or down",
+      "Grid/list switch on the Library toolbar, Undo after removing or marking read, and bigger badges",
+      "Settings hides Connections and Advanced until you turn on Show advanced settings",
+      "Backups: last and next backup time, a backup history you can restore or share from, and a copy of every backup to Google Drive (no sign-in needed)",
+      "Pick how many automatic backups to keep; identical backups are skipped",
+      "Scheduled dark mode: dark between the evening and morning hours you choose",
+      "Theme editor: make your own colours on the Custom theme, and share themes as a code"
+    ]
+  },
+  {
+    "build": 5,
+    "date": "2026-11-11",
+    "changes": [
+      "The logo is now a white egg with a book cut-out on black, on the app icon, splash screen and notifications"
+    ]
+  },
+  {
+    "build": 4,
+    "date": "2026-11-11",
+    "changes": [
+      "Glass look: see-through, blurred top bars and a floating tab bar tinted with your theme (Settings → Appearance)",
+      "Hold any icon button to see what it does",
+      "New Eggiku logo, splash screen and notification icon"
+    ]
+  },
+  {
+    "build": 3,
+    "date": "2026-11-11",
+    "changes": [
+      "8 new themes: Dracula, Gruvbox, Tokyo Night, Rosé Pine, Everforest, Kanagawa, One Dark and Solarized, each in light and dark",
+      "The reader and splash screen match your theme too"
+    ]
+  },
+  {
+    "build": 2,
+    "date": "2026-11-11",
+    "changes": [
+      "Eggiku is its own app now: it installs next to Komikku instead of replacing it",
+      "Every build is signed and published on GitHub, ready to download"
     ]
   }
 ]

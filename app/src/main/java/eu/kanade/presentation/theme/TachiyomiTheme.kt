@@ -36,6 +36,7 @@ import eu.kanade.presentation.theme.colorscheme.EverforestColorScheme
 import eu.kanade.presentation.theme.colorscheme.FrostbiteColorScheme
 import eu.kanade.presentation.theme.colorscheme.GlibGlorbColorScheme
 import eu.kanade.presentation.theme.colorscheme.GoldenHourColorScheme
+import eu.kanade.presentation.theme.colorscheme.GraphiteColorScheme
 import eu.kanade.presentation.theme.colorscheme.GreenAppleColorScheme
 import eu.kanade.presentation.theme.colorscheme.GruvboxColorScheme
 import eu.kanade.presentation.theme.colorscheme.HotSauceColorScheme
@@ -46,16 +47,20 @@ import eu.kanade.presentation.theme.colorscheme.MatchaLatteColorScheme
 import eu.kanade.presentation.theme.colorscheme.MatrixColorScheme
 import eu.kanade.presentation.theme.colorscheme.MidnightArcadeColorScheme
 import eu.kanade.presentation.theme.colorscheme.MidnightDuskColorScheme
+import eu.kanade.presentation.theme.colorscheme.MidnightVelvetColorScheme
 import eu.kanade.presentation.theme.colorscheme.MochaColorScheme
 import eu.kanade.presentation.theme.colorscheme.MonetColorScheme
 import eu.kanade.presentation.theme.colorscheme.MonochromeColorScheme
 import eu.kanade.presentation.theme.colorscheme.NordColorScheme
+import eu.kanade.presentation.theme.colorscheme.ObsidianJadeColorScheme
 import eu.kanade.presentation.theme.colorscheme.OneDarkColorScheme
+import eu.kanade.presentation.theme.colorscheme.OxbloodColorScheme
 import eu.kanade.presentation.theme.colorscheme.PocketPixelColorScheme
 import eu.kanade.presentation.theme.colorscheme.RamenNightColorScheme
 import eu.kanade.presentation.theme.colorscheme.RosePineColorScheme
 import eu.kanade.presentation.theme.colorscheme.SakuraDriftColorScheme
 import eu.kanade.presentation.theme.colorscheme.SapphireColorScheme
+import eu.kanade.presentation.theme.colorscheme.SmokedAmethystColorScheme
 import eu.kanade.presentation.theme.colorscheme.SolarizedColorScheme
 import eu.kanade.presentation.theme.colorscheme.StrawberryColorScheme
 import eu.kanade.presentation.theme.colorscheme.SunnySideUpColorScheme
@@ -266,5 +271,10 @@ private val colorSchemes: Map<AppTheme, BaseColorScheme> = mapOf(
     AppTheme.POCKET_PIXEL to PocketPixelColorScheme,
     AppTheme.FROSTBITE to FrostbiteColorScheme,
     AppTheme.THUNDERSTORM to ThunderstormColorScheme,
+    AppTheme.OXBLOOD to OxbloodColorScheme,
+    AppTheme.MIDNIGHT_VELVET to MidnightVelvetColorScheme,
+    AppTheme.OBSIDIAN_JADE to ObsidianJadeColorScheme,
+    AppTheme.GRAPHITE to GraphiteColorScheme,
+    AppTheme.SMOKED_AMETHYST to SmokedAmethystColorScheme,
     // KMK <--
 )

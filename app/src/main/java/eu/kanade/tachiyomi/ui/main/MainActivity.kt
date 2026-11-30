@@ -131,6 +131,7 @@ import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import mihon.core.migration.Migrator
 import mihon.core.migration.Migrator.scope
+import mihon.feature.tutorial.EggikuTutorialOverlay
 import tachiyomi.core.common.Constants
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.Preference
@@ -421,6 +422,8 @@ class MainActivity : BaseActivity() {
 
             // KMK -->
             if (isLaunch) EggikuIntroOverlay()
+            // The tutorial's spotlight sits over everything, including pushed screens
+            EggikuTutorialOverlay(navigator)
             // KMK <--
 
             // KMK -->

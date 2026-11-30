@@ -4,29 +4,42 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
@@ -34,22 +47,27 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -78,6 +96,8 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import mihon.feature.tutorial.EggikuTutorial
+import mihon.feature.tutorial.eggikuTutorialTarget
 import soup.compose.material.motion.animation.materialFadeThroughIn
 import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.domain.library.service.LibraryPreferences
@@ -101,7 +121,7 @@ object HomeScreen : Screen() {
     private val showBottomNavEvent = Channel<Boolean>()
 
     @Suppress("ConstPropertyName")
-    private const val TabFadeDuration = 200
+    private const val TabFadeDuration = /* KMK --> */140/* KMK <-- */
 
     @Suppress("ConstPropertyName")
     private const val TabNavigatorKey = "HomeTabs"
@@ -265,8 +285,9 @@ object HomeScreen : Screen() {
     }
 
     // KMK -->
-    // Hold the tab bar for a moment, slide to a tab and let go to switch to it
-    private const val SLIDE_HOLD_MS = 250L
+    // Eggiku tab bar: touch a tab and the highlight jumps there right away; keep your finger down and
+    // slide along the bar to move it, let go to switch. Slide off the bar to cancel.
+    private const val SLIDE_CANCEL_DP = 56
     private val slideBounds = mutableStateMapOf<String, Rect>()
     private val slideTabs = mutableMapOf<String, eu.kanade.presentation.util.Tab>()
     private var slideHover by mutableStateOf<String?>(null)
@@ -274,51 +295,135 @@ object HomeScreen : Screen() {
     @Composable
     private fun Modifier.eggikuTabSlide(): Modifier {
         val tabNavigator = LocalTabNavigator.current
+        val navigator by rememberUpdatedState(LocalNavigator.currentOrThrow)
+        val scope = rememberCoroutineScope()
         val haptics = LocalHapticFeedback.current
-        val viewConfiguration = LocalViewConfiguration.current
         var origin by remember { mutableStateOf<LayoutCoordinates?>(null) }
-        fun keyAt(position: Offset): String? {
+        fun keyAt(position: Offset, nearest: Boolean): String? {
             val coordinates = origin?.takeIf { it.isAttached } ?: return null
             val root = coordinates.localToRoot(position)
-            return slideBounds.entries.firstOrNull { it.value.contains(root) }?.key
+            val hit = slideBounds.entries.firstOrNull { it.value.contains(root) }?.key
+            if (hit != null || !nearest) return hit
+            // Mid-slide, gaps between tabs go to the nearest one so the highlight never drops out
+            return slideBounds.entries.minByOrNull { (it.value.center - root).getDistanceSquared() }?.key
         }
         return this
             .onGloballyPositioned { origin = it }
             .pointerInput(Unit) {
                 awaitEachGesture {
-                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                    // A tap or a quick swipe works as usual; only a hold starts sliding
-                    val early = withTimeoutOrNull(SLIDE_HOLD_MS) {
-                        var done = false
-                        while (!done) {
-                            val change = awaitPointerEvent(PointerEventPass.Initial).changes
-                                .firstOrNull { it.id == down.id }
-                            done = change == null || !change.pressed ||
-                                (change.position - down.position).getDistance() > viewConfiguration.touchSlop * 2
-                        }
-                        true
-                    }
-                    if (early != null) return@awaitEachGesture
-                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                    slideHover = keyAt(down.position)
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val startKey = keyAt(down.position, nearest = false) ?: return@awaitEachGesture
+                    down.consume()
+                    slideHover = startKey
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    val cancelPx = SLIDE_CANCEL_DP.dp.toPx()
+                    var moved = false
                     while (true) {
-                        val change = awaitPointerEvent(PointerEventPass.Initial).changes
-                            .firstOrNull { it.id == down.id } ?: break
+                        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: break
                         change.consume()
                         if (!change.pressed) break
-                        val key = keyAt(change.position)
-                        if (key != null && key != slideHover) {
+                        val p = change.position
+                        val inside = p.x > -cancelPx && p.y > -cancelPx &&
+                            p.x < size.width + cancelPx && p.y < size.height + cancelPx
+                        val key = if (inside) keyAt(p, nearest = true) else null
+                        if (key != slideHover) {
                             slideHover = key
-                            haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            if (key != null) {
+                                moved = moved || key != startKey
+                                haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                            }
                         }
                     }
                     val picked = slideHover?.let { slideTabs[it] }
                     slideHover = null
-                    if (picked != null && tabNavigator.current::class != picked::class) {
-                        tabNavigator.current = picked
+                    when {
+                        picked == null -> Unit
+                        tabNavigator.current::class != picked::class -> tabNavigator.current = picked
+                        !moved -> scope.launch { picked.onReselect(navigator) }
                     }
                 }
             }
+    }
+
+    /**
+     * One tab in the bar or the unfolded side rail. The pill springs in under the tab you're on (or
+     * your finger), sized to fit so it's never cut off at the bar's rounded ends.
+     */
+    @Composable
+    private fun EggikuNavItem(
+        tab: eu.kanade.presentation.util.Tab,
+        alwaysShowLabel: Boolean,
+        rail: Boolean,
+        modifier: Modifier = Modifier,
+    ) {
+        val tabNavigator = LocalTabNavigator.current
+        val navigator = LocalNavigator.currentOrThrow
+        val scope = rememberCoroutineScope()
+        val selected = tabNavigator.current::class == tab::class
+        val slideKey = tab::class.java.name
+        slideTabs[slideKey] = tab
+        DisposableEffect(slideKey) { onDispose { slideBounds.remove(slideKey) } }
+        val shownSelected = slideHover?.let { it == slideKey } ?: selected
+        val reduceMotion = rememberReduceMotion()
+        val amount by animateFloatAsState(
+            targetValue = if (shownSelected) 1f else 0f,
+            animationSpec = if (reduceMotion) {
+                snap()
+            } else {
+                spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow)
+            },
+            label = "tabPill",
+        )
+        val colors = MaterialTheme.colorScheme
+        val contentColor = lerp(colors.onSurfaceVariant, colors.onSecondaryContainer, amount.coerceIn(0f, 1f))
+        Column(
+            modifier = modifier
+                .onGloballyPositioned { slideBounds[slideKey] = it.boundsInRoot() }
+                .eggikuTutorialTarget(EggikuTutorial.tabTarget(tab))
+                .semantics(mergeDescendants = true) {
+                    role = Role.Tab
+                    this.selected = selected
+                    onClick {
+                        if (!selected) tabNavigator.current = tab else scope.launch { tab.onReselect(navigator) }
+                        true
+                    }
+                }
+                .then(if (rail) Modifier.width(80.dp).padding(vertical = 6.dp) else Modifier.fillMaxHeight()),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.Center,
+        ) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .padding(horizontal = 4.dp)
+                    .widthIn(max = 56.dp)
+                    .fillMaxWidth()
+                    .height(32.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .graphicsLayer {
+                            scaleX = 0.5f + 0.5f * amount
+                            alpha = amount.coerceIn(0f, 1f)
+                        }
+                        .background(colors.secondaryContainer, CircleShape),
+                )
+                CompositionLocalProvider(LocalContentColor provides contentColor) {
+                    NavigationIconItem(tab)
+                }
+            }
+            Text(
+                text = tab.options.title,
+                style = MaterialTheme.typography.labelMedium,
+                color = contentColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .graphicsLayer { alpha = if (alwaysShowLabel) 1f else amount.coerceIn(0f, 1f) },
+            )
+        }
     }
     // KMK <--
 
@@ -329,39 +434,9 @@ object HomeScreen : Screen() {
         alwaysShowLabel: Boolean,
         // SY <--
     ) {
-        val tabNavigator = LocalTabNavigator.current
-        val navigator = LocalNavigator.currentOrThrow
-        val scope = rememberCoroutineScope()
-        val selected = tabNavigator.current::class == tab::class
         // KMK -->
-        val slideKey = tab::class.java.name
-        slideTabs[slideKey] = tab
-        // While sliding along the tabs, the one under your finger shows as selected
-        val shownSelected = slideHover?.let { it == slideKey } ?: selected
+        EggikuNavItem(tab, alwaysShowLabel, rail = false, modifier = Modifier.weight(1f))
         // KMK <--
-        NavigationBarItem(
-            // KMK -->
-            modifier = Modifier.onGloballyPositioned { slideBounds[slideKey] = it.boundsInRoot() },
-            selected = shownSelected,
-            // KMK <--
-            onClick = {
-                if (!selected) {
-                    tabNavigator.current = tab
-                } else {
-                    scope.launch { tab.onReselect(navigator) }
-                }
-            },
-            icon = { NavigationIconItem(tab) },
-            label = {
-                Text(
-                    text = tab.options.title,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            alwaysShowLabel = /* SY --> */alwaysShowLabel, /* SY <-- */
-        )
     }
 
     @Composable
@@ -371,39 +446,9 @@ object HomeScreen : Screen() {
         alwaysShowLabel: Boolean,
         // SY <--
     ) {
-        val tabNavigator = LocalTabNavigator.current
-        val navigator = LocalNavigator.currentOrThrow
-        val scope = rememberCoroutineScope()
-        val selected = tabNavigator.current::class == tab::class
         // KMK -->
-        val slideKey = tab::class.java.name
-        slideTabs[slideKey] = tab
-        // While sliding along the tabs, the one under your finger shows as selected
-        val shownSelected = slideHover?.let { it == slideKey } ?: selected
+        EggikuNavItem(tab, alwaysShowLabel, rail = true)
         // KMK <--
-        NavigationRailItem(
-            // KMK -->
-            modifier = Modifier.onGloballyPositioned { slideBounds[slideKey] = it.boundsInRoot() },
-            selected = shownSelected,
-            // KMK <--
-            onClick = {
-                if (!selected) {
-                    tabNavigator.current = tab
-                } else {
-                    scope.launch { tab.onReselect(navigator) }
-                }
-            },
-            icon = { NavigationIconItem(tab) },
-            label = {
-                Text(
-                    text = tab.options.title,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            },
-            alwaysShowLabel = /* SY --> */alwaysShowLabel, /* SY <-- */
-        )
     }
 
     @Composable

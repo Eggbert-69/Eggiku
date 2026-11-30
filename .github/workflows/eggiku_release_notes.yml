@@ -1,0 +1,19 @@
+# Rewrites the notes on every Eggiku release from the app's patch notes. Run it by hand from the
+# Actions tab (Eggiku release notes → Run workflow).
+name: Eggiku release notes
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  notes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rewrite release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python3 .github/scripts/eggiku_release_notes.py

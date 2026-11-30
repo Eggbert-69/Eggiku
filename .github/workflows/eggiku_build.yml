@@ -95,7 +95,19 @@ jobs:
           mv Eggiku.apk "Eggiku-${BRANCH}-${SHORT}.apk"
           echo "### Eggiku APK built" >> "$GITHUB_STEP_SUMMARY"
           echo "\`Eggiku-${BRANCH}-${SHORT}.apk\` - SHA-256 \`$(sha256sum "Eggiku-${BRANCH}-${SHORT}.apk" | cut -d' ' -f1)\`" >> "$GITHUB_STEP_SUMMARY"
+          # Patch notes come from the app's own list (the newest entry), so GitHub and the app match
+          python3 - "$SHORT" "$GITHUB_REF_NAME" > "$RUNNER_TEMP/notes.md" <<'PY'
+          import json, sys
+          short, ref = sys.argv[1], sys.argv[2]
+          entries = json.load(open("app/src/main/assets/eggiku_changelog.json", encoding="utf-8"))
+          latest = max(entries, key=lambda e: e["build"])
+          date = f" · {latest['date']}" if latest.get("date") else ""
+          print(f"## What's new (patch notes build {latest['build']}{date})\n")
+          for change in latest["changes"]:
+              print(f"- {change}")
+          print(f"\nBuilt from `{short}` on `{ref}`. Download the .apk below to install.")
+          PY
           gh release create "$TAG" "Eggiku-${BRANCH}-${SHORT}.apk" \
             --target "$GITHUB_SHA" --prerelease \
             --title "Eggiku ${BRANCH} build ${NUM}" \
-            --notes "Built from \`${SHORT}\` on \`${GITHUB_REF_NAME}\`. Download the .apk below to install."
+            --notes-file "$RUNNER_TEMP/notes.md"
