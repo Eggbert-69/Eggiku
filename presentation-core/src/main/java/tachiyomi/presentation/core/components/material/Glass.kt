@@ -24,7 +24,9 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
+import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.HazeDefaults
+import dev.chrisbanes.haze.HazeInputScale
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.hazeEffect
@@ -56,6 +58,7 @@ object GlassDefaults {
  * Draws a glass surface behind the content: blurred backdrop, theme tint, soft sheen and a light edge.
  * Falls back to a plain tinted background when glass is turned off.
  */
+@OptIn(ExperimentalHazeApi::class)
 @Composable
 fun Modifier.glass(
     shape: Shape = RectangleShape,
@@ -82,7 +85,11 @@ fun Modifier.glass(
                     tint = HazeDefaults.tint(tint.copy(alpha = if (seaGlass) 0.62f else 0.8f)),
                     blurRadius = if (seaGlass) GlassDefaults.BlurRadius * 1.5f else GlassDefaults.BlurRadius,
                 ),
-            )
+            ) {
+                // Blur a half-size copy of what's behind: looks the same under heavy blur, costs far less
+                // GPU time per frame, which keeps scrolling smooth at 120Hz
+                inputScale = HazeInputScale.Fixed(0.5f)
+            }
     } else {
         this
             .clip(shape)

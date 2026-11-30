@@ -185,6 +185,15 @@ object SettingsAppearanceScreen : SearchableSettings {
                     subtitle = stringResource(KMR.strings.pref_theme_effects_summary),
                 ),
                 Preference.PreferenceItem.SwitchPreference(
+                    preference = uiPreferences.eggikuSmoothScrolling(),
+                    title = stringResource(KMR.strings.pref_smooth_scrolling),
+                    subtitle = stringResource(KMR.strings.pref_smooth_scrolling_summary),
+                    onValueChanged = {
+                        (context as? Activity)?.let { ActivityCompat.recreate(it) }
+                        true
+                    },
+                ),
+                Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.themePacks(),
                     title = stringResource(KMR.strings.pref_theme_packs),
                     subtitle = stringResource(KMR.strings.pref_theme_packs_summary),

@@ -72,6 +72,9 @@ class UiPreferences(
         return night?.takeIf { it.titleRes != null && isThemeAvailable(it) } ?: day
     }
 
+    /** Ask for the screen's highest refresh rate everywhere in Eggiku */
+    fun eggikuSmoothScrolling() = preferenceStore.getBoolean("eggiku_smooth_scrolling", true)
+
     /** The little touches some themes have (rain, koi, fizz, beams…) */
     fun themeEffects() = preferenceStore.getBoolean("eggiku_theme_effects", true)
 

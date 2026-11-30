@@ -1447,6 +1447,8 @@
     <string name="pref_show_all_themes_summary">Show the themes you\'d otherwise earn by reading. The secret ones still have to be found</string>
     <string name="pref_theme_effects">Theme effects</string>
     <string name="pref_theme_effects_summary">Rain, koi, fizz, beams and the other little touches some themes have. Paused on battery saver, while the phone is hot, and when animations are off</string>
+    <string name="pref_smooth_scrolling">Smooth scrolling</string>
+    <string name="pref_smooth_scrolling_summary">Use the screen\'s highest refresh rate (like 120Hz) everywhere in Eggiku. Turn off to let the phone decide and save some battery</string>
     <string name="pref_theme_packs">Theme packs</string>
     <string name="pref_theme_packs_summary">Picking a theme with a pack also switches to its app icon, avatar backdrop and reader background</string>
     <string name="reader_background_theme">Theme</string>

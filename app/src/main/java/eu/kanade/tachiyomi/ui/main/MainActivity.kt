@@ -108,6 +108,7 @@ import eu.kanade.tachiyomi.ui.more.OnboardingScreen
 import eu.kanade.tachiyomi.ui.more.WhatsNewScreen
 import eu.kanade.tachiyomi.ui.stats.EggikuCompareScreen
 import eu.kanade.tachiyomi.util.EggikuShare
+import eu.kanade.tachiyomi.util.system.EggikuRefreshRate
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.isDebugBuildType
 import eu.kanade.tachiyomi.util.system.isNavigationBarNeedsScrim
@@ -211,6 +212,14 @@ class MainActivity : BaseActivity() {
     // SY <--
 
     // KMK -->
+    override fun onResume() {
+        super.onResume()
+        // Folding or unfolding can change the screen's modes
+        EggikuRefreshRate.apply(this)
+    }
+    // KMK <--
+
+    // KMK -->
     /** Koi Pond's ripples start where you touch; the touch itself carries on as normal */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) EggikuEffectEvents.tap(ev.x, ev.y)
@@ -229,6 +238,9 @@ class MainActivity : BaseActivity() {
         // KMK <--
 
         super.onCreate(savedInstanceState)
+        // KMK -->
+        EggikuRefreshRate.apply(this)
+        // KMK <--
 
         val didMigration = if (isLaunch) {
             Migrator.awaitAndRelease()
