@@ -188,7 +188,7 @@ class MigrationListScreenModel(
         val sources = preferences.migrationSources().get().mapNotNull { sourceManager.get(it) }
 
         val found = try {
-            manga.searchingJob = manga.migrationScope.async {
+            val job = manga.migrationScope.async {
                 finder.find(
                     current = manga.manga,
                     sources = sources,
@@ -197,7 +197,8 @@ class MigrationListScreenModel(
                     throttle = throttleManager::throttle,
                 )
             }
-            manga.searchingJob?.await()
+            manga.searchingJob = job
+            job.await()
         } catch (_: CancellationException) {
             return
         }
