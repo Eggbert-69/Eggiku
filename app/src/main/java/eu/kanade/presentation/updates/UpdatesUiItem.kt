@@ -69,6 +69,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.Icon
 import tachiyomi.presentation.core.components.material.IconButton
+import tachiyomi.presentation.core.components.material.eggikuListCard
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -151,7 +152,7 @@ internal fun LazyListScope.updatesUiItems(
                 ) {
                     // KMK <--
                     UpdatesUiItem(
-                        modifier = Modifier.animateItemFastScroll(),
+                        modifier = Modifier.animateItemFastScroll().eggikuListCard(),
                         update = updatesItem.update,
                         selected = updatesItem.selected,
                         readProgress = updatesItem.update.lastPageRead

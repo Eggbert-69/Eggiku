@@ -27,6 +27,7 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.presentation.core.components.material.eggikuListCard
 import tachiyomi.source.local.isLocal
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -89,6 +90,9 @@ fun ChapterListDialog(
                     else -> Download.State.NOT_DOWNLOADED
                 }
                 MangaChapterListItem(
+                    // KMK -->
+                    modifier = Modifier.eggikuListCard(vertical = 2.dp),
+                    // KMK <--
                     title = chapterItem.chapter.name,
                     date = chapterItem.chapter.dateUpload
                         .takeIf { it > 0L }

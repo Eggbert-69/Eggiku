@@ -4,6 +4,7 @@ import android.os.Build
 import android.view.WindowManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -135,5 +136,25 @@ fun EggikuBlurBehind(radiusPx: Int = 60) {
         }
         onDispose {}
     }
+}
+// KMK <--
+
+// KMK -->
+/**
+ * Eggiku: makes a list row its own rounded card (Updates, History, chapters, downloads…).
+ * Put it after any item animation modifier and before click handling, so ripples stay inside.
+ * Plain rows when the glass look is off.
+ */
+@Composable
+fun Modifier.eggikuListCard(
+    shape: Shape = RoundedCornerShape(18.dp),
+    horizontal: Dp = 12.dp,
+    vertical: Dp = 3.dp,
+): Modifier {
+    if (!LocalGlassEnabled.current) return this
+    return this
+        .padding(horizontal = horizontal, vertical = vertical)
+        .clip(shape)
+        .background(MaterialTheme.colorScheme.surfaceContainerLow)
 }
 // KMK <--

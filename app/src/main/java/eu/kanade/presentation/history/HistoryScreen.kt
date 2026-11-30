@@ -39,6 +39,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.eggikuListCard
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -199,7 +200,9 @@ private fun HistoryScreenContent(
                     val isSelected = remember(state.selection) { value.chapterId in state.selection }
                     // KMK <--
                     HistoryItem(
-                        modifier = Modifier.animateItemFastScroll(),
+                        // KMK -->
+                        modifier = Modifier.animateItemFastScroll().eggikuListCard(),
+                        // KMK <--
                         history = value,
                         onClickCover = { onClickCover(value) },
                         // KMK -->

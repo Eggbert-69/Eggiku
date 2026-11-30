@@ -49,6 +49,9 @@ import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.ImmutableSet
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.GlassDefaults
+import tachiyomi.presentation.core.components.material.LocalGlassEnabled
+import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -144,6 +147,9 @@ fun ReaderAppBars(
     val audioOutputButton by remember { Injekt.get<EggikuMusicPreferences>().audioOutputButton() }.collectAsState()
     // KMK <--
     val isRtl = viewer is R2LPagerViewer
+    // KMK -->
+    val glass = LocalGlassEnabled.current
+    // KMK <--
     val backgroundColor = MaterialTheme.colorScheme
         .surfaceColorAtElevation(3.dp)
         .copy(alpha = if (isSystemInDarkTheme()) 0.9f else 0.95f)
@@ -158,7 +164,20 @@ fun ReaderAppBars(
             // SY <--
             ReaderTopBar(
                 modifier = Modifier
-                    .background(backgroundColor)
+                    // KMK -->
+                    // Glass look: a frosted sheet with rounded bottom corners
+                    .then(
+                        if (glass) {
+                            Modifier.glass(
+                                shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
+                                outlined = false,
+                                tint = backgroundColor,
+                            )
+                        } else {
+                            Modifier.background(backgroundColor)
+                        },
+                    )
+                    // KMK <--
                     .clickable(onClick = onClickTopAppBar),
                 mangaTitle = mangaTitle,
                 chapterTitle = chapterTitle,
@@ -344,11 +363,25 @@ fun ReaderAppBars(
                     )
                 }
                 ReaderBottomBar(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(backgroundColor)
-                        .padding(horizontal = MaterialTheme.padding.small)
-                        .windowInsetsPadding(WindowInsets.navigationBars),
+                    // KMK -->
+                    // Glass look: a floating capsule above the navigation bar
+                    modifier = if (glass) {
+                        Modifier
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                            .padding(horizontal = 12.dp, vertical = 8.dp)
+                            .fillMaxWidth()
+                            .glass(shape = GlassDefaults.BarShape, tint = backgroundColor)
+                            .padding(horizontal = MaterialTheme.padding.small)
+                    } else {
+                        // KMK <--
+                        Modifier
+                            .fillMaxWidth()
+                            .background(backgroundColor)
+                            .padding(horizontal = MaterialTheme.padding.small)
+                            .windowInsetsPadding(WindowInsets.navigationBars)
+                        // KMK -->
+                    },
+                    // KMK <--
                     readingMode = readingMode,
                     onClickReadingMode = onClickReadingMode,
                     orientation = orientation,
