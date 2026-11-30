@@ -56,12 +56,11 @@ abstract class BaseSmartSearchEngine<T>(
                     )
                     candidates
                         .map {
-                            val distance = if (queries.size > 1 || candidates.size > 1) {
-                                calculateDistance(it)
-                            } else {
-                                1.0
-                            }
-                            SearchEntry(it, distance)
+                            // KMK -->
+                            // A lone search result used to count as a perfect match whatever its
+                            // title was, which is how wrong series got picked. Always compare titles.
+                            SearchEntry(it, calculateDistance(it))
+                            // KMK <--
                         }
                         .filter { it.distance >= eligibleThreshold }
                 }

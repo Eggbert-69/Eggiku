@@ -75,8 +75,10 @@ internal fun EggikuMatchExtras(
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onErrorContainer,
                     )
+                    val sureness = candidates.firstOrNull { it.manga.id == success.manga.id }?.confidence
                     Text(
-                        text = stringResource(KMR.strings.eggiku_migration_unsure),
+                        text = stringResource(KMR.strings.eggiku_migration_unsure) +
+                            (sureness?.let { "  ·  " + stringResource(KMR.strings.eggiku_migration_match_percent, (it * 100).toInt()) } ?: ""),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onErrorContainer,
                     )
@@ -115,6 +117,9 @@ internal fun EggikuMatchExtras(
                                 text = buildString {
                                     append(candidate.source)
                                     if (index == 0) append("  ·  ").append(stringResource(KMR.strings.eggiku_migration_best))
+                                    append("  ·  ").append(
+                                        stringResource(KMR.strings.eggiku_migration_match_percent, (candidate.confidence * 100).toInt()),
+                                    )
                                     if (picked) append("  ✓")
                                 },
                                 style = MaterialTheme.typography.titleSmall,

@@ -14,7 +14,6 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.EggikuCoolEgg
 import eu.kanade.tachiyomi.data.notification.Notifications
-import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.ui.main.EggikuOpen
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.notificationBuilder
@@ -25,8 +24,6 @@ import exh.log.xLogE
 import exh.util.ThrottleManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -34,25 +31,29 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
+import mihon.domain.migration.usecases.EggikuMigrationMemory
 import mihon.domain.migration.usecases.EggikuMigrationSmarts
 import mihon.domain.migration.usecases.EggikuMigrationUndo
 import mihon.domain.migration.usecases.MigrateMangaUseCase
 import mihon.domain.source.interactor.UpdateMangaFromRemote
+import mihon.feature.migration.list.EggikuMigrationFinder
 import mihon.feature.migration.list.EggikuMigrationRanking
 import mihon.feature.migration.list.MigrationListScreenModel.ChapterInfo
-import mihon.feature.migration.list.search.SmartSourceSearchEngine
+import mihon.feature.migration.list.search.EggikuMatchLevels
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.preference.PreferenceStore
+import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.NetworkToLocalManga
-import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.kmk.KMR
 import uy.kohesive.injekt.Injekt
@@ -173,11 +174,21 @@ object EggikuBackgroundMigration {
         } finally {
             EggikuMigrationUndo.currentBatch = 0L
         }
+        EggikuMigrationMemory.picked(target.source)
         updateReport { it.copy(held = it.held - pair, moved = it.moved + pair) }
         return true
     }
 
-    fun skipHeld(pair: Move) = updateReport { it.copy(held = it.held - pair, notFound = it.notFound + pair.oldId) }
+    fun skipHeld(pair: Move) {
+        // KMK -->
+        // Skipping turns the match down, so a later run won't suggest it again
+        launchIO {
+            val target = Injekt.get<GetManga>().await(pair.newId)
+            if (target != null) EggikuMigrationMemory.reject(pair.oldId, target.source, target.url)
+        }
+        // KMK <--
+        updateReport { it.copy(held = it.held - pair, notFound = it.notFound + pair.oldId) }
+    }
 
     fun clearNotFound() = updateReport { it.copy(notFound = emptyList()) }
 
@@ -230,36 +241,62 @@ object EggikuBackgroundMigration {
             EggikuMigrationUndo.currentBatch = startedAt
             EggikuMigrationSmarts.offsetsApplied.set(0)
             throttleManager.resetThrottle()
-            val engine = SmartSourceSearchEngine(request.extraSearchQuery)
+            // One finder for the run: its search cache and slow-source tracking carry across series
+            val finder = EggikuMigrationFinder(request.extraSearchQuery)
             val sources = sourcePreferences.migrationSources().get().mapNotNull { sourceManager.get(it) }
             val byChapters = sourcePreferences.migrationPrioritizeByChapters().get()
             val deep = sourcePreferences.migrationDeepSearchMode().get()
+            // Searching runs a few series at once; the moves themselves go one at a time
+            val seriesLimit = Semaphore(EggikuMigrationFinder.SERIES_AT_ONCE)
+            val moveLock = Mutex()
 
-            request.mangaIds.forEach { id ->
-                currentCoroutineContext().ensureActive()
-                waitWhileHot()
+            suspend fun one(id: Long) {
                 val current = getManga.await(id)
                 // Gone, or already moved somewhere else since it was queued
-                if (current == null || !current.favorite) {
-                    updateReport { it.copy(done = it.done + 1) }
-                    return@forEach
-                }
+                if (current == null || !current.favorite) return
                 updateReport { it.copy(current = current.title) }
                 notifyProgress()
                 try {
-                    val target = request.picked[id]?.let { getManga.await(it) }
-                        ?: find(current, sources, engine, byChapters, deep)
+                    val pickedTarget = request.picked[id]?.let { getManga.await(it) }
+                    val found = if (pickedTarget == null) {
+                        finder.find(current, sources, byChapters, deep, throttleManager::throttle)
+                    } else {
+                        null
+                    }
+                    val target = pickedTarget ?: found?.target?.let { getManga.await(it.id) ?: it }
                     val pair = target?.let { Move(current.id, it.id) }
+                    // Only sure matches move on their own, including ones carried over from the screen
+                    val sure = if (pickedTarget != null) {
+                        val chapters = getChaptersByMangaId.await(pickedTarget.id)
+                        val info = ChapterInfo(
+                            latestChapter = chapters.maxOfOrNull { it.chapterNumber },
+                            chapterCount = chapters.size,
+                        )
+                        EggikuMigrationRanking.rank(current, listOf(pickedTarget to info))
+                            .firstOrNull()?.third?.confidence?.let { it >= EggikuMatchLevels.SURE } == true
+                    } else {
+                        found?.sure == true
+                    }
                     when {
                         target == null || pair == null -> updateReport { it.copy(notFound = it.notFound + id) }
-                        id !in request.confirmed && isUnsure(current, target) -> updateReport { it.copy(held = it.held + pair) }
+                        id !in request.confirmed && !sure -> updateReport { it.copy(held = it.held + pair) }
                         else -> {
-                            migrateManga(
-                                current = current,
-                                target = target,
-                                replace = true,
-                                throttleFunc = throttleManager::throttle,
-                            )
+                            if (target.thumbnailUrl == null) {
+                                try {
+                                    updateMangaFromRemote(target, fetchDetails = true, manualFetch = true)
+                                } catch (e: CancellationException) {
+                                    throw e
+                                } catch (_: Exception) {
+                                }
+                            }
+                            moveLock.withLock {
+                                migrateManga(
+                                    current = current,
+                                    target = target,
+                                    replace = true,
+                                    throttleFunc = throttleManager::throttle,
+                                )
+                            }
                             updateReport { it.copy(moved = it.moved + pair) }
                         }
                     }
@@ -269,7 +306,23 @@ object EggikuBackgroundMigration {
                     xLogE("Eggiku: background migration failed for ${current.title}", e)
                     updateReport { it.copy(failed = it.failed + id) }
                 }
-                updateReport { it.copy(done = it.done + 1) }
+            }
+
+            coroutineScope {
+                request.mangaIds.forEach { id ->
+                    currentCoroutineContext().ensureActive()
+                    waitWhileHot()
+                    seriesLimit.acquire()
+                    launch {
+                        try {
+                            one(id)
+                        } finally {
+                            updateReport { it.copy(done = it.done + 1) }
+                            notifyProgress()
+                            seriesLimit.release()
+                        }
+                    }
+                }
             }
             updateReport { it.copy(finishedAt = System.currentTimeMillis(), current = "", paused = false) }
             EggikuMigrationUndo.currentBatch = 0L
@@ -286,84 +339,6 @@ object EggikuBackgroundMigration {
                 delay(30_000)
             }
             if (_report.value.paused) updateReport { it.copy(paused = false) }
-        }
-
-        private suspend fun isUnsure(current: Manga, target: Manga): Boolean {
-            val currentChapters = getChaptersByMangaId.await(current.id).size
-            val targetChapters = getChaptersByMangaId.await(target.id).size
-            return EggikuMigrationSmarts.isUnsure(
-                currentTitle = current.title,
-                currentChapters = currentChapters,
-                targetTitle = target.title,
-                targetChapters = targetChapters,
-            )
-        }
-
-        /** Same search as the migration screen: every source ranked, or the first source with a match */
-        private suspend fun find(
-            current: Manga,
-            sources: List<Source>,
-            engine: SmartSourceSearchEngine,
-            byChapters: Boolean,
-            deep: Boolean,
-        ): Manga? {
-            val target = if (byChapters) {
-                val semaphore = Semaphore(5)
-                val found = coroutineScope {
-                    sources.map { source ->
-                        async {
-                            semaphore.withPermit {
-                                search(current, source, engine, deep)?.takeIf { it.second.chapterCount > 0 }
-                            }
-                        }
-                    }.awaitAll().filterNotNull()
-                }
-                EggikuMigrationRanking.rank(current, found).firstOrNull()?.first
-            } else {
-                sources.firstNotNullOfOrNull { search(current, it, engine, deep) }?.first
-            } ?: return null
-            if (target.thumbnailUrl == null) {
-                try {
-                    updateMangaFromRemote(target, fetchDetails = true, manualFetch = true)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                }
-            }
-            return getManga.await(target.id) ?: target
-        }
-
-        private suspend fun search(
-            current: Manga,
-            source: Source,
-            engine: SmartSourceSearchEngine,
-            deep: Boolean,
-        ): kotlin.Pair<Manga, ChapterInfo>? = try {
-            val found = if (deep) engine.deepSearch(source, current.title) else engine.regularSearch(source, current.title)
-            if (found == null || (found.url == current.url && source.id == current.source)) {
-                null
-            } else {
-                val local = networkToLocalManga(found)
-                try {
-                    updateMangaFromRemote(
-                        manga = local,
-                        fetchChapters = true,
-                        throttleFunc = throttleManager::throttle,
-                    ).getOrThrow()
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (_: Exception) {
-                }
-                val chapters = getChaptersByMangaId.await(local.id)
-                local to ChapterInfo(
-                    latestChapter = chapters.maxOfOrNull { it.chapterNumber },
-                    chapterCount = chapters.size,
-                )
-            }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (_: Exception) {
-            null
         }
 
         private fun progressNotification(report: Report): NotificationCompat.Builder {

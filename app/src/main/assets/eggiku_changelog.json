@@ -1,5 +1,19 @@
 [
   {
+    "build": 45,
+    "date": "2026-11-29",
+    "changes": [
+      "Migration is faster: 3 series are searched at once, each source gets its best name searched first and stops early on a strong match, and only the top 3 matches have their chapters fetched",
+      "Searches are remembered during a run, and a source that keeps timing out is skipped for the rest of it",
+      "Fixed a bug that took a source's only search result as a perfect match whatever its title was",
+      "Every match gets a confidence score from its title (all its names), whether your read chapters are there, the author and the cover. Sure matches move on their own, borderline ones wait for you, and weak ones count as not found",
+      "Titles in every language are compared properly, and a novel, or a different season, is never taken for the series",
+      "Tracker titles and other names from AniList are searched too when the main title finds nothing strong",
+      "Migration learns from you: matches you skip or replace aren't suggested again, and sources you pick yourself get a small edge",
+      "The compare list and the 'check this match' note show how sure each match is"
+    ]
+  },
+  {
     "build": 44,
     "date": "2026-11-29",
     "changes": [

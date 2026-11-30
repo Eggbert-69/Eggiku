@@ -42,6 +42,8 @@ class MigratingManga(
         val totalRead: Int,
         /** Cover width × height, e.g. "1200×1800"; null when it couldn't be measured */
         val coverSize: String? = null,
+        /** 0..1 how sure it is that this is the same series */
+        val confidence: Double = 1.0,
     )
     // KMK <--
 

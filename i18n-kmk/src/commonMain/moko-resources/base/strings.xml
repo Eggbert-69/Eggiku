@@ -642,6 +642,7 @@
     <string name="eggiku_migrate_selected_count">%1$d selected</string>
     <string name="eggiku_migration_cover_size">Cover %1$s</string>
     <string name="eggiku_migration_best">Best</string>
+    <string name="eggiku_migration_match_percent">%1$d%% match</string>
     <string name="eggiku_migration_candidate_line">%1$d chapters, up to %2$s, updated %3$s. Keeps %4$d of %5$d read.</string>
     <string name="eggiku_close">Close</string>
     <string name="eggiku_nudge_series_title">%1$s keeps failing to update</string>
