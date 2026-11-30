@@ -140,6 +140,16 @@ object EggikuAppIcons {
 
     /** Switches to today's seasonal icon if seasonal mode is on. Call while Eggiku is in the background. */
     fun applySeasonal(context: Context) {
+        // A theme pack's icon, picked while Eggiku was open
+        val pending = pendingPref().get().takeIf { it.isNotBlank() }?.let { name -> Icon.entries.firstOrNull { it.name == name } }
+        if (pending != null) {
+            val inForeground = ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+            if (!inForeground) {
+                pendingPref().set("")
+                set(context, pending)
+            }
+            return
+        }
         if (!isSeasonal(context)) return
         // Never while Eggiku is on screen; it waits for the next time you leave the app
         val inForeground = ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
@@ -162,6 +172,15 @@ object EggikuAppIcons {
 
     /** The theme pack icon for [theme], if it has one */
     fun forTheme(theme: AppTheme): Icon? = Icon.entries.firstOrNull { it.theme == theme }
+
+    /** A theme pack icon waiting for Eggiku to be out of sight */
+    private fun pendingPref() = preferenceStore.getString("eggiku_icon_pending", "")
+
+    /** Switches to [icon] the next time Eggiku goes to the background, so the screen you're on stays */
+    fun setWhenAway(icon: Icon) {
+        seasonalPref().set(0)
+        pendingPref().set(icon.name)
+    }
 
     /** [lock] = picked by hand, which turns seasonal mode off */
     fun set(context: Context, icon: Icon, lock: Boolean = true) {

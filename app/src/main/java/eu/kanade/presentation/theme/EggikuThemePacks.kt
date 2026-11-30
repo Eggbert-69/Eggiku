@@ -26,7 +26,8 @@ object EggikuThemePacks {
         val prefs = Injekt.get<UiPreferences>()
         if (!prefs.themePacks().get() || !hasPack(theme)) return
         try {
-            EggikuAppIcons.forTheme(theme)?.let { EggikuAppIcons.set(context, it) }
+            // The icon changes once you leave Eggiku, so picking a theme never closes the app
+            EggikuAppIcons.forTheme(theme)?.let { EggikuAppIcons.setWhenAway(it) }
             EggikuAvatars.save(EggikuAvatars.mine().copy(bgPattern = backdropId(theme)))
             Injekt.get<ReaderPreferences>().readerTheme().set(READER_THEME_BACKGROUND)
         } catch (e: Exception) {
