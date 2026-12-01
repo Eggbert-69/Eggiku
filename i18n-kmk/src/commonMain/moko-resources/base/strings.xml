@@ -1452,6 +1452,10 @@
     <string name="pref_theme_packs">Theme packs</string>
     <string name="pref_theme_packs_summary">Picking a theme with a pack also switches to its app icon, avatar backdrop and reader background</string>
     <string name="reader_background_theme">Theme</string>
+    <string name="history_show_chapters">Show the chapters you read</string>
+    <string name="history_hide_chapters">Hide the chapters you read</string>
+    <string name="history_show_earlier_days">Show earlier days</string>
+    <string name="history_chapter_short">Ch. %1$s</string>
     <string name="theme_of_week">Theme of the week</string>
     <string name="theme_of_week_try">Try it</string>
     <string name="avatar_comes_with_theme">Comes with the %1$s theme</string>

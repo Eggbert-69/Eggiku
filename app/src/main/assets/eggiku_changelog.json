@@ -1,5 +1,15 @@
 [
   {
+    "build": 48,
+    "date": "2026-12-01",
+    "changes": [
+      "History: each entry shows how many chapters of that series you read that day and for how long. Tap it for every chapter with the time you read it and the time spent, and tap a chapter to open it",
+      "Show earlier days in that list goes back through the series' other reading days",
+      "Each day in History shows its totals, like \"Today · 14 chapters · 1h 20m\"",
+      "Times follow your phone's 12- or 24-hour setting"
+    ]
+  },
+  {
     "build": 47,
     "date": "2026-11-30",
     "changes": [

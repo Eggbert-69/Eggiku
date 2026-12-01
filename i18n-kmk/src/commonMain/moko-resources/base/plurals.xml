@@ -104,4 +104,8 @@
         <item quantity="one">Universe added %d series to your library</item>
         <item quantity="other">Universe added %d series to your library</item>
     </plurals>
+    <plurals name="history_chapters_that_day">
+        <item quantity="one">%d chapter</item>
+        <item quantity="other">%d chapters</item>
+    </plurals>
 </resources>

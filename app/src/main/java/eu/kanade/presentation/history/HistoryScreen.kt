@@ -1,6 +1,7 @@
 package eu.kanade.presentation.history
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
@@ -26,6 +27,7 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.components.relativeDateText
+import eu.kanade.presentation.history.components.EggikuHistoryDropdown
 import eu.kanade.presentation.history.components.HistoryItem
 import eu.kanade.presentation.manga.components.rememberEggikuSeriesReadTimes
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
@@ -33,13 +35,17 @@ import eu.kanade.presentation.util.animateItemFastScroll
 import eu.kanade.presentation.util.toDurationString
 import eu.kanade.tachiyomi.ui.history.HistoryScreenModel
 import eu.kanade.tachiyomi.ui.history.HistoryScreenModel.HistorySelectionOptions
+import eu.kanade.tachiyomi.ui.reader.ReaderActivity
+import eu.kanade.tachiyomi.util.lang.toLocalDate
 import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.eggikuListCard
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -189,9 +195,24 @@ private fun HistoryScreenContent(
         ) { item ->
             when (item) {
                 is HistoryUiModel.Header -> {
+                    // KMK -->
+                    // The day's totals: "Today · 14 chapters · 1h 20m"
+                    val total = state.eggikuReads.byDay[item.date]
+                    val totalText = total?.let {
+                        val chapters = pluralStringResource(KMR.plurals.history_chapters_that_day, it.chapters, it.chapters)
+                        val time = if (it.timeMs >= 1_000) {
+                            "  ·  " + it.timeMs.milliseconds.toDurationString(readTimeContext, "")
+                        } else {
+                            ""
+                        }
+                        "  ·  $chapters$time"
+                    }.orEmpty()
+                    // KMK <--
                     ListGroupHeader(
                         modifier = Modifier.animateItemFastScroll(),
-                        text = relativeDateText(item.date),
+                        // KMK -->
+                        text = relativeDateText(item.date) + totalText,
+                        // KMK <--
                     )
                 }
                 is HistoryUiModel.Item -> {
@@ -199,55 +220,71 @@ private fun HistoryScreenContent(
                     // KMK -->
                     val isSelected = remember(state.selection) { value.chapterId in state.selection }
                     // KMK <--
-                    HistoryItem(
-                        // KMK -->
-                        modifier = Modifier.animateItemFastScroll().eggikuListCard(),
+                    // KMK -->
+                    // The entry plus its "6 chapters · 48m" dropdown share one card
+                    Column(modifier = Modifier.animateItemFastScroll().eggikuListCard()) {
                         // KMK <--
-                        history = value,
-                        onClickCover = { onClickCover(value) },
-                        // KMK -->
-                        onClick = {
-                            when {
-                                selectionMode -> onHistorySelected(
+                        HistoryItem(
+                            history = value,
+                            onClickCover = { onClickCover(value) },
+                            // KMK -->
+                            onClick = {
+                                when {
+                                    selectionMode -> onHistorySelected(
+                                        item.item,
+                                        HistorySelectionOptions(
+                                            selected = !isSelected,
+                                            fromLongPress = false,
+                                        ),
+                                    )
+                                    else -> onClickResume(value)
+                                }
+                            },
+                            onLongClick = {
+                                onHistorySelected(
                                     item.item,
                                     HistorySelectionOptions(
                                         selected = !isSelected,
-                                        fromLongPress = false,
+                                        fromLongPress = true,
                                     ),
                                 )
-                                else -> onClickResume(value)
-                            }
-                        },
-                        onLongClick = {
-                            onHistorySelected(
-                                item.item,
-                                HistorySelectionOptions(
-                                    selected = !isSelected,
-                                    fromLongPress = true,
-                                ),
-                            )
-                        },
-                        // KMK <--
-                        onClickDelete = { onClickDelete(value) },
-                        onClickFavorite = { onClickFavorite(value) },
-                        // KMK -->
-                        selected = isSelected,
-                        readProgress = value.lastPageRead
-                            .takeIf { !value.read && it > 0L }
-                            ?.let {
-                                stringResource(
-                                    MR.strings.chapter_progress,
-                                    it + 1,
-                                )
                             },
-                        hasUnread = value.unreadCount > 0,
-                        usePanoramaCover = usePanoramaCover,
-                        seriesReadTime = seriesReadTimes[value.mangaId]
-                            ?.takeIf { it >= 1_000 }
-                            ?.milliseconds
-                            ?.toDurationString(readTimeContext, ""),
-                        // KMK <--
-                    )
+                            // KMK <--
+                            onClickDelete = { onClickDelete(value) },
+                            onClickFavorite = { onClickFavorite(value) },
+                            // KMK -->
+                            selected = isSelected,
+                            readProgress = value.lastPageRead
+                                .takeIf { !value.read && it > 0L }
+                                ?.let {
+                                    stringResource(
+                                        MR.strings.chapter_progress,
+                                        it + 1,
+                                    )
+                                },
+                            hasUnread = value.unreadCount > 0,
+                            usePanoramaCover = usePanoramaCover,
+                            seriesReadTime = seriesReadTimes[value.mangaId]
+                                ?.takeIf { it >= 1_000 }
+                                ?.milliseconds
+                                ?.toDurationString(readTimeContext, ""),
+                            // KMK <--
+                        )
+                        // KMK -->
+                        val entryDay = value.readAt?.time?.toLocalDate()
+                        if (entryDay != null && !selectionMode) {
+                            EggikuHistoryDropdown(
+                                lines = state.eggikuReads.bySeries[value.mangaId].orEmpty(),
+                                day = entryDay,
+                                onOpenChapter = { chapterId ->
+                                    readTimeContext.startActivity(
+                                        ReaderActivity.newIntent(readTimeContext, value.mangaId, chapterId),
+                                    )
+                                },
+                            )
+                        }
+                    }
+                    // KMK <--
                 }
             }
         }

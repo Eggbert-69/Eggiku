@@ -97,3 +97,14 @@ JOIN chapters C
 ON H.chapter_id = C._id
 WHERE H.last_read > 0;
 -- KMK <--
+
+-- KMK -->
+-- Eggiku History dropdown: every chapter read, with its series, number, name, time and time spent
+eggikuReadChapters:
+SELECT C.manga_id, C._id, C.chapter_number, C.name, H.last_read, H.time_read
+FROM history H
+JOIN chapters C
+ON H.chapter_id = C._id
+WHERE H.last_read > 0
+ORDER BY H.last_read DESC;
+-- KMK <--

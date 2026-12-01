@@ -116,6 +116,11 @@ class HistoryScreenModel(
                             // KMK <--
                         )
                     }
+                    // KMK -->
+                    // Chapter counts, dropdowns and daily totals follow every change to history
+                    val reads = withIOContext { EggikuHistoryReads.load() }
+                    mutableState.update { it.copy(eggikuReads = reads) }
+                    // KMK <--
                 }
         }
 
@@ -433,6 +438,8 @@ class HistoryScreenModel(
         val selection: Set<Long> = emptySet(),
         val hasActiveFilters: Boolean = false,
         val selectionMode: Boolean = false,
+        /** Every chapter read, for counts, dropdowns and daily totals */
+        val eggikuReads: EggikuHistoryReads.Reads = EggikuHistoryReads.Reads(),
     ) {
         val selected
             get() = list.fastFilter { it.chapterId in selection }
