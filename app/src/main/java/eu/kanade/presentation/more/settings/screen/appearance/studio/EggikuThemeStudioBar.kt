@@ -22,7 +22,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Redo
 import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Save
@@ -58,6 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.theme.EggikuCustomTheme
+import eu.kanade.presentation.theme.EggikuCustomThemes
 import eu.kanade.presentation.theme.eggikuCustomScheme
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
@@ -249,15 +252,17 @@ internal fun StudioEditingChip(name: String, onClick: () -> Unit, modifier: Modi
     }
 }
 
-/** Your themes: pick one to edit, use one straight away, start a new one or bring one in */
+/** Your themes: pick one to edit, use or heart one, start a new one or bring one in */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EggikuYourThemesSheet(
     state: EggikuThemeStudioScreenModel.State,
     name: String,
     isDark: Boolean,
+    favorites: Set<String>,
     onDismiss: () -> Unit,
     onSave: () -> Unit,
+    onToggleFavorite: (EggikuCustomTheme) -> Unit,
     onEdit: (EggikuCustomTheme) -> Unit,
     onUse: (EggikuCustomTheme) -> Unit,
     onDuplicate: (EggikuCustomTheme) -> Unit,
@@ -324,6 +329,8 @@ internal fun EggikuYourThemesSheet(
                         inUse = state.inUse,
                         unsaved = true,
                         isDark = isDark,
+                        hearted = null,
+                        onHeart = null,
                         onClick = onDismiss,
                         onUse = null,
                         onDuplicate = null,
@@ -339,6 +346,8 @@ internal fun EggikuYourThemesSheet(
                         inUse = inUse,
                         unsaved = false,
                         isDark = isDark,
+                        hearted = EggikuCustomThemes.favoriteKey(theme.id) in favorites,
+                        onHeart = { onToggleFavorite(theme) },
                         onClick = { if (editing) onDismiss() else onEdit(theme) },
                         onUse = { onUse(theme) }.takeUnless { inUse },
                         onDuplicate = { onDuplicate(theme) },
@@ -371,6 +380,9 @@ private fun YourThemeRow(
     inUse: Boolean,
     unsaved: Boolean,
     isDark: Boolean,
+    /** Null for a theme that isn't saved yet: it can't be hearted */
+    hearted: Boolean?,
+    onHeart: (() -> Unit)?,
     onClick: () -> Unit,
     onUse: (() -> Unit)?,
     onDuplicate: (() -> Unit)?,
@@ -451,6 +463,15 @@ private fun YourThemeRow(
                         )
                     }
                 }
+            }
+        }
+        if (hearted != null && onHeart != null) {
+            IconButton(onClick = onHeart) {
+                Icon(
+                    imageVector = if (hearted) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                    contentDescription = stringResource(KMR.strings.theme_studio_heart),
+                    tint = if (hearted) HEART_RED else colors.onSurfaceVariant,
+                )
             }
         }
         onUse?.let {
@@ -545,6 +566,7 @@ internal fun StudioLeaveDialog(
 }
 
 private val SAVED_GREEN = Color(0xFF7FAF6E)
+private val HEART_RED = Color(0xFFE5484D)
 private val SaveShape = RoundedCornerShape(topStart = 16.dp, bottomStart = 16.dp, topEnd = 4.dp, bottomEnd = 4.dp)
 private val CaretShape = RoundedCornerShape(topStart = 4.dp, bottomStart = 4.dp, topEnd = 16.dp, bottomEnd = 16.dp)
 // KMK <--

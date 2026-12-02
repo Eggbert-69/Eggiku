@@ -1876,7 +1876,7 @@
     <!-- Theme customizer: one bar for saving -->
     <string name="theme_studio_editing">Editing</string>
     <string name="theme_studio_your_themes">Your themes</string>
-    <string name="theme_studio_your_themes_hint">Pick one to edit. It only goes live when you tap Use or Save.</string>
+    <string name="theme_studio_your_themes_hint">Tap one to edit it. Use switches the app to it, and the heart keeps it in Quick themes on the More tab and in the daily shuffle.</string>
     <string name="theme_studio_switch_unsaved">%1$s has unsaved changes. Save them before you switch?</string>
     <string name="theme_studio_not_saved_yet">Not saved yet</string>
     <string name="theme_studio_use">Use</string>
@@ -1899,4 +1899,18 @@
     <string name="theme_studio_leave_discard">Leave without saving</string>
     <string name="theme_studio_leave_keep">Keep editing</string>
     <string name="theme_studio_preview_caption">Live preview. Changes show here as you make them</string>
+    <!-- Top bar look, grain, hearts on your own themes -->
+    <string name="theme_studio_heart">Heart this theme</string>
+    <string name="theme_studio_grain">Grain</string>
+    <string name="theme_studio_grain_smooth">Smooth</string>
+    <string name="theme_studio_grain_grainy">Grainy</string>
+    <string name="theme_studio_top_bar">Top bar</string>
+    <string name="theme_studio_top_bar_frosted">Frosted</string>
+    <string name="theme_studio_top_bar_fade">Fade</string>
+    <string name="theme_studio_top_bar_solid">Solid</string>
+    <string name="theme_studio_top_bar_accent">Accent</string>
+    <string name="theme_studio_top_bar_frosted_summary">Frosted glass, like the tab bar. Its grain is set under Glass look</string>
+    <string name="theme_studio_top_bar_fade_summary">No bar: the screen fades out under the title, so your background and effect show through</string>
+    <string name="theme_studio_top_bar_solid_summary">A plain bar in your card color, no glass and no grain</string>
+    <string name="theme_studio_top_bar_accent_summary">A plain bar in your accent color</string>
 </resources>

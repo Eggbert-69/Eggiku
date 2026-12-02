@@ -1,5 +1,15 @@
 [
   {
+    "build": 54,
+    "date": "2026-12-02",
+    "changes": [
+      "Heart your own themes: tap the heart next to any theme in the theme customizer's Your themes list",
+      "Hearted custom themes show up in Quick themes on the More tab, and Shuffle my favorites daily can pick them too",
+      "Theme customizer, Style: pick how the top bar looks. Frosted (glass), Fade (no bar, the screen fades out under the title), Solid, or Accent",
+      "Theme customizer, Style: a Grain slider for frosted glass, from perfectly smooth to grainy. It's on the top bar and tab bar, and the preview shows it"
+    ]
+  },
+  {
     "build": 53,
     "date": "2026-12-02",
     "changes": [

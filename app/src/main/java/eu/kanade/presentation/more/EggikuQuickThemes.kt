@@ -37,8 +37,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
+import eu.kanade.presentation.theme.EggikuCustomTheme
+import eu.kanade.presentation.theme.EggikuCustomThemes
 import eu.kanade.presentation.theme.EggikuThemePacks
 import eu.kanade.presentation.theme.EggikuThemeShuffle
+import eu.kanade.presentation.theme.eggikuCustomScheme
 import eu.kanade.presentation.theme.eggikuThemeScheme
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -58,13 +61,22 @@ internal fun EggikuMoreLook(onAllThemes: () -> Unit, onMakeYourOwn: () -> Unit) 
     val prefs = remember { Injekt.get<UiPreferences>() }
     val names by remember { prefs.favoriteThemes() }.collectAsState()
     val favorites = remember(names) { EggikuThemeShuffle.favorites(prefs) }
+    // Your own hearted themes from the theme customizer
+    val customFavorites = remember(names) { EggikuCustomThemes.favorites(prefs) }
     val current = remember { prefs.appTheme().get() }
+    val activeCustom = remember { EggikuCustomThemes.active(prefs)?.id }
     val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
 
     fun use(theme: AppTheme) {
         if (theme == current) return
         prefs.appTheme().set(theme)
         EggikuThemePacks.apply(context, theme)
+        (context as? Activity)?.let { ActivityCompat.recreate(it) }
+    }
+
+    fun use(theme: EggikuCustomTheme) {
+        if (theme.id == activeCustom) return
+        EggikuCustomThemes.use(prefs, theme)
         (context as? Activity)?.let { ActivityCompat.recreate(it) }
     }
 
@@ -77,7 +89,7 @@ internal fun EggikuMoreLook(onAllThemes: () -> Unit, onMakeYourOwn: () -> Unit) 
             modifier = Modifier.padding(vertical = 14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            if (favorites.isEmpty()) {
+            if (favorites.isEmpty() && customFavorites.isEmpty()) {
                 Row(
                     modifier = Modifier.padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -100,33 +112,25 @@ internal fun EggikuMoreLook(onAllThemes: () -> Unit, onMakeYourOwn: () -> Unit) 
                     contentPadding = PaddingValues(horizontal = 14.dp),
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
+                    items(customFavorites, key = { "custom:" + it.id }) { theme ->
+                        val scheme = remember(theme, isDark) { eggikuCustomScheme(theme, isDark) }
+                        ThemeChip(
+                            name = theme.name,
+                            background = scheme.background,
+                            accent = scheme.primary,
+                            on = theme.id == activeCustom,
+                            onClick = { use(theme) },
+                        )
+                    }
                     items(favorites, key = { it.name }) { theme ->
                         val scheme = remember(theme, isDark) { eggikuThemeScheme(context, theme, isDark) }
-                        val on = theme == current
-                        Row(
-                            modifier = Modifier
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                .border(
-                                    2.dp,
-                                    if (on) MaterialTheme.colorScheme.primary else Color.Transparent,
-                                    CircleShape,
-                                )
-                                .clickable { use(theme) }
-                                .padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Swatch(scheme.background)
-                                Swatch(scheme.primary)
-                            }
-                            Text(
-                                text = theme.titleRes?.let { stringResource(it) } ?: theme.name,
-                                style = MaterialTheme.typography.labelLarge,
-                                maxLines = 1,
-                            )
-                        }
+                        ThemeChip(
+                            name = theme.titleRes?.let { stringResource(it) } ?: theme.name,
+                            background = scheme.background,
+                            accent = scheme.primary,
+                            on = theme == current,
+                            onClick = { use(theme) },
+                        )
                     }
                 }
             }
@@ -143,6 +147,26 @@ internal fun EggikuMoreLook(onAllThemes: () -> Unit, onMakeYourOwn: () -> Unit) 
             }
             EggikuThemeOfWeekLine(modifier = Modifier.padding(start = 16.dp, end = 6.dp))
         }
+    }
+}
+
+@Composable
+private fun ThemeChip(name: String, background: Color, accent: Color, on: Boolean, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerHigh)
+            .border(2.dp, if (on) MaterialTheme.colorScheme.primary else Color.Transparent, CircleShape)
+            .clickable(onClick = onClick)
+            .padding(start = 8.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            Swatch(background)
+            Swatch(accent)
+        }
+        Text(text = name, style = MaterialTheme.typography.labelLarge, maxLines = 1)
     }
 }
 

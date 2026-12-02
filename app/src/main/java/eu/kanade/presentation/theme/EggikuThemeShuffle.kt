@@ -7,7 +7,7 @@ import uy.kohesive.injekt.api.get
 import java.time.LocalDate
 
 // KMK -->
-/** Eggiku: with "Shuffle my favorites daily" on, a different hearted theme each day */
+/** Eggiku: with "Shuffle my favorites daily" on, a different hearted theme each day, built-in or your own */
 object EggikuThemeShuffle {
 
     /** Once a day, before anything is drawn: switches to another of your favorite themes */
@@ -18,8 +18,15 @@ object EggikuThemeShuffle {
             if (prefs.shuffleDay().get() == today) return
             prefs.shuffleDay().set(today)
             val current = prefs.appTheme().get()
-            val pick = favorites(prefs).filter { it != current }.randomOrNull() ?: return
-            prefs.appTheme().set(pick)
+            val activeCustom = EggikuCustomThemes.active(prefs)?.id
+            val builtIn = favorites(prefs).filter { it != current }
+            val custom = EggikuCustomThemes.favorites(prefs).filter { it.id != activeCustom }
+            val pick = (builtIn.size + custom.size).takeIf { it > 0 }?.let { (0 until it).random() } ?: return
+            if (pick < builtIn.size) {
+                prefs.appTheme().set(builtIn[pick])
+            } else {
+                EggikuCustomThemes.use(prefs, custom[pick - builtIn.size])
+            }
         } catch (_: Exception) {
             // Never let a theme shuffle stop the app from opening
         }

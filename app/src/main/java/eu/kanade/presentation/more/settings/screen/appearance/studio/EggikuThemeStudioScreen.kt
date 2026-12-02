@@ -61,6 +61,7 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.more.settings.screen.appearance.studio.EggikuThemeStudioScreenModel.Section
+import eu.kanade.presentation.theme.EggikuCustomThemes
 import eu.kanade.presentation.theme.EggikuThemeColorRole
 import eu.kanade.presentation.theme.eggikuCustomScheme
 import eu.kanade.presentation.theme.eggikuThemeScheme
@@ -71,6 +72,7 @@ import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.LocalEggikuEffect
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import androidx.compose.runtime.collectAsState as collectFlowAsState
@@ -93,6 +95,7 @@ class EggikuThemeStudioScreen(private val importCode: String? = null) : Screen()
         val screenModel = rememberScreenModel { EggikuThemeStudioScreenModel(importCode, systemDark) }
         val state by screenModel.state.collectFlowAsState()
         val prefs = remember { Injekt.get<UiPreferences>() }
+        val favorites by remember { prefs.favoriteThemes() }.collectAsState()
         val scheme = remember(state.draft, state.editingDark) { eggikuCustomScheme(state.draft, state.editingDark) }
         val defaultName = stringResource(KMR.strings.theme_studio_default_name, state.saved.size + 1)
         val shownName = state.draft.name.trim().ifBlank { defaultName }
@@ -315,7 +318,9 @@ class EggikuThemeStudioScreen(private val importCode: String? = null) : Screen()
                 state = state,
                 name = shownName,
                 isDark = state.editingDark,
+                favorites = favorites,
                 onDismiss = { showThemes = false },
+                onToggleFavorite = { EggikuCustomThemes.toggleFavorite(prefs, it.id) },
                 onSave = {
                     showThemes = false
                     save()

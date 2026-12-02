@@ -11,10 +11,12 @@ import eu.kanade.presentation.theme.EggikuFont
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
+import tachiyomi.presentation.core.components.material.DEFAULT_GLASS_GRAIN
 import tachiyomi.presentation.core.components.material.EggikuBackgroundStyle
 import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuEffectColors
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
+import tachiyomi.presentation.core.components.material.EggikuTopBarStyle
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -161,6 +163,12 @@ class UiPreferences(
 
     /** 0..100: how much the accent tints glass */
     fun glassTint() = preferenceStore.getInt("eggiku_glass_tint", 0)
+
+    /** 0..30: grain in frosted glass, in percent */
+    fun glassGrain() = preferenceStore.getInt("eggiku_glass_grain", (DEFAULT_GLASS_GRAIN * 100).toInt())
+
+    /** How the bar at the top of screens looks */
+    fun topBarStyle() = preferenceStore.getEnum("eggiku_top_bar", EggikuTopBarStyle.FROSTED)
 
     /** Which colors theme effects use */
     fun effectColors() = preferenceStore.getEnum("eggiku_effect_colors", EggikuEffectColors.THEME)

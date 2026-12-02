@@ -72,6 +72,29 @@ val LocalEggikuCompactLists = staticCompositionLocalOf { false }
 /** 0..1: how much of the accent color tints glass surfaces */
 val LocalGlassTint = staticCompositionLocalOf { 0f }
 
+/** 0..1: the fine grain in frosted glass. 0 is perfectly smooth */
+val LocalGlassGrain = staticCompositionLocalOf { DEFAULT_GLASS_GRAIN }
+
+/** Grain frosted glass has unless you change it (the blur library's own amount) */
+const val DEFAULT_GLASS_GRAIN = 0.15f
+
+/** Eggiku: how the bar at the top of screens looks (Theme customizer > Style) */
+enum class EggikuTopBarStyle {
+    /** Frosted glass, or the theme's bar color with the glass look off */
+    FROSTED,
+
+    /** No bar: the screen fades out under the title */
+    FADE,
+
+    /** A solid bar in the theme's card color */
+    SOLID,
+
+    /** A solid bar in the accent color */
+    ACCENT,
+}
+
+val LocalEggikuTopBar = staticCompositionLocalOf { EggikuTopBarStyle.FROSTED }
+
 object GlassDefaults {
     val BarShape: RoundedCornerShape
         @Composable
@@ -117,6 +140,7 @@ fun Modifier.glass(
                     backgroundColor = scheme.background,
                     tint = HazeDefaults.tint(tinted.copy(alpha = tintAlpha)),
                     blurRadius = blur,
+                    noiseFactor = LocalGlassGrain.current,
                 ),
             ) {
                 // Blur a half-size copy of what's behind: looks the same under heavy blur, costs far less

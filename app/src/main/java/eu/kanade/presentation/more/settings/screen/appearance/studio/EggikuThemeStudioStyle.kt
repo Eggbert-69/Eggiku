@@ -45,6 +45,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.presentation.more.settings.screen.appearance.studio.EggikuThemeStudioScreenModel.StyleDraft
@@ -56,6 +57,7 @@ import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.EggikuEffectColors
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
+import tachiyomi.presentation.core.components.material.EggikuTopBarStyle
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.math.roundToInt
@@ -167,6 +169,18 @@ internal fun EggikuStyleSection(
                     endLabel = stringResource(KMR.strings.theme_studio_glass_tint_accent),
                     modifier = Modifier.padding(top = 8.dp),
                 )
+                // The fine texture in frosted glass; 0 is perfectly smooth
+                StudioSlider(
+                    title = stringResource(KMR.strings.theme_studio_grain),
+                    value = style.glassGrain,
+                    range = 0..30,
+                    step = 5,
+                    shown = { "$it%" },
+                    onDone = { grain -> onChange { it.copy(glassGrain = grain) } },
+                    startLabel = stringResource(KMR.strings.theme_studio_grain_smooth),
+                    endLabel = stringResource(KMR.strings.theme_studio_grain_grainy),
+                    modifier = Modifier.padding(top = 8.dp),
+                )
             }
         }
 
@@ -177,6 +191,23 @@ internal fun EggikuStyleSection(
             onPicture = onPicture,
             onCover = onCover,
         )
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            StudioLabel(stringResource(KMR.strings.theme_studio_top_bar))
+            StudioSegmented(
+                options = EggikuTopBarStyle.entries,
+                selected = style.topBar,
+                label = { stringResource(it.label()) },
+                onSelect = { bar -> onChange { it.copy(topBar = bar) } },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            Text(
+                text = stringResource(style.topBar.summary()),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             StudioLabel(stringResource(KMR.strings.theme_studio_tab_bar))
@@ -440,5 +471,18 @@ private fun EffectTile(
                 .padding(horizontal = 4.dp, vertical = 5.dp),
         )
     }
+}
+private fun EggikuTopBarStyle.label(): StringResource = when (this) {
+    EggikuTopBarStyle.FROSTED -> KMR.strings.theme_studio_top_bar_frosted
+    EggikuTopBarStyle.FADE -> KMR.strings.theme_studio_top_bar_fade
+    EggikuTopBarStyle.SOLID -> KMR.strings.theme_studio_top_bar_solid
+    EggikuTopBarStyle.ACCENT -> KMR.strings.theme_studio_top_bar_accent
+}
+
+private fun EggikuTopBarStyle.summary(): StringResource = when (this) {
+    EggikuTopBarStyle.FROSTED -> KMR.strings.theme_studio_top_bar_frosted_summary
+    EggikuTopBarStyle.FADE -> KMR.strings.theme_studio_top_bar_fade_summary
+    EggikuTopBarStyle.SOLID -> KMR.strings.theme_studio_top_bar_solid_summary
+    EggikuTopBarStyle.ACCENT -> KMR.strings.theme_studio_top_bar_accent_summary
 }
 // KMK <--

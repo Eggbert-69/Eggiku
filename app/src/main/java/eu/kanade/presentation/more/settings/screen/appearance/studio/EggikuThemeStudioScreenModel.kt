@@ -39,6 +39,7 @@ import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.EggikuEffectColors
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
+import tachiyomi.presentation.core.components.material.EggikuTopBarStyle
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.File
@@ -90,6 +91,8 @@ class EggikuThemeStudioScreenModel(
         val backgroundDim: Int,
         val textScale: Int,
         val glassTint: Int,
+        val glassGrain: Int,
+        val topBar: EggikuTopBarStyle,
     ) {
         /** How many choices differ from [other] */
         fun changesFrom(other: StyleDraft): Int = fields().zip(other.fields()).count { (a, b) -> a != b }
@@ -97,6 +100,7 @@ class EggikuThemeStudioScreenModel(
         private fun fields(): List<Any> = listOf(
             corners, glass, glassStrength, flatTabBar, font, compactLists, effects, effectStrength,
             effectColors, backgroundStyle, backgroundImage, backgroundBlur, backgroundDim, textScale, glassTint,
+            glassGrain, topBar,
         )
 
         val background: EggikuBackground?
@@ -124,6 +128,8 @@ class EggikuThemeStudioScreenModel(
                 backgroundDim = prefs.backgroundDim().get(),
                 textScale = prefs.textScale().get(),
                 glassTint = prefs.glassTint().get(),
+                glassGrain = prefs.glassGrain().get(),
+                topBar = prefs.topBarStyle().get(),
             )
         }
     }
@@ -281,6 +287,8 @@ class EggikuThemeStudioScreenModel(
         prefs.backgroundDim().set(style.backgroundDim)
         prefs.textScale().set(style.textScale)
         prefs.glassTint().set(style.glassTint)
+        prefs.glassGrain().set(style.glassGrain)
+        prefs.topBarStyle().set(style.topBar)
         removeUnusedPictures(style.backgroundImage)
         mutableState.update { it.copy(savedStyle = style) }
     }

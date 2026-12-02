@@ -41,8 +41,13 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PointMode
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -68,6 +73,7 @@ import tachiyomi.presentation.core.components.material.EggikuBackgroundLayer
 import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.EggikuEffectBackdrop
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
+import tachiyomi.presentation.core.components.material.EggikuTopBarStyle
 import tachiyomi.presentation.core.components.material.GlassDefaults
 import tachiyomi.presentation.core.components.material.LocalEggikuBackground
 import tachiyomi.presentation.core.components.material.LocalEggikuCompactLists
@@ -77,7 +83,9 @@ import tachiyomi.presentation.core.components.material.LocalEggikuEffectColors
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectMotion
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectStrength
 import tachiyomi.presentation.core.components.material.LocalEggikuFlatTabBar
+import tachiyomi.presentation.core.components.material.LocalEggikuTopBar
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
+import tachiyomi.presentation.core.components.material.LocalGlassGrain
 import tachiyomi.presentation.core.components.material.LocalGlassHazeState
 import tachiyomi.presentation.core.components.material.LocalGlassStrength
 import tachiyomi.presentation.core.components.material.LocalGlassTint
@@ -88,6 +96,7 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.random.Random
 
 // KMK -->
 
@@ -249,6 +258,8 @@ internal fun EggikuStylePreview(style: EggikuThemeStudioScreenModel.StyleDraft, 
         LocalEggikuEffectStrength provides style.effectStrength,
         LocalEggikuEffectColors provides style.effectColors,
         LocalGlassTint provides style.glassTint / 100f,
+        LocalGlassGrain provides style.glassGrain / 100f,
+        LocalEggikuTopBar provides style.topBar,
         LocalEggikuBackground provides style.background,
     ) {
         MaterialTheme(
@@ -312,71 +323,57 @@ internal fun EggikuThemePreviewCard(
                     EggikuBackgroundLayer(it, Modifier.fillMaxWidth().fillMaxHeight())
                 }
                 EggikuEffectLayers(effect, animate = true, modifier = Modifier.fillMaxWidth().fillMaxHeight())
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            text = stringResource(MR.strings.label_library),
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = scheme.onBackground,
-                            modifier = Modifier.weight(1f),
-                        )
-                        Icon(Icons.Outlined.Search, null, tint = scheme.onBackground, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(10.dp))
-                        Icon(
-                            Icons.Outlined.FilterList,
-                            null,
-                            tint = scheme.onBackground,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        PreviewPill(
-                            stringResource(KMR.strings.theme_studio_preview_reading),
-                            scheme.primary,
-                            scheme.onPrimary,
-                        )
-                        PreviewPill(
-                            stringResource(KMR.strings.theme_studio_preview_up_next),
-                            scheme.surfaceContainerLow,
-                            scheme.onSurface,
-                        )
-                        PreviewPill(
-                            stringResource(KMR.strings.theme_studio_preview_done),
-                            scheme.surfaceContainerLow,
-                            scheme.onSurface,
-                        )
-                    }
-                    repeat(if (tall) 2 else 1) { line ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            listOf(0.7f, 0.4f, 0.9f, 0.2f).forEachIndexed { i, progress ->
-                                Box(
-                                    modifier = Modifier
-                                        .weight(1f)
-                                        .height(if (tall) 150.dp else 84.dp)
-                                        .clip(coverShape)
-                                        .background(scheme.surfaceContainerLow),
-                                ) {
-                                    covers.getOrNull(line * 4 + i)?.let { manga ->
-                                        AsyncImage(
-                                            model = manga,
-                                            contentDescription = null,
-                                            contentScale = ContentScale.Crop,
-                                            modifier = Modifier.fillMaxWidth().fillMaxHeight(),
-                                        )
-                                    }
+                Column {
+                    PreviewTopBar(scheme)
+                    Column(
+                        modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            PreviewPill(
+                                stringResource(KMR.strings.theme_studio_preview_reading),
+                                scheme.primary,
+                                scheme.onPrimary,
+                            )
+                            PreviewPill(
+                                stringResource(KMR.strings.theme_studio_preview_up_next),
+                                scheme.surfaceContainerLow,
+                                scheme.onSurface,
+                            )
+                            PreviewPill(
+                                stringResource(KMR.strings.theme_studio_preview_done),
+                                scheme.surfaceContainerLow,
+                                scheme.onSurface,
+                            )
+                        }
+                        repeat(if (tall) 2 else 1) { line ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                listOf(0.7f, 0.4f, 0.9f, 0.2f).forEachIndexed { i, progress ->
                                     Box(
                                         modifier = Modifier
-                                            .align(Alignment.BottomStart)
-                                            .padding(5.dp)
-                                            .fillMaxWidth(progress)
-                                            .height(4.dp)
-                                            .clip(CircleShape)
-                                            .background(scheme.tertiary),
-                                    )
+                                            .weight(1f)
+                                            .height(if (tall) 150.dp else 84.dp)
+                                            .clip(coverShape)
+                                            .background(scheme.surfaceContainerLow),
+                                    ) {
+                                        covers.getOrNull(line * 4 + i)?.let { manga ->
+                                            AsyncImage(
+                                                model = manga,
+                                                contentDescription = null,
+                                                contentScale = ContentScale.Crop,
+                                                modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                                            )
+                                        }
+                                        Box(
+                                            modifier = Modifier
+                                                .align(Alignment.BottomStart)
+                                                .padding(5.dp)
+                                                .fillMaxWidth(progress)
+                                                .height(4.dp)
+                                                .clip(CircleShape)
+                                                .background(scheme.tertiary),
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -411,12 +408,14 @@ private fun PreviewTabBar(scheme: ColorScheme, modifier: Modifier) {
             .fillMaxWidth()
             .height(36.dp)
             .glass(shape = RectangleShape, outlined = false)
+            .previewGrain()
     } else {
         modifier
             .padding(bottom = 8.dp)
             .width(200.dp)
             .height(36.dp)
             .glass(shape = GlassDefaults.BarShape)
+            .previewGrain()
     }
     Row(
         modifier = barModifier,
@@ -441,6 +440,74 @@ private fun PreviewTabBar(scheme: ColorScheme, modifier: Modifier) {
         }
     }
 }
+
+/** The preview's top bar, in the look picked under Style > Top bar */
+@Composable
+private fun PreviewTopBar(scheme: ColorScheme) {
+    val style = LocalEggikuTopBar.current
+    val frosted = style == EggikuTopBarStyle.FROSTED && LocalGlassEnabled.current
+    val content = if (style == EggikuTopBarStyle.ACCENT) scheme.onPrimary else scheme.onBackground
+    val bar = when (style) {
+        EggikuTopBarStyle.ACCENT -> Modifier.background(scheme.primary)
+        EggikuTopBarStyle.SOLID -> Modifier.background(scheme.surfaceContainer)
+        EggikuTopBarStyle.FADE -> Modifier.background(
+            Brush.verticalGradient(
+                0f to scheme.background.copy(alpha = 0.94f),
+                0.7f to scheme.background.copy(alpha = 0.7f),
+                1f to Color.Transparent,
+            ),
+        )
+        EggikuTopBarStyle.FROSTED -> if (frosted) {
+            Modifier
+                .glass(shape = RectangleShape, outlined = false)
+                .previewGrain()
+        } else {
+            Modifier.background(scheme.surface)
+        }
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(bar)
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = stringResource(MR.strings.label_library),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = content,
+            modifier = Modifier.weight(1f),
+        )
+        Icon(Icons.Outlined.Search, null, tint = content, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        Icon(Icons.Outlined.FilterList, null, tint = content, modifier = Modifier.size(18.dp))
+    }
+}
+
+/**
+ * The preview's glass can't blur (it would blur the customizer itself), so it can't show the blur
+ * library's grain either; this sprinkles the same amount of grain over it
+ */
+private fun Modifier.previewGrain(): Modifier = composed {
+    val amount = LocalGlassGrain.current
+    if (!LocalGlassEnabled.current || amount <= 0f) return@composed this
+    drawWithCache {
+        val random = Random(GRAIN_SEED)
+        val count = (size.width * size.height / 12f).toInt().coerceAtMost(GRAIN_MAX_DOTS)
+        val light = List(count) { Offset(random.nextFloat() * size.width, random.nextFloat() * size.height) }
+        val dark = List(count) { Offset(random.nextFloat() * size.width, random.nextFloat() * size.height) }
+        val alpha = (amount * 1.6f).coerceAtMost(0.6f)
+        onDrawWithContent {
+            drawContent()
+            drawPoints(light, PointMode.Points, Color.White.copy(alpha = alpha), strokeWidth = 1.5f)
+            drawPoints(dark, PointMode.Points, Color.Black.copy(alpha = alpha), strokeWidth = 1.5f)
+        }
+    }
+}
+
+private const val GRAIN_SEED = 7
+private const val GRAIN_MAX_DOTS = 6000
 
 /** Small grey heading above a group of controls */
 @Composable

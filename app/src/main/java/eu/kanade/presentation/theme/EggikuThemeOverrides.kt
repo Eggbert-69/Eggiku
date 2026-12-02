@@ -214,7 +214,33 @@ object EggikuCustomThemes {
     fun delete(prefs: UiPreferences, id: String) {
         write(prefs, all(prefs).filterNot { it.id == id })
         if (prefs.customThemeActiveId().get() == id) prefs.customThemeActiveId().delete()
+        // Its heart goes with it
+        prefs.favoriteThemes().set(prefs.favoriteThemes().get() - favoriteKey(id))
     }
+
+    /** Hearted custom themes sit with the hearted built-in themes, as "custom:<id>" */
+    fun favoriteKey(id: String) = FAVORITE_PREFIX + id
+
+    /** Your hearted custom themes, in the order you saved them */
+    fun favorites(prefs: UiPreferences): List<EggikuCustomTheme> {
+        val names = prefs.favoriteThemes().get()
+        return all(prefs).filter { favoriteKey(it.id) in names }
+    }
+
+    fun toggleFavorite(prefs: UiPreferences, id: String) {
+        val key = favoriteKey(id)
+        val now = prefs.favoriteThemes().get()
+        prefs.favoriteThemes().set(if (key in now) now - key else now + key)
+    }
+
+    /** The saved custom theme the app is using, if it's using one */
+    fun active(prefs: UiPreferences): EggikuCustomTheme? {
+        if (prefs.appTheme().get() != AppTheme.CUSTOM) return null
+        val id = prefs.customThemeActiveId().get()
+        return all(prefs).firstOrNull { it.id == id }
+    }
+
+    private const val FAVORITE_PREFIX = "custom:"
 
     /** What the Custom theme looks like right now, named after the saved theme it came from */
     fun current(prefs: UiPreferences): EggikuCustomTheme {

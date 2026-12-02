@@ -103,7 +103,9 @@ import tachiyomi.presentation.core.components.material.LocalEggikuBackground
 import tachiyomi.presentation.core.components.material.LocalEggikuCompactLists
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.LocalEggikuFlatTabBar
+import tachiyomi.presentation.core.components.material.LocalEggikuTopBar
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
+import tachiyomi.presentation.core.components.material.LocalGlassGrain
 import tachiyomi.presentation.core.components.material.LocalGlassStrength
 import tachiyomi.presentation.core.components.material.LocalGlassTint
 import tachiyomi.presentation.core.components.material.LocalGlibGlorb
@@ -169,6 +171,8 @@ private fun GlassProvider(content: @Composable () -> Unit) {
     val flatTabBar = remember { uiPreferences.flatTabBar().get() }
     val compactLists = remember { uiPreferences.compactLists().get() }
     val glassTint = remember { uiPreferences.glassTint().get() }
+    val glassGrain = remember { uiPreferences.glassGrain().get() }
+    val topBar = remember { uiPreferences.topBarStyle().get() }
     val background = remember { uiPreferences.eggikuBackground() }
     CompositionLocalProvider(
         LocalGlassEnabled provides glassEnabled,
@@ -178,6 +182,8 @@ private fun GlassProvider(content: @Composable () -> Unit) {
         LocalEggikuFlatTabBar provides flatTabBar,
         LocalEggikuCompactLists provides compactLists,
         LocalGlassTint provides glassTint / 100f,
+        LocalGlassGrain provides glassGrain / 100f,
+        LocalEggikuTopBar provides topBar,
         LocalEggikuBackground provides background,
     ) {
         EggikuEffectsProvider { GlassContent(glassEnabled, corners, content) }

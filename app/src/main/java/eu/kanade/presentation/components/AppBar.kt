@@ -1,5 +1,6 @@
 package eu.kanade.presentation.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
@@ -46,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -61,6 +63,8 @@ import kotlinx.collections.immutable.ImmutableList
 import mihon.feature.tutorial.EggikuTutorial
 import mihon.feature.tutorial.eggikuTutorialTarget
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.material.EggikuTopBarStyle
+import tachiyomi.presentation.core.components.material.LocalEggikuTopBar
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
 import tachiyomi.presentation.core.components.material.eggikuPop
 import tachiyomi.presentation.core.components.material.glass
@@ -144,16 +148,39 @@ fun AppBar(
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
     // KMK -->
-    val glassEnabled = LocalGlassEnabled.current && backgroundColor == null
-    val barModifier = if (glassEnabled) modifier.glass(outlined = false) else modifier
-    val barColors = if (glassEnabled) {
-        TopAppBarDefaults.topAppBarColors(
+    // Top bar look from the theme customizer; screens that pick their own bar color keep it
+    val scheme = MaterialTheme.colorScheme
+    val topBar = if (backgroundColor == null && !isActionMode) LocalEggikuTopBar.current else EggikuTopBarStyle.FROSTED
+    val glassEnabled = LocalGlassEnabled.current && backgroundColor == null && topBar == EggikuTopBarStyle.FROSTED
+    val barModifier = when {
+        topBar == EggikuTopBarStyle.FADE -> modifier.background(
+            Brush.verticalGradient(
+                0f to scheme.background.copy(alpha = 0.94f),
+                0.7f to scheme.background.copy(alpha = 0.7f),
+                1f to Color.Transparent,
+            ),
+        )
+        glassEnabled -> modifier.glass(outlined = false)
+        else -> modifier
+    }
+    val barColors = when {
+        topBar == EggikuTopBarStyle.ACCENT -> TopAppBarDefaults.topAppBarColors(
+            containerColor = scheme.primary,
+            scrolledContainerColor = scheme.primary,
+            navigationIconContentColor = scheme.onPrimary,
+            titleContentColor = scheme.onPrimary,
+            actionIconContentColor = scheme.onPrimary,
+        )
+        topBar == EggikuTopBarStyle.SOLID -> TopAppBarDefaults.topAppBarColors(
+            containerColor = scheme.surfaceContainer,
+            scrolledContainerColor = scheme.surfaceContainer,
+        )
+        glassEnabled || topBar == EggikuTopBarStyle.FADE -> TopAppBarDefaults.topAppBarColors(
             containerColor = Color.Transparent,
             scrolledContainerColor = Color.Transparent,
         )
-    } else {
-        TopAppBarDefaults.topAppBarColors(
-            containerColor = backgroundColor ?: MaterialTheme.colorScheme.surfaceColorAtElevation(
+        else -> TopAppBarDefaults.topAppBarColors(
+            containerColor = backgroundColor ?: scheme.surfaceColorAtElevation(
                 elevation = if (isActionMode) 3.dp else 0.dp,
             ),
         )
