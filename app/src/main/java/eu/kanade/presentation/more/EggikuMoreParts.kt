@@ -3,35 +3,34 @@ package eu.kanade.presentation.more
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Brush
-import androidx.compose.material3.Badge
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.AccountTree
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.Face
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.avatar.EggikuAvatarImage
 import eu.kanade.presentation.avatar.EggikuRankProgress
 import eu.kanade.presentation.avatar.eggikuBranchColor
@@ -49,21 +48,48 @@ import tachiyomi.presentation.core.i18n.stringResource
 
 // KMK -->
 
-/** Eggiku More tab: your avatar, rank and the two buttons that go with them */
+/** A small grey heading (YOU, READING, LOOK, APP) with its cards under it */
 @Composable
-internal fun EggikuMoreHero(
+internal fun EggikuMoreSection(
+    title: String,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(
+            text = title.uppercase(),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.6.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp),
+        )
+        content()
+    }
+}
+
+/**
+ * Everything about you in one card: avatar and rank, a big Achievements button, the rank tree
+ * and avatar editor, and this week's reading
+ */
+@Composable
+internal fun EggikuMoreYou(
     avatar: EggikuAvatar,
     progress: EggikuAvatarProgress,
     catalog: EggikuAvatarCatalog.Catalog,
     name: String,
-    centered: Boolean,
-    onCustomize: () -> Unit,
+    badges: Int,
+    totalBadges: Int,
+    week: String,
+    streak: Int,
+    onAchievements: () -> Unit,
     onRankTree: () -> Unit,
-    /** Unfolded: one wide banner with the stats and buttons on its right-hand side */
-    banner: Boolean = false,
-    stats: (@Composable (Modifier) -> Unit)? = null,
+    onAvatar: () -> Unit,
+    onStats: () -> Unit,
 ) {
     val accent = eggikuBranchColor(progress.standing.branch, MaterialTheme.colorScheme.primary)
+    val inner = MaterialTheme.colorScheme.surfaceContainerHighest
+    val achievements = stringResource(KMR.strings.ach_title)
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -74,119 +100,146 @@ internal fun EggikuMoreHero(
         // Theme touches behind the card (lanterns, porcelain lines, lamp glow)
         Box {
             EggikuHeroDecoration(Modifier.matchParentSize())
-            val buttons: @Composable () -> Unit = {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    FilledTonalButton(onClick = onCustomize, modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Outlined.Brush, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Text(
-                            stringResource(KMR.strings.more_customize),
-                            modifier = Modifier.padding(start = 6.dp),
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    OutlinedButton(onClick = onRankTree, modifier = Modifier.weight(1f)) {
-                        Text(
-                            "🌳 " + stringResource(KMR.strings.tree_title),
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-            }
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                val details: @Composable () -> Unit = {
-                    Text(
-                        text = name,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    EggikuAvatarImage(
+                        avatar = avatar,
+                        size = 76.dp,
+                        border = progress.border(catalog, avatar),
+                        bounce = true,
                     )
-                    Text(
-                        text = eggikuRankTitle(progress, catalog) +
-                            (progress.standing.branch?.let { " · " + stringResource(it.title) } ?: ""),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = accent,
-                    )
-                    EggikuRankProgress(progress)
-                }
-                if (banner) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        EggikuAvatarImage(
-                            avatar = avatar,
-                            size = 104.dp,
-                            border = progress.border(catalog, avatar),
-                            bounce = true,
-                        )
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 18.dp, end = 18.dp),
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) { details() }
-                        Column(
-                            modifier = Modifier.weight(1f),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            stats?.invoke(Modifier.fillMaxWidth())
-                            buttons()
-                        }
-                    }
-                } else if (centered) {
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(start = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(3.dp),
                     ) {
-                        EggikuAvatarImage(
-                            avatar = avatar,
-                            size = 104.dp,
-                            border = progress.border(catalog, avatar),
-                            bounce = true,
+                        Text(
+                            text = name,
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
                         )
-                        details()
+                        Text(
+                            text = eggikuRankTitle(progress, catalog) +
+                                (progress.standing.branch?.let { " · " + stringResource(it.title) } ?: ""),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = accent,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        EggikuRankProgress(progress)
                     }
-                } else {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        EggikuAvatarImage(
-                            avatar = avatar,
-                            size = 84.dp,
-                            border = progress.border(catalog, avatar),
-                            bounce = true,
+                }
+
+                Surface(
+                    onClick = onAchievements,
+                    shape = RoundedCornerShape(18.dp),
+                    color = inner,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .eggikuTutorialTarget(EggikuTutorial.moreTarget(achievements)),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Outlined.EmojiEvents,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(30.dp),
                         )
                         Column(
                             modifier = Modifier
                                 .weight(1f)
                                 .padding(start = 14.dp),
-                            verticalArrangement = Arrangement.spacedBy(3.dp),
-                        ) { details() }
+                        ) {
+                            Text(
+                                text = achievements,
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                            )
+                            Text(
+                                text = stringResource(KMR.strings.more_badges_of, badges, totalBadges),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(
+                            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
-                if (!banner) buttons()
+
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    EggikuMoreTile(
+                        icon = Icons.Outlined.AccountTree,
+                        title = stringResource(KMR.strings.tree_title),
+                        subtitle = stringResource(KMR.strings.more_rank_tree_summary),
+                        color = inner,
+                        onClick = onRankTree,
+                        modifier = Modifier.weight(1f),
+                    )
+                    EggikuMoreTile(
+                        icon = Icons.Outlined.Face,
+                        title = stringResource(KMR.strings.more_avatar),
+                        subtitle = stringResource(KMR.strings.more_avatar_summary),
+                        color = inner,
+                        onClick = onAvatar,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+
+                Row(
+                    modifier = Modifier.eggikuTutorialTarget(EggikuTutorial.MORE_STATS),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    EggikuMorePill(
+                        label = stringResource(KMR.strings.more_stat_week),
+                        value = week,
+                        onClick = onStats,
+                        modifier = Modifier.weight(1f),
+                    )
+                    EggikuMorePill(
+                        label = stringResource(KMR.strings.more_stat_streak),
+                        value = "🔥 $streak",
+                        onClick = onStats,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
 }
 
-/** A small number with a label under it */
+/** A label on the left and a number on the right, in one rounded strip */
 @Composable
-internal fun EggikuMoreStat(value: String, label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun EggikuMorePill(label: String, value: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier,
     ) {
-        Column(
-            modifier = Modifier.padding(vertical = 12.dp, horizontal = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
+                text = label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
                 text = value,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Bold,
                 // Old Arcade shows high scores, Deep Space Station shows ship readouts
                 fontFamily = when (LocalEggikuEffect.current) {
@@ -197,13 +250,55 @@ internal fun EggikuMoreStat(value: String, label: String, onClick: () -> Unit, m
                     else -> null
                 },
                 maxLines = 1,
+                modifier = Modifier.padding(start = 6.dp),
             )
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-            )
+        }
+    }
+}
+
+/** An icon with a title and a short line under it */
+@Composable
+internal fun EggikuMoreTile(
+    icon: ImageVector,
+    title: String,
+    subtitle: String?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    color: Color = MaterialTheme.colorScheme.surfaceContainer,
+    alert: Boolean = false,
+) {
+    val colors = MaterialTheme.colorScheme
+    val tint = if (alert) colors.error else colors.primary
+    Surface(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        color = color,
+        modifier = modifier.eggikuTutorialTarget(EggikuTutorial.moreTarget(title)),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(24.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                subtitle?.let {
+                    Text(
+                        text = it,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (alert) colors.error else colors.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }
@@ -211,73 +306,29 @@ internal fun EggikuMoreStat(value: String, label: String, onClick: () -> Unit, m
 data class EggikuMoreAction(
     val icon: ImageVector,
     val label: String,
-    val count: Int = 0,
+    val subtitle: String? = null,
+    val alert: Boolean = false,
     val onClick: () -> Unit,
 )
 
-/** Shortcut tiles, three to a row */
+/** The Reading tiles, two to a row */
 @Composable
 internal fun EggikuMoreActionGrid(actions: List<EggikuMoreAction>) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        actions.chunked(3).forEach { row ->
+        actions.chunked(2).forEach { row ->
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { action ->
-                    Surface(
+                    EggikuMoreTile(
+                        icon = action.icon,
+                        title = action.label,
+                        subtitle = action.subtitle,
                         onClick = action.onClick,
-                        shape = RoundedCornerShape(18.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainer,
-                        modifier = Modifier
-                            .weight(1f)
-                            .eggikuTutorialTarget(EggikuTutorial.moreTarget(action.label)),
-                    ) {
-                        Box {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 14.dp, horizontal = 4.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.spacedBy(6.dp),
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(40.dp)
-                                        .clip(RoundedCornerShape(13.dp))
-                                        .padding(0.dp),
-                                    contentAlignment = Alignment.Center,
-                                ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(13.dp),
-                                        color = MaterialTheme.colorScheme.secondaryContainer,
-                                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                        modifier = Modifier.size(40.dp),
-                                    ) {
-                                        Box(contentAlignment = Alignment.Center) {
-                                            Icon(action.icon, contentDescription = null)
-                                        }
-                                    }
-                                }
-                                Text(
-                                    text = action.label,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    textAlign = TextAlign.Center,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
-                            if (action.count > 0) {
-                                Badge(
-                                    containerColor = MaterialTheme.colorScheme.primary,
-                                    contentColor = MaterialTheme.colorScheme.onPrimary,
-                                    modifier = Modifier
-                                        .align(Alignment.TopEnd)
-                                        .padding(8.dp),
-                                ) { Text(action.count.toString()) }
-                            }
-                        }
-                    }
+                        alert = action.alert,
+                        modifier = Modifier.weight(1f),
+                    )
                 }
-                // Keep the last row's tiles the same width as the others
-                repeat(3 - row.size) { Box(modifier = Modifier.weight(1f)) }
+                // Keep a lone last tile the same width as the others
+                if (row.size == 1) Box(modifier = Modifier.weight(1f))
             }
         }
     }
@@ -351,11 +402,5 @@ internal fun EggikuMoreList(rows: List<EggikuMoreRow>) {
             }
         }
     }
-}
-
-/** Space between sections */
-@Composable
-internal fun EggikuMoreGap() {
-    Box(modifier = Modifier.height(12.dp))
 }
 // KMK <--

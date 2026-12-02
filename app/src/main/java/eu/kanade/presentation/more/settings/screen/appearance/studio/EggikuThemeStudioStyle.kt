@@ -24,7 +24,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material3.Button
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -64,19 +63,17 @@ import kotlin.math.roundToInt
 // KMK -->
 
 /**
- * Corners, glass, tab bar, font and spacing, for the whole app. Tried out here first; applied with
- * "Apply style" or when you save your theme
+ * Corners, glass, tab bar, font and spacing, for the whole app. Tried out here first; applied when
+ * you tap Save in the bar at the bottom
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EggikuStyleSection(
     style: StyleDraft,
-    changed: Boolean,
     covers: List<Manga>,
     onChange: ((StyleDraft) -> StyleDraft) -> Unit,
     onPicture: (Uri) -> Unit,
     onCover: (Manga) -> Unit,
-    onApply: () -> Unit,
 ) {
     // The slider moves smoothly; the choice is made when you let go
     var sliding by remember { mutableFloatStateOf(-1f) }
@@ -249,9 +246,6 @@ internal fun EggikuStyleSection(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Button(onClick = onApply, enabled = changed, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(KMR.strings.theme_studio_apply_style))
-        }
     }
 }
 
@@ -308,8 +302,6 @@ internal fun EggikuEffectsSection(
     onStrength: (EggikuEffectStrength) -> Unit,
     effectColors: EggikuEffectColors,
     onEffectColors: (EggikuEffectColors) -> Unit,
-    styleChanged: Boolean,
-    onApplyStyle: () -> Unit,
     selected: EggikuEffect?,
     onSelect: (EggikuEffect?) -> Unit,
 ) {
@@ -394,10 +386,6 @@ internal fun EggikuEffectsSection(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        // Theme effects on/off and strength are for every theme, like Style
-        Button(onClick = onApplyStyle, enabled = styleChanged, modifier = Modifier.fillMaxWidth()) {
-            Text(stringResource(KMR.strings.theme_studio_apply_strength))
-        }
     }
 }
 

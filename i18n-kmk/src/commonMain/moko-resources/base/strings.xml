@@ -1612,7 +1612,7 @@
     <string name="tut_more_hero_title">Your avatar and rank</string>
     <string name="tut_more_hero_body">Customize your egg, and open the rank tree to pick a branch and work through it for new accessories.</string>
     <string name="tut_more_stats_title">Your week</string>
-    <string name="tut_more_stats_body">Time read this week, your streak and badges. Tap any of them for the full stats.</string>
+    <string name="tut_more_stats_body">Time read this week and your streak. Tap either one for the full stats.</string>
     <string name="tut_more_achievements_title">Achievements</string>
     <string name="tut_more_achievements_body">Lots of small tiers, so the next one is always close. They count all your reading history.</string>
     <string name="tut_more_categories_title">Categories</string>
@@ -1702,7 +1702,7 @@
     <string name="theme_studio_text">Text</string>
     <string name="theme_studio_compact">Compact lists</string>
     <string name="theme_studio_compact_summary">Less space between rows in Updates, History and chapter lists</string>
-    <string name="theme_studio_style_note">Style is for the whole app, whichever theme you use. Try it out here, then tap Apply style. It\'s also applied when you save a theme.</string>
+    <string name="theme_studio_style_note">Style is for the whole app, whichever theme you use. Try it out here, then tap Save at the bottom. The app reloads once to show it everywhere.</string>
     <string name="theme_studio_apply_style">Apply style</string>
     <string name="theme_studio_unsaved">Unsaved changes</string>
     <string name="theme_studio_theme_effects">Theme effects</string>
@@ -1856,4 +1856,47 @@
     <string name="theme_studio_text_size">Text size</string>
     <string name="theme_studio_text_size_small">Smaller</string>
     <string name="theme_studio_text_size_big">Bigger</string>
+    <!-- Simpler More tab -->
+    <string name="more_section_you">You</string>
+    <string name="more_section_eggling">Your Eggling</string>
+    <string name="more_section_reading">Reading</string>
+    <string name="more_section_look">Look</string>
+    <string name="more_section_app">App</string>
+    <string name="more_badges_of">%1$d of %2$d badges</string>
+    <string name="more_rank_tree_summary">See where you\'re headed</string>
+    <string name="more_avatar">Avatar</string>
+    <string name="more_avatar_summary">Edit your look</string>
+    <string name="more_downloads_waiting">%1$d waiting</string>
+    <string name="more_downloads_none">Nothing waiting</string>
+    <string name="more_stats_summary">Time and goals</string>
+    <string name="more_categories_summary">Sort your shelves</string>
+    <string name="more_errors_summary">%1$d to look at</string>
+    <string name="more_all_themes">All themes</string>
+    <string name="more_theme_of_week_line">Theme of the week: %1$s</string>
+    <!-- Theme customizer: one bar for saving -->
+    <string name="theme_studio_editing">Editing</string>
+    <string name="theme_studio_your_themes">Your themes</string>
+    <string name="theme_studio_your_themes_hint">Pick one to edit. It only goes live when you tap Use or Save.</string>
+    <string name="theme_studio_switch_unsaved">%1$s has unsaved changes. Save them before you switch?</string>
+    <string name="theme_studio_not_saved_yet">Not saved yet</string>
+    <string name="theme_studio_use">Use</string>
+    <string name="theme_studio_new_theme">New theme</string>
+    <string name="theme_studio_duplicate_this">Duplicate this one</string>
+    <string name="theme_studio_import_code">Import from a code or QR</string>
+    <string name="theme_studio_redo">Redo</string>
+    <string name="theme_studio_unsaved_count">%1$d unsaved</string>
+    <string name="theme_studio_all_saved">All saved</string>
+    <string name="theme_studio_saved_not_used">Saved, not in use</string>
+    <string name="theme_studio_saved">Saved</string>
+    <string name="theme_studio_save_options">More ways to save</string>
+    <string name="theme_studio_save_as_new">Save as a new theme</string>
+    <string name="theme_studio_throw_away">Throw away changes</string>
+    <string name="theme_studio_thrown_away">Changes thrown away. Undo brings them back</string>
+    <string name="theme_studio_saved_to">Saved to %1$s</string>
+    <string name="theme_studio_leave_title">Save your changes?</string>
+    <string name="theme_studio_leave_body">%1$s has changes that aren\'t saved. If you leave now, they go away.</string>
+    <string name="theme_studio_leave_save">Save and leave</string>
+    <string name="theme_studio_leave_discard">Leave without saving</string>
+    <string name="theme_studio_leave_keep">Keep editing</string>
+    <string name="theme_studio_preview_caption">Live preview. Changes show here as you make them</string>
 </resources>

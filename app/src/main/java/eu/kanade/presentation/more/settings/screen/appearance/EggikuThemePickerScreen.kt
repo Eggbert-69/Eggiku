@@ -58,7 +58,7 @@ import eu.kanade.domain.ui.model.inMood
 import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
-import eu.kanade.presentation.more.settings.screen.appearance.studio.EggikuThemeStudioScreen
+import eu.kanade.presentation.more.settings.screen.appearance.studio.openThemeCustomizer
 import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemePreviewItem
 import eu.kanade.presentation.theme.EggikuThemePacks
@@ -154,7 +154,7 @@ class EggikuThemePickerScreen : Screen() {
                                 AppBar.Action(
                                     title = stringResource(KMR.strings.theme_studio_make_your_own),
                                     icon = Icons.Outlined.Palette,
-                                    onClick = { navigator.push(EggikuThemeStudioScreen()) },
+                                    onClick = { navigator.openThemeCustomizer() },
                                 ),
                             ),
                         )

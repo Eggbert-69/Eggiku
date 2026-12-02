@@ -10,17 +10,13 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
 import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -30,22 +26,17 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ColorScheme
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -66,7 +57,6 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.getSystemService
@@ -99,7 +89,7 @@ import uy.kohesive.injekt.api.get
 
 // KMK -->
 
-/** Your saved themes, naming, sharing (code and QR), importing and theme packs */
+/** Naming, sharing (code and QR), importing and theme packs. Your saved themes are in the Editing switcher */
 @Composable
 internal fun EggikuShareSection(
     state: EggikuThemeStudioScreenModel.State,
@@ -136,36 +126,6 @@ internal fun EggikuShareSection(
             .padding(bottom = 24.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            StudioLabel(
-                text = stringResource(KMR.strings.theme_studio_my_themes),
-                trailing = stringResource(KMR.strings.theme_studio_my_themes_hint),
-                modifier = Modifier.padding(horizontal = 20.dp),
-            )
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(state.saved, key = { it.id }) { theme ->
-                    SavedThemeTile(
-                        theme = theme,
-                        inUse = theme.id == state.activeId,
-                        isDark = isDark,
-                        onUse = {
-                            screenModel.use(theme)
-                            onRestart()
-                        },
-                        onEdit = { screenModel.edit(theme) },
-                        onDuplicate = { screenModel.duplicate(theme) },
-                        onDelete = { screenModel.delete(theme) },
-                    )
-                }
-                item(key = "new") {
-                    NewThemeTile(onClick = screenModel::newTheme)
-                }
-            }
-        }
-
         Column(
             modifier = Modifier.padding(horizontal = 16.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
@@ -194,14 +154,6 @@ internal fun EggikuShareSection(
                         singleLine = true,
                         modifier = Modifier.weight(1f),
                     )
-                    Button(
-                        onClick = {
-                            screenModel.saveAndUse(defaultName)
-                            onRestart()
-                        },
-                    ) {
-                        Text(stringResource(KMR.strings.theme_studio_save_short))
-                    }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     EggikuThemeIcon.entries.forEach { icon ->
@@ -392,159 +344,6 @@ internal fun EggikuShareSection(
                     context.toast(KMR.strings.theme_import_invalid)
                 }
             },
-        )
-    }
-}
-
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun SavedThemeTile(
-    theme: EggikuCustomTheme,
-    inUse: Boolean,
-    isDark: Boolean,
-    onUse: () -> Unit,
-    onEdit: () -> Unit,
-    onDuplicate: () -> Unit,
-    onDelete: () -> Unit,
-) {
-    val scheme = remember(theme, isDark) { eggikuCustomScheme(theme, isDark) }
-    val shape = RoundedCornerShape(LocalEggikuCorners.current.card)
-    var menu by remember { mutableStateOf(false) }
-    Column(
-        modifier = Modifier.width(96.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(68.dp)
-                    .clip(shape)
-                    .background(scheme.background)
-                    .border(
-                        width = if (inUse) 2.dp else 1.dp,
-                        color = if (inUse) scheme.primary else MaterialTheme.colorScheme.outlineVariant,
-                        shape = shape,
-                    )
-                    .combinedClickable(onClick = onUse, onLongClick = { menu = true })
-                    .padding(8.dp),
-            ) {
-                Icon(
-                    imageVector = theme.iconType.vector(),
-                    contentDescription = null,
-                    tint = scheme.primary,
-                    modifier = Modifier.size(16.dp),
-                )
-                if (inUse) {
-                    Text(
-                        text = stringResource(KMR.strings.theme_studio_in_use),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = scheme.onPrimary,
-                        maxLines = 1,
-                        modifier = Modifier
-                            .align(Alignment.TopEnd)
-                            .clip(CircleShape)
-                            .background(scheme.primary)
-                            .padding(horizontal = 6.dp, vertical = 1.dp),
-                    )
-                }
-                Column(
-                    modifier = Modifier.align(Alignment.BottomStart),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Box(
-                        Modifier
-                            .width(26.dp)
-                            .height(8.dp)
-                            .clip(CircleShape)
-                            .background(scheme.primary),
-                    )
-                    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .height(14.dp)
-                                .clip(RoundedCornerShape(5.dp))
-                                .background(scheme.surfaceContainerLow),
-                        )
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .height(14.dp)
-                                .clip(RoundedCornerShape(5.dp))
-                                .background(scheme.surfaceContainerLow),
-                        ) {
-                            Box(
-                                Modifier
-                                    .align(Alignment.BottomStart)
-                                    .offset(x = 2.dp, y = (-2).dp)
-                                    .width(18.dp)
-                                    .height(3.dp)
-                                    .clip(CircleShape)
-                                    .background(scheme.tertiary),
-                            )
-                        }
-                    }
-                }
-            }
-            DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                DropdownMenuItem(
-                    text = { Text(stringResource(KMR.strings.theme_studio_edit)) },
-                    onClick = {
-                        menu = false
-                        onEdit()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(KMR.strings.theme_studio_duplicate)) },
-                    onClick = {
-                        menu = false
-                        onDuplicate()
-                    },
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(MR.strings.action_delete)) },
-                    onClick = {
-                        menu = false
-                        onDelete()
-                    },
-                )
-            }
-        }
-        Text(
-            text = theme.name,
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-    }
-}
-
-@Composable
-private fun NewThemeTile(onClick: () -> Unit) {
-    val shape = RoundedCornerShape(LocalEggikuCorners.current.card)
-    Column(
-        modifier = Modifier.width(96.dp),
-        verticalArrangement = Arrangement.spacedBy(5.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(68.dp)
-                .clip(shape)
-                .border(1.5.dp, MaterialTheme.colorScheme.outline, shape)
-                .clickable(onClick = onClick),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Outlined.Add, null)
-        }
-        Text(
-            text = stringResource(KMR.strings.theme_studio_new),
-            style = MaterialTheme.typography.labelMedium,
-            fontWeight = FontWeight.SemiBold,
         )
     }
 }

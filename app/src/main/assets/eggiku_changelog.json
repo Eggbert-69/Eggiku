@@ -1,5 +1,20 @@
 [
   {
+    "build": 53,
+    "date": "2026-12-02",
+    "changes": [
+      "Simpler More tab, split into four labeled sections: You, Reading, Look and App",
+      "Achievements is now a big button right under your rank, with your badge count, next to Rank tree and Avatar",
+      "Reading tiles show what's waiting: downloads in the queue, and Update errors only appears when something failed",
+      "Quick themes, All themes, Make your own and Theme of the week now live together in one Look card",
+      "Unfolded, the More tab uses two columns: you and your Eggling on the left, everything else on the right",
+      "Theme customizer: one bar at the bottom with Undo, Redo, how many changes aren't saved, and Save. The arrow next to Save has Save as a new theme and Throw away changes (Undo brings them back)",
+      "Theme customizer: the Editing button at the top shows which theme you're changing. Tap it to switch themes, use one straight away, start a new one, duplicate or import",
+      "Theme customizer: backing out with unsaved changes asks whether to save, leave without saving or keep editing",
+      "Theme customizer: unfolded, it now fills the whole screen with a big live preview next to the controls"
+    ]
+  },
+  {
     "build": 52,
     "date": "2026-12-02",
     "changes": [

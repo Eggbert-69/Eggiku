@@ -17,7 +17,6 @@ import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.automirrored.outlined.PlaylistAdd
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.outlined.CloudUpload
-import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
@@ -45,6 +44,8 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.avatar.rememberEggikuAvatarCatalog
 import eu.kanade.presentation.avatar.rememberMyEggikuAvatar
 import eu.kanade.presentation.eggling.EgglingCard
+import eu.kanade.presentation.more.settings.screen.appearance.EggikuThemePickerScreen
+import eu.kanade.presentation.more.settings.screen.appearance.studio.openThemeCustomizer
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.relativeTimeSpanString
 import eu.kanade.presentation.util.toDurationString
@@ -62,9 +63,7 @@ import eu.kanade.tachiyomi.ui.stats.EggikuRankTreeScreen
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import exh.pref.DelegateSourcePreferences
 import exh.source.ExhPreferences
-import mihon.feature.tutorial.EggikuTutorial
 import mihon.feature.tutorial.EggikuTutorialScreen
-import mihon.feature.tutorial.eggikuTutorialTarget
 import tachiyomi.core.common.Constants
 import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.libraryUpdateError.interactor.GetLibraryUpdateErrors
@@ -110,7 +109,7 @@ fun MoreScreen(
     // SY <--
 
     // KMK -->
-    // Eggiku More tab: avatar and rank up top, a few stats, shortcut tiles and a short list.
+    // Eggiku More tab: four labeled sections (You, Reading, Look, App) so things are easy to find.
     // Downloaded only and Incognito moved to Settings (Library and Privacy).
     val navigator = LocalNavigator.current
     val context = LocalContext.current
@@ -140,23 +139,48 @@ fun MoreScreen(
         is DownloadQueueState.Downloading -> queue.pending
     }
 
+    // Simpler More tab: everything sits under one of four headings (You, Reading, Look, App)
     val actions = buildList {
-        add(EggikuMoreAction(Icons.Outlined.GetApp, stringResource(KMR.strings.more_downloads), pending, onClickDownloadQueue))
-        add(
-            EggikuMoreAction(Icons.Outlined.EmojiEvents, stringResource(KMR.strings.ach_title)) {
-                navigator?.push(EggikuAchievementsScreen())
-            },
-        )
-        add(EggikuMoreAction(Icons.Outlined.QueryStats, stringResource(MR.strings.label_stats), onClick = onClickStats))
-        add(EggikuMoreAction(Icons.AutoMirrored.Outlined.Label, stringResource(MR.strings.categories), onClick = onClickCategories))
         add(
             EggikuMoreAction(
-                Icons.Outlined.NewReleases,
-                stringResource(KMR.strings.more_errors),
-                errors.size,
-                onClickLibraryUpdateErrors,
+                Icons.Outlined.GetApp,
+                stringResource(KMR.strings.more_downloads),
+                subtitle = if (pending > 0) {
+                    stringResource(KMR.strings.more_downloads_waiting, pending)
+                } else {
+                    stringResource(KMR.strings.more_downloads_none)
+                },
+                onClick = onClickDownloadQueue,
             ),
         )
+        add(
+            EggikuMoreAction(
+                Icons.Outlined.QueryStats,
+                stringResource(MR.strings.label_stats),
+                subtitle = stringResource(KMR.strings.more_stats_summary),
+                onClick = onClickStats,
+            ),
+        )
+        add(
+            EggikuMoreAction(
+                Icons.AutoMirrored.Outlined.Label,
+                stringResource(MR.strings.categories),
+                subtitle = stringResource(KMR.strings.more_categories_summary),
+                onClick = onClickCategories,
+            ),
+        )
+        // Only there when something went wrong
+        if (errors.isNotEmpty()) {
+            add(
+                EggikuMoreAction(
+                    Icons.Outlined.NewReleases,
+                    stringResource(KMR.strings.more_errors),
+                    subtitle = stringResource(KMR.strings.more_errors_summary, errors.size),
+                    alert = true,
+                    onClick = onClickLibraryUpdateErrors,
+                ),
+            )
+        }
         // SY -->
         if (!showNavUpdates) {
             add(EggikuMoreAction(Icons.Outlined.NewReleases, stringResource(MR.strings.label_recent_updates), onClick = onClickUpdates))
@@ -198,7 +222,6 @@ fun MoreScreen(
             },
             onClick = { navigator?.push(EggikuUpdateScreen()) },
         ),
-        EggikuMoreRow(Icons.Outlined.Info, stringResource(MR.strings.pref_category_about), onClick = onClickAbout),
         // Help used to open Komikku's website; the tutorial walks through Eggiku itself
         EggikuMoreRow(
             Icons.Outlined.School,
@@ -206,92 +229,81 @@ fun MoreScreen(
             summary = stringResource(KMR.strings.tutorial_more_summary),
             onClick = { navigator?.push(EggikuTutorialScreen()) },
         ),
+        EggikuMoreRow(Icons.Outlined.Info, stringResource(MR.strings.pref_category_about), onClick = onClickAbout),
     )
     val name = nickname.ifBlank { stringResource(KMR.strings.avatar_title) }
+    val week = if (weekSeconds >= 60) weekSeconds.seconds.toDurationString(context, "0m") else "0m"
 
-    @Composable
-    fun Stats(modifier: Modifier = Modifier) {
-        Row(
-            modifier = modifier.eggikuTutorialTarget(EggikuTutorial.MORE_STATS),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            EggikuMoreStat(
-                value = if (weekSeconds >= 60) weekSeconds.seconds.toDurationString(context, "0m") else "0m",
-                label = stringResource(KMR.strings.more_stat_week),
-                onClick = onClickStats,
-                modifier = Modifier.weight(1f),
+    val you: @Composable () -> Unit = {
+        EggikuMoreSection(stringResource(KMR.strings.more_section_you)) {
+            EggikuMoreYou(
+                avatar = avatar,
+                progress = progress,
+                catalog = catalog,
+                name = name,
+                badges = badges,
+                totalBadges = EggikuAchievements.totalCount,
+                week = week,
+                streak = streak,
+                onAchievements = { navigator?.push(EggikuAchievementsScreen()) },
+                onRankTree = { navigator?.push(EggikuRankTreeScreen()) },
+                onAvatar = { navigator?.push(EggikuAvatarEditorScreen()) },
+                onStats = onClickStats,
             )
-            EggikuMoreStat(
-                value = "🔥 $streak",
-                label = stringResource(KMR.strings.more_stat_streak),
-                onClick = onClickStats,
-                modifier = Modifier.weight(1f),
+        }
+    }
+    val eggling: @Composable () -> Unit = {
+        EggikuMoreSection(stringResource(KMR.strings.more_section_eggling)) {
+            EgglingCard()
+        }
+    }
+    val reading: @Composable () -> Unit = {
+        EggikuMoreSection(stringResource(KMR.strings.more_section_reading)) {
+            EggikuMoreActionGrid(actions)
+        }
+    }
+    val look: @Composable () -> Unit = {
+        EggikuMoreSection(stringResource(KMR.strings.more_section_look)) {
+            EggikuMoreLook(
+                onAllThemes = { navigator?.push(EggikuThemePickerScreen()) },
+                onMakeYourOwn = { navigator?.openThemeCustomizer() },
             )
-            EggikuMoreStat(
-                value = "$badges/${EggikuAchievements.totalCount}",
-                label = stringResource(KMR.strings.ach_badges),
-                onClick = { navigator?.push(EggikuAchievementsScreen()) },
-                modifier = Modifier.weight(1f),
-            )
+        }
+    }
+    val app: @Composable () -> Unit = {
+        EggikuMoreSection(stringResource(KMR.strings.more_section_app)) {
+            EggikuMoreList(rows)
         }
     }
 
     Scaffold { contentPadding ->
         BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
             val wide = maxWidth >= 600.dp
-            val scroll = rememberScrollState()
             val pad = Modifier
                 .fillMaxSize()
-                .verticalScroll(scroll)
+                .verticalScroll(rememberScrollState())
                 .padding(contentPadding)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
             if (wide) {
-                // Unfolded: the avatar stretches across the top, shortcuts on the left, the list on the right
-                Column(modifier = pad) {
-                    EggikuMoreHero(
-                        avatar = avatar,
-                        progress = progress,
-                        catalog = catalog,
-                        name = name,
-                        centered = false,
-                        onCustomize = { navigator?.push(EggikuAvatarEditorScreen()) },
-                        onRankTree = { navigator?.push(EggikuRankTreeScreen()) },
-                        banner = true,
-                        stats = { Stats(it) },
-                    )
-                    EggikuMoreGap()
-                    EgglingCard(modifier = Modifier.padding(bottom = 12.dp))
-                    EggikuQuickThemes(modifier = Modifier.padding(bottom = 12.dp))
-                    EggikuThemeOfWeekCard(modifier = Modifier.padding(bottom = 12.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            EggikuMoreActionGrid(actions)
-                        }
-                        Column(modifier = Modifier.weight(1f)) {
-                            EggikuMoreList(rows)
-                        }
+                // Unfolded: you and your Eggling on the left, everything else on the right
+                Row(modifier = pad, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                        you()
+                        eggling()
+                    }
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                        reading()
+                        look()
+                        app()
                     }
                 }
             } else {
-                Column(modifier = pad) {
-                    EggikuMoreHero(
-                        avatar = avatar,
-                        progress = progress,
-                        catalog = catalog,
-                        name = name,
-                        centered = false,
-                        onCustomize = { navigator?.push(EggikuAvatarEditorScreen()) },
-                        onRankTree = { navigator?.push(EggikuRankTreeScreen()) },
-                    )
-                    EggikuMoreGap()
-                    Stats()
-                    EggikuMoreGap()
-                    EgglingCard(modifier = Modifier.padding(bottom = 12.dp))
-                    EggikuQuickThemes(modifier = Modifier.padding(bottom = 12.dp))
-                    EggikuThemeOfWeekCard(modifier = Modifier.padding(bottom = 12.dp))
-                    EggikuMoreActionGrid(actions)
-                    EggikuMoreGap()
-                    EggikuMoreList(rows)
+                Column(modifier = pad, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                    you()
+                    eggling()
+                    reading()
+                    look()
+                    app()
                 }
             }
         }

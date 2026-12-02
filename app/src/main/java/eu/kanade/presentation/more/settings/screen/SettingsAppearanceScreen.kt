@@ -21,8 +21,8 @@ import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.appearance.AppLanguageScreen
 import eu.kanade.presentation.more.settings.screen.appearance.EggikuThemePickerScreen
-import eu.kanade.presentation.more.settings.screen.appearance.studio.EggikuThemeStudioScreen
 import eu.kanade.presentation.more.settings.screen.appearance.studio.label
+import eu.kanade.presentation.more.settings.screen.appearance.studio.openThemeCustomizer
 import eu.kanade.presentation.theme.EggikuFont
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.ImmutableMap
@@ -101,7 +101,8 @@ object SettingsAppearanceScreen : SearchableSettings {
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(KMR.strings.theme_studio_title),
                     subtitle = stringResource(KMR.strings.theme_studio_entry_summary),
-                    onClick = { navigator.push(EggikuThemeStudioScreen()) },
+                    // Full screen, even when Settings is split in two
+                    onClick = { navigator.openThemeCustomizer() },
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.customThemeStyle(),

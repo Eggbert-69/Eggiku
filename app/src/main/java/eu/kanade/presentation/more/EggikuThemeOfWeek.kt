@@ -4,27 +4,24 @@ import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Palette
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import eu.kanade.domain.ui.UiPreferences
@@ -66,8 +63,9 @@ object EggikuThemeOfWeek {
     }
 }
 
+/** One line in the Look card: this week's theme, a Try it button and a close button */
 @Composable
-fun EggikuThemeOfWeekCard(modifier: Modifier = Modifier) {
+fun EggikuThemeOfWeekLine(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val prefs = remember { Injekt.get<UiPreferences>() }
     val dismissed by remember { prefs.themeOfWeekDismissed() }.collectAsState()
@@ -79,47 +77,41 @@ fun EggikuThemeOfWeekCard(modifier: Modifier = Modifier) {
         modifier = modifier,
     ) {
         val picked = theme ?: return@AnimatedVisibility
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.secondaryContainer,
+        Row(
             modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            Row(
-                modifier = Modifier.padding(start = 16.dp, top = 12.dp, end = 4.dp, bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
+            Icon(
+                Icons.Outlined.Palette,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(18.dp),
+            )
+            Text(
+                text = stringResource(
+                    KMR.strings.more_theme_of_week_line,
+                    picked.titleRes?.let { stringResource(it) }.orEmpty(),
+                ),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 8.dp),
+            )
+            TextButton(
+                onClick = {
+                    prefs.appTheme().set(picked)
+                    EggikuThemePacks.apply(context, picked)
+                    (context as? Activity)?.let { ActivityCompat.recreate(it) }
+                },
+            ) { Text(stringResource(KMR.strings.theme_of_week_try)) }
+            IconButton(onClick = { prefs.themeOfWeekDismissed().set(week) }, modifier = Modifier.size(36.dp)) {
                 Icon(
-                    Icons.Outlined.Palette,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    Icons.Outlined.Close,
+                    contentDescription = stringResource(KMR.strings.eggiku_bg_migration_close),
+                    modifier = Modifier.size(18.dp),
                 )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 12.dp),
-                ) {
-                    Text(
-                        text = stringResource(KMR.strings.theme_of_week),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                    Text(
-                        text = picked.titleRes?.let { stringResource(it) }.orEmpty(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSecondaryContainer,
-                    )
-                }
-                FilledTonalButton(
-                    onClick = {
-                        prefs.appTheme().set(picked)
-                        EggikuThemePacks.apply(context, picked)
-                        (context as? Activity)?.let { ActivityCompat.recreate(it) }
-                    },
-                ) { Text(stringResource(KMR.strings.theme_of_week_try)) }
-                IconButton(onClick = { prefs.themeOfWeekDismissed().set(week) }) {
-                    Icon(Icons.Outlined.Close, contentDescription = stringResource(KMR.strings.eggiku_bg_migration_close))
-                }
             }
         }
     }

@@ -91,6 +91,14 @@ class EggikuThemeStudioScreenModel(
         val textScale: Int,
         val glassTint: Int,
     ) {
+        /** How many choices differ from [other] */
+        fun changesFrom(other: StyleDraft): Int = fields().zip(other.fields()).count { (a, b) -> a != b }
+
+        private fun fields(): List<Any> = listOf(
+            corners, glass, glassStrength, flatTabBar, font, compactLists, effects, effectStrength,
+            effectColors, backgroundStyle, backgroundImage, backgroundBlur, backgroundDim, textScale, glassTint,
+        )
+
         val background: EggikuBackground?
             get() = EggikuBackground(
                 style = backgroundStyle,
@@ -134,6 +142,7 @@ class EggikuThemeStudioScreenModel(
         val section: Section = Section.COLORS,
         val picking: EggikuThemeColorRole? = null,
         val canUndo: Boolean = false,
+        val canRedo: Boolean = false,
         val covers: List<Manga> = emptyList(),
         val recent: List<Int> = emptyList(),
         val coverSwatches: List<Int> = emptyList(),
@@ -143,13 +152,26 @@ class EggikuThemeStudioScreenModel(
         val roles: EggikuThemeRoles get() = draft.roles(editingDark)
         val isSaved: Boolean get() = saved.any { it.id == draft.id }
         val styleChanged: Boolean get() = style != savedStyle
-        val hasUnsaved: Boolean get() = draft != baseline || styleChanged
+
+        /** The theme you're editing as it was last saved; null for a new theme */
+        val savedCopy: EggikuCustomTheme?
+            get() = saved.firstOrNull { it.id == draft.id } ?: baseline.takeIf { it.id == draft.id }
+
+        /** Things changed since the last save. A new theme counts as one until it's saved */
+        val unsavedCount: Int
+            get() = (savedCopy?.let { draft.changesFrom(it) } ?: 1) + style.changesFrom(savedStyle)
+
+        val hasUnsaved: Boolean get() = unsavedCount > 0
+
+        /** The app is using the theme you're editing */
+        val inUse: Boolean get() = draft.id == activeId
     }
 
     /** What undo goes back to */
     private data class Snapshot(val theme: EggikuCustomTheme, val style: StyleDraft)
 
     private val undoStack = ArrayDeque<Snapshot>()
+    private val redoStack = ArrayDeque<Snapshot>()
 
     init {
         importCode?.let(EggikuThemeCodec::decode)?.let { theme ->
@@ -179,13 +201,15 @@ class EggikuThemeStudioScreenModel(
             val next = block(state.draft)
             if (next == state.draft) return@update state
             pushUndo(state)
-            state.copy(draft = next, canUndo = true)
+            state.copy(draft = next, canUndo = true, canRedo = false)
         }
     }
 
+    /** Remembers how things were before a change; a new change also ends any redo */
     private fun pushUndo(state: State) {
         undoStack.addLast(Snapshot(state.draft, state.style))
         if (undoStack.size > UNDO_LIMIT) undoStack.removeFirst()
+        redoStack.clear()
     }
 
     /** Changes a Style choice. Shown in the customizer only, until you apply or save */
@@ -194,15 +218,46 @@ class EggikuThemeStudioScreenModel(
             val next = block(state.style)
             if (next == state.style) return@update state
             pushUndo(state)
-            state.copy(style = next, canUndo = true)
+            state.copy(style = next, canUndo = true, canRedo = false)
         }
     }
 
     fun undo() {
         val previous = undoStack.removeLastOrNull() ?: return
-        mutableState.update {
-            it.copy(draft = previous.theme, style = previous.style, canUndo = undoStack.isNotEmpty())
-        }
+        val current = state.value
+        redoStack.addLast(Snapshot(current.draft, current.style))
+        mutableState.value = current.copy(
+            draft = previous.theme,
+            style = previous.style,
+            canUndo = undoStack.isNotEmpty(),
+            canRedo = true,
+        )
+    }
+
+    fun redo() {
+        val next = redoStack.removeLastOrNull() ?: return
+        val current = state.value
+        undoStack.addLast(Snapshot(current.draft, current.style))
+        mutableState.value = current.copy(
+            draft = next.theme,
+            style = next.style,
+            canUndo = true,
+            canRedo = redoStack.isNotEmpty(),
+        )
+    }
+
+    /** Puts the theme and Style back the way they were last saved. Undo brings the changes back */
+    fun throwAway() {
+        val current = state.value
+        val back = current.savedCopy ?: current.baseline
+        if (back == current.draft && current.style == current.savedStyle) return
+        pushUndo(current)
+        mutableState.value = current.copy(
+            draft = back,
+            style = current.savedStyle,
+            canUndo = true,
+            canRedo = false,
+        )
     }
 
     /** Leaving on purpose: unsaved work isn't brought back next time */
@@ -413,10 +468,17 @@ class EggikuThemeStudioScreenModel(
         mutableState.update { it.copy(section = Section.COLORS) }
     }
 
-    fun duplicate(theme: EggikuCustomTheme) {
+    fun duplicate(theme: EggikuCustomTheme): EggikuCustomTheme {
         val copy = theme.copy(id = UUID.randomUUID().toString(), name = (theme.name + " 2").take(NAME_LIMIT))
         EggikuCustomThemes.save(prefs, copy)
         refreshSaved()
+        return copy
+    }
+
+    /** Saves a copy of the theme you're editing and opens the copy */
+    fun duplicateAndEdit(defaultName: String) {
+        val draft = state.value.draft
+        edit(duplicate(draft.copy(name = draft.name.trim().ifBlank { defaultName })))
     }
 
     fun delete(theme: EggikuCustomTheme) {
@@ -443,6 +505,14 @@ class EggikuThemeStudioScreenModel(
         applyStyle()
         mutableState.update { it.copy(draft = theme, baseline = theme, activeId = theme.id, imported = false) }
         refreshSaved()
+    }
+
+    /** Saves what you're editing as a new theme, next to the one you started from. The caller restarts the screen */
+    fun saveAsNew(defaultName: String) {
+        val draft = state.value.draft
+        val name = draft.name.trim().let { if (it.isBlank()) defaultName else (it + " 2").take(NAME_LIMIT) }
+        mutableState.update { it.copy(draft = draft.copy(id = UUID.randomUUID().toString(), name = name)) }
+        saveAndUse(defaultName)
     }
 
     /** Switches the app to a saved theme (and applies your Style choices). The caller restarts the screen */
@@ -489,5 +559,16 @@ class EggikuThemeStudioScreenModel(
             return result
         }
     }
+}
+
+/** How many things differ from [other]: each color in either mode, the name, icon, effect and palette */
+private fun EggikuCustomTheme.changesFrom(other: EggikuCustomTheme): Int {
+    val colors = EggikuThemeColorRole.entries.count { dark[it] != other.dark[it] } +
+        EggikuThemeColorRole.entries.count { light[it] != other.light[it] }
+    // The seed follows the accent, so it only counts on its own
+    val seedOnly = if (colors == 0 && seed != other.seed) 1 else 0
+    return colors + seedOnly +
+        listOf(name.trim() to other.name.trim(), icon to other.icon, effect to other.effect, style to other.style)
+            .count { (a, b) -> a != b }
 }
 // KMK <--

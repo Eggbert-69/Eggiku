@@ -291,6 +291,8 @@ internal fun EggikuThemePreviewCard(
     effect: EggikuEffect?,
     covers: List<Manga>,
     modifier: Modifier = Modifier,
+    /** Unfolded: fills the space it's given, with two rows of covers */
+    tall: Boolean = false,
 ) {
     val corners = LocalEggikuCorners.current
     val outer = RoundedCornerShape(corners.card + 10.dp)
@@ -301,7 +303,7 @@ internal fun EggikuThemePreviewCard(
             Box(
                 modifier = modifier
                     .fillMaxWidth()
-                    .height(176.dp)
+                    .then(if (tall) Modifier.fillMaxHeight() else Modifier.height(176.dp))
                     .clip(outer)
                     .background(scheme.background)
                     .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), outer),
@@ -348,32 +350,34 @@ internal fun EggikuThemePreviewCard(
                             scheme.onSurface,
                         )
                     }
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        listOf(0.7f, 0.4f, 0.9f, 0.2f).forEachIndexed { i, progress ->
-                            Box(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .height(84.dp)
-                                    .clip(coverShape)
-                                    .background(scheme.surfaceContainerLow),
-                            ) {
-                                covers.getOrNull(i)?.let { manga ->
-                                    AsyncImage(
-                                        model = manga,
-                                        contentDescription = null,
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier.fillMaxWidth().fillMaxHeight(),
-                                    )
-                                }
+                    repeat(if (tall) 2 else 1) { line ->
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            listOf(0.7f, 0.4f, 0.9f, 0.2f).forEachIndexed { i, progress ->
                                 Box(
                                     modifier = Modifier
-                                        .align(Alignment.BottomStart)
-                                        .padding(5.dp)
-                                        .fillMaxWidth(progress)
-                                        .height(4.dp)
-                                        .clip(CircleShape)
-                                        .background(scheme.tertiary),
-                                )
+                                        .weight(1f)
+                                        .height(if (tall) 150.dp else 84.dp)
+                                        .clip(coverShape)
+                                        .background(scheme.surfaceContainerLow),
+                                ) {
+                                    covers.getOrNull(line * 4 + i)?.let { manga ->
+                                        AsyncImage(
+                                            model = manga,
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                                        )
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .align(Alignment.BottomStart)
+                                            .padding(5.dp)
+                                            .fillMaxWidth(progress)
+                                            .height(4.dp)
+                                            .clip(CircleShape)
+                                            .background(scheme.tertiary),
+                                    )
+                                }
                             }
                         }
                     }
