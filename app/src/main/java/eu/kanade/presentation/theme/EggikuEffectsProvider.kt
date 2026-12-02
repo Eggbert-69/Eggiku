@@ -20,6 +20,7 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuEffect
+import tachiyomi.presentation.core.components.material.LocalEggikuEffectColors
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectMotion
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectStrength
 import tachiyomi.presentation.core.components.material.rememberReduceMotion
@@ -37,6 +38,7 @@ fun EggikuEffectsProvider(content: @Composable () -> Unit) {
     // Read once: changing these restarts the screen, so nothing at the root of the app changes in use
     val on = remember { prefs.themeEffects().get() }
     val strength = remember { prefs.effectStrength().get() }
+    val effectColors = remember { prefs.effectColors().get() }
     val isDark = isSystemInDarkTheme()
     val effect = remember(on, isDark) {
         if (!on) return@remember null
@@ -50,6 +52,7 @@ fun EggikuEffectsProvider(content: @Composable () -> Unit) {
         LocalEggikuEffect provides effect,
         LocalEggikuEffectMotion provides motion,
         LocalEggikuEffectStrength provides strength,
+        LocalEggikuEffectColors provides effectColors,
         content = content,
     )
 }

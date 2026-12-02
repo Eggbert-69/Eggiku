@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more.settings.screen.appearance.studio
 
+import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -50,9 +51,11 @@ import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.presentation.more.settings.screen.appearance.studio.EggikuThemeStudioScreenModel.StyleDraft
 import eu.kanade.presentation.theme.EggikuFont
 import eu.kanade.tachiyomi.util.system.toast
+import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuEffect
+import tachiyomi.presentation.core.components.material.EggikuEffectColors
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.i18n.stringResource
@@ -69,7 +72,10 @@ import kotlin.math.roundToInt
 internal fun EggikuStyleSection(
     style: StyleDraft,
     changed: Boolean,
+    covers: List<Manga>,
     onChange: ((StyleDraft) -> StyleDraft) -> Unit,
+    onPicture: (Uri) -> Unit,
+    onCover: (Manga) -> Unit,
     onApply: () -> Unit,
 ) {
     // The slider moves smoothly; the choice is made when you let go
@@ -153,8 +159,27 @@ internal fun EggikuStyleSection(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                StudioSlider(
+                    title = stringResource(KMR.strings.theme_studio_glass_tint),
+                    value = style.glassTint,
+                    range = 0..100,
+                    step = 5,
+                    shown = { "$it%" },
+                    onDone = { tint -> onChange { it.copy(glassTint = tint) } },
+                    startLabel = stringResource(KMR.strings.theme_studio_glass_tint_neutral),
+                    endLabel = stringResource(KMR.strings.theme_studio_glass_tint_accent),
+                    modifier = Modifier.padding(top = 8.dp),
+                )
             }
         }
+
+        StudioBackgroundPicker(
+            style = style,
+            covers = covers,
+            onChange = onChange,
+            onPicture = onPicture,
+            onCover = onCover,
+        )
 
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             StudioLabel(stringResource(KMR.strings.theme_studio_tab_bar))
@@ -201,6 +226,16 @@ internal fun EggikuStyleSection(
                     )
                 }
             }
+            StudioSlider(
+                title = stringResource(KMR.strings.theme_studio_text_size),
+                value = style.textScale,
+                range = 85..130,
+                step = 5,
+                shown = { "$it%" },
+                onDone = { scale -> onChange { it.copy(textScale = scale) } },
+                startLabel = stringResource(KMR.strings.theme_studio_text_size_small),
+                endLabel = stringResource(KMR.strings.theme_studio_text_size_big),
+            )
             StudioSwitchRow(
                 title = stringResource(KMR.strings.theme_studio_compact),
                 subtitle = stringResource(KMR.strings.theme_studio_compact_summary),
@@ -271,6 +306,8 @@ internal fun EggikuEffectsSection(
     onEffectsOn: (Boolean) -> Unit,
     strength: EggikuEffectStrength,
     onStrength: (EggikuEffectStrength) -> Unit,
+    effectColors: EggikuEffectColors,
+    onEffectColors: (EggikuEffectColors) -> Unit,
     styleChanged: Boolean,
     onApplyStyle: () -> Unit,
     selected: EggikuEffect?,
@@ -314,6 +351,7 @@ internal fun EggikuEffectsSection(
                 modifier = Modifier.fillMaxWidth(),
             )
         }
+        StudioEffectColors(selected = effectColors, onSelect = onEffectColors)
         val heading = selected?.themeTitle()?.let { stringResource(it) + ": " }.orEmpty()
         Text(
             text = selected?.let { heading + stringResource(it.description()) }

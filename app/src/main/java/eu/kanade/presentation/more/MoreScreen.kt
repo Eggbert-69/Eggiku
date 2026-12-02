@@ -44,6 +44,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.avatar.rememberEggikuAvatarCatalog
 import eu.kanade.presentation.avatar.rememberMyEggikuAvatar
+import eu.kanade.presentation.eggling.EgglingCard
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.relativeTimeSpanString
 import eu.kanade.presentation.util.toDurationString
@@ -259,6 +260,8 @@ fun MoreScreen(
                         stats = { Stats(it) },
                     )
                     EggikuMoreGap()
+                    EgglingCard(modifier = Modifier.padding(bottom = 12.dp))
+                    EggikuQuickThemes(modifier = Modifier.padding(bottom = 12.dp))
                     EggikuThemeOfWeekCard(modifier = Modifier.padding(bottom = 12.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(24.dp)) {
                         Column(modifier = Modifier.weight(1f)) {
@@ -283,6 +286,8 @@ fun MoreScreen(
                     EggikuMoreGap()
                     Stats()
                     EggikuMoreGap()
+                    EgglingCard(modifier = Modifier.padding(bottom = 12.dp))
+                    EggikuQuickThemes(modifier = Modifier.padding(bottom = 12.dp))
                     EggikuThemeOfWeekCard(modifier = Modifier.padding(bottom = 12.dp))
                     EggikuMoreActionGrid(actions)
                     EggikuMoreGap()

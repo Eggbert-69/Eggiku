@@ -71,6 +71,12 @@ enum class EggikuEffect {
     GOLDEN_HOUR,
     EVERFOREST,
     TOKYO_NIGHT,
+
+    // Wave six themes
+    MANGA_INK,
+    DEEP_SEA,
+    CLOUD_NINE,
+    KITSUNE,
 }
 
 /** The effect for the current theme, or null when there's none or Theme effects is off */

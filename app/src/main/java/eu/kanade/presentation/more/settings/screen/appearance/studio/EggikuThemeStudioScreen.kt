@@ -171,7 +171,10 @@ class EggikuThemeStudioScreen(private val importCode: String? = null) : Screen()
                                 Section.STYLE -> EggikuStyleSection(
                                     style = state.style,
                                     changed = state.styleChanged,
+                                    covers = state.covers,
                                     onChange = screenModel::changeStyle,
+                                    onPicture = screenModel::setBackgroundPicture,
+                                    onCover = screenModel::setBackgroundCover,
                                     onApply = {
                                         screenModel.applyStyle()
                                         restart()
@@ -185,6 +188,10 @@ class EggikuThemeStudioScreen(private val importCode: String? = null) : Screen()
                                     strength = state.style.effectStrength,
                                     onStrength = { level ->
                                         screenModel.changeStyle { it.copy(effectStrength = level) }
+                                    },
+                                    effectColors = state.style.effectColors,
+                                    onEffectColors = { mode ->
+                                        screenModel.changeStyle { it.copy(effectColors = mode) }
                                     },
                                     styleChanged = state.styleChanged,
                                     onApplyStyle = {

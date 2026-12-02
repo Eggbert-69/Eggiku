@@ -2,6 +2,9 @@ package eu.kanade.presentation.more.settings.screen.appearance.studio
 
 import android.app.Application
 import android.content.Context
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
@@ -30,11 +33,15 @@ import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.presentation.core.components.material.EggikuBackground
+import tachiyomi.presentation.core.components.material.EggikuBackgroundStyle
 import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuEffect
+import tachiyomi.presentation.core.components.material.EggikuEffectColors
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.io.File
 import java.util.UUID
 
 // KMK -->
@@ -76,7 +83,22 @@ class EggikuThemeStudioScreenModel(
         val compactLists: Boolean,
         val effects: Boolean,
         val effectStrength: EggikuEffectStrength,
+        val effectColors: EggikuEffectColors,
+        val backgroundStyle: EggikuBackgroundStyle,
+        val backgroundImage: String,
+        val backgroundBlur: Int,
+        val backgroundDim: Int,
+        val textScale: Int,
+        val glassTint: Int,
     ) {
+        val background: EggikuBackground?
+            get() = EggikuBackground(
+                style = backgroundStyle,
+                imagePath = backgroundImage.takeIf { it.isNotBlank() },
+                blur = backgroundBlur,
+                dim = backgroundDim,
+            ).takeIf { it.visible }
+
         companion object {
             fun from(prefs: UiPreferences) = StyleDraft(
                 corners = prefs.eggikuCorners().get(),
@@ -87,6 +109,13 @@ class EggikuThemeStudioScreenModel(
                 compactLists = prefs.compactLists().get(),
                 effects = prefs.themeEffects().get(),
                 effectStrength = prefs.effectStrength().get(),
+                effectColors = prefs.effectColors().get(),
+                backgroundStyle = prefs.backgroundStyle().get(),
+                backgroundImage = prefs.backgroundImage().get(),
+                backgroundBlur = prefs.backgroundBlur().get(),
+                backgroundDim = prefs.backgroundDim().get(),
+                textScale = prefs.textScale().get(),
+                glassTint = prefs.glassTint().get(),
             )
         }
     }
@@ -190,6 +219,14 @@ class EggikuThemeStudioScreenModel(
         prefs.compactLists().set(style.compactLists)
         prefs.themeEffects().set(style.effects)
         prefs.effectStrength().set(style.effectStrength)
+        prefs.effectColors().set(style.effectColors)
+        prefs.backgroundStyle().set(style.backgroundStyle)
+        prefs.backgroundImage().set(style.backgroundImage)
+        prefs.backgroundBlur().set(style.backgroundBlur)
+        prefs.backgroundDim().set(style.backgroundDim)
+        prefs.textScale().set(style.textScale)
+        prefs.glassTint().set(style.glassTint)
+        removeUnusedPictures(style.backgroundImage)
         mutableState.update { it.copy(savedStyle = style) }
     }
 
@@ -232,6 +269,59 @@ class EggikuThemeStudioScreenModel(
         val light = rolesOf(eggikuThemeScheme(context, theme, isDark = false))
         val effect = EggikuEffect.entries.firstOrNull { it.name == theme.name }?.name
         change { it.copy(dark = dark, light = light, seed = dark.accent, effect = effect ?: it.effect) }
+    }
+
+    /** Copies a picture from the phone into the app, as the background you're trying */
+    fun setBackgroundPicture(uri: Uri) {
+        screenModelScope.launchIO {
+            val app = Injekt.get<Application>()
+            val bitmap = runCatching {
+                val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+                app.contentResolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+                var sample = 1
+                while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= PICTURE_SIDE) sample *= 2
+                app.contentResolver.openInputStream(uri)?.use {
+                    BitmapFactory.decodeStream(it, null, BitmapFactory.Options().apply { inSampleSize = sample })
+                }
+            }.getOrNull() ?: return@launchIO
+            savePicture(bitmap)
+        }
+    }
+
+    /** One of your covers as the background */
+    fun setBackgroundCover(manga: Manga) {
+        screenModelScope.launchIO {
+            val app = Injekt.get<Application>()
+            val image = withTimeoutOrNull(COVER_TIMEOUT_MS) {
+                val request = ImageRequest.Builder(app)
+                    .data(manga)
+                    .size(PICTURE_SIDE)
+                    .allowHardware(false)
+                    .build()
+                app.imageLoader.execute(request).image
+            } ?: return@launchIO
+            savePicture(image.toBitmap())
+        }
+    }
+
+    private fun savePicture(bitmap: Bitmap) {
+        val app = Injekt.get<Application>()
+        val file = File(app.filesDir, PICTURE_PREFIX + System.currentTimeMillis() + ".jpg")
+        val saved = runCatching {
+            file.outputStream().use { bitmap.compress(Bitmap.CompressFormat.JPEG, 90, it) }
+        }.getOrDefault(false)
+        if (saved) {
+            changeStyle {
+                it.copy(backgroundStyle = EggikuBackgroundStyle.PICTURE, backgroundImage = file.absolutePath)
+            }
+        }
+    }
+
+    /** Old background pictures nothing uses any more */
+    private fun removeUnusedPictures(keep: String) {
+        val app = Injekt.get<Application>()
+        app.filesDir.listFiles { file -> file.name.startsWith(PICTURE_PREFIX) && file.absolutePath != keep }
+            ?.forEach { it.delete() }
     }
 
     /** Makes a whole theme from a cover's colors */
@@ -385,6 +475,8 @@ class EggikuThemeStudioScreenModel(
         private const val RECENT_LIMIT = 8
         private const val COVER_LIMIT = 90
         private const val COVER_TIMEOUT_MS = 8_000L
+        private const val PICTURE_SIDE = 1600
+        private const val PICTURE_PREFIX = "eggiku_bg_"
 
         /** [color] nudged lighter (on dark) or darker (on light) until it stands out from [background] */
         fun readableAccent(color: Color, background: Color): Color {

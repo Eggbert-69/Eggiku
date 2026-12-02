@@ -25,6 +25,7 @@ import eu.kanade.tachiyomi.data.database.models.toDomainChapter
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.data.download.model.Download
+import eu.kanade.tachiyomi.data.eggling.EgglingEvents
 import eu.kanade.tachiyomi.data.saver.Image
 import eu.kanade.tachiyomi.data.saver.ImageSaver
 import eu.kanade.tachiyomi.data.saver.Location
@@ -951,6 +952,8 @@ class ReaderViewModel @JvmOverloads constructor(
         if (loggedChapterId != null && eggikuLoggedChapters.add(loggedChapterId)) {
             manga?.id?.let { mangaId ->
                 EggikuReadingLog.chapterRead(mangaId, eggikuIsPrivate(mangaId))
+                // Feeds your Eggling (and pops it into the corner of the reader)
+                if (!eggikuIsPrivate(mangaId)) EgglingEvents.chapterEaten()
                 // A reread ends once everything from before has been read again
                 viewModelScope.launchIO {
                     delay(3_000)

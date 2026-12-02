@@ -559,6 +559,7 @@
                 <data android:scheme="eggiku" android:host="open" />
                 <data android:scheme="eggiku" android:host="compare" />
                 <data android:scheme="eggiku" android:host="theme" />
+                <data android:scheme="eggiku" android:host="eggling" />
             </intent-filter>
             <!-- KMK -->
 

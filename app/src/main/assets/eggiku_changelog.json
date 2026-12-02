@@ -1,5 +1,23 @@
 [
   {
+    "build": 52,
+    "date": "2026-12-02",
+    "changes": [
+      "Meet your Eggling, on the More tab. It starts as an egg: finish 10 chapters and it hatches, then every chapter you read feeds it and levels it up",
+      "It grows into a form that matches what you read: spooky (horror, mystery), fluffy (romance, drama), spiky (action, sports), sleepy (slice of life, comedy) or magic (fantasy, sci-fi), with a second trait mixed in",
+      "It has moods: happy when fed, hungry after a few days, grumpy after a week, asleep late at night, and cheering right after a chapter. Tap it to give it a pat",
+      "Unlock outfits as it levels up (bow, scarf, headphones, wizard hat, crown), and it dresses up for your theme: a beanie in Frostbite, a lantern in Paper Lantern, fox ears in Kitsune and more",
+      "It pops into the corner of the reader with a \"Nom!\" when you finish a chapter (you can turn this off)",
+      "New Eggling home screen widget",
+      "Share your Eggling as a code or QR code, and add friends' Egglings to come and visit",
+      "4 new themes, each with its own effect: Manga Ink (screentone and speed lines), Deep Sea (glowing jellyfish), Cloud Nine (pastel clouds) and Kitsune (blue fox fire)",
+      "Theme customizer, Style: a background behind every screen, either plain, moving colors, or a picture (yours or one of your covers) with blur and fade",
+      "Theme customizer, Style: text size, and glass color from neutral to your accent",
+      "Theme customizer, Effects: effect colors from your theme, a slow rainbow, or plain",
+      "Heart themes in the theme list to make favorites, with a Favorites filter, Quick themes on the More tab, and an option to shuffle to a different favorite each day"
+    ]
+  },
+  {
     "build": 51,
     "date": "2026-12-02",
     "changes": [

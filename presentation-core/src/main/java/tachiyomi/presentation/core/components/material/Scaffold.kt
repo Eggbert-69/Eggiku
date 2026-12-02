@@ -140,7 +140,9 @@ fun Scaffold(
     val sharesBackdrop = parentBackdrop != null &&
         parentBackdrop.view === view &&
         parentBackdrop.color == containerColor
-    val drawsEffect = eggikuEffectBehind && !sharesBackdrop && LocalEggikuEffect.current != null
+    // Your background (moving colors or a picture) goes under the effect, drawn by the same Scaffold
+    val background = LocalEggikuBackground.current?.takeIf { it.visible }
+    val drawsEffect = eggikuEffectBehind && !sharesBackdrop && (LocalEggikuEffect.current != null || background != null)
     val backdropOwner = when {
         sharesBackdrop -> parentBackdrop
         drawsEffect -> remember(view, containerColor) { EggikuBackdropOwner(view, containerColor) }
@@ -172,7 +174,10 @@ fun Scaffold(
                     // Glass bars blur whatever the content draws behind them
                     Box(modifier = if (glassEnabled) Modifier.hazeSource(state = hazeState) else Modifier) {
                         if (LocalGlibGlorb.current) EggikuStarfield(Modifier.matchParentSize())
-                        if (drawsEffect) EggikuEffectBackdrop(Modifier.matchParentSize())
+                        if (drawsEffect) {
+                            background?.let { EggikuBackgroundLayer(it, Modifier.matchParentSize()) }
+                            EggikuEffectBackdrop(Modifier.matchParentSize())
+                        }
                         CompositionLocalProvider(
                             LocalScaffoldExtraBottomInset provides 0.dp,
                             LocalEggikuBackdropOwner provides backdropOwner,

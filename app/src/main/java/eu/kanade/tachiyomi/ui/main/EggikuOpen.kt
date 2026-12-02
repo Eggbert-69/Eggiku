@@ -4,8 +4,10 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import cafe.adriel.voyager.navigator.Navigator
+import eu.kanade.presentation.eggling.EgglingScreen
 import eu.kanade.presentation.more.settings.screen.appearance.studio.EggikuThemeStudioScreen
 import eu.kanade.presentation.theme.EggikuThemeCodec
+import eu.kanade.tachiyomi.data.eggling.EgglingCodec
 import eu.kanade.tachiyomi.ui.browse.migration.manga.MigrateMangaScreen
 import eu.kanade.tachiyomi.ui.library.EggikuDeadSeriesScreen
 import eu.kanade.tachiyomi.ui.library.EggikuShelvesScreen
@@ -58,6 +60,16 @@ object EggikuOpen {
         val data = intent.data
         if (intent.action == Intent.ACTION_VIEW && data?.scheme == "eggiku" && data.host == "theme") {
             navigator.push(EggikuThemeStudioScreen(importCode = data.toString()))
+            return true
+        }
+        // A friend's Eggling (eggiku://eggling?c=…), or a message with its code in it
+        if (intent.action == Intent.ACTION_VIEW && data?.scheme == "eggiku" && data.host == "eggling") {
+            navigator.push(EgglingScreen(importCode = data.toString()))
+            return true
+        }
+        val sharedEggling = if (intent.action == Intent.ACTION_SEND) intent.getStringExtra(Intent.EXTRA_TEXT) else null
+        if (sharedEggling != null && EgglingCodec.decode(sharedEggling) != null) {
+            navigator.push(EgglingScreen(importCode = sharedEggling))
             return true
         }
         // A message with a theme code in it, shared to Eggiku

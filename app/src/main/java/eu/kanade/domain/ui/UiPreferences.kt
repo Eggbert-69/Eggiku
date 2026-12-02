@@ -11,7 +11,9 @@ import eu.kanade.presentation.theme.EggikuFont
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
+import tachiyomi.presentation.core.components.material.EggikuBackgroundStyle
 import tachiyomi.presentation.core.components.material.EggikuCorners
+import tachiyomi.presentation.core.components.material.EggikuEffectColors
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -141,6 +143,36 @@ class UiPreferences(
 
     /** Less space between list cards */
     fun compactLists() = preferenceStore.getBoolean("eggiku_compact_lists", false)
+
+    /** What's behind every screen: plain, moving colors, or a picture */
+    fun backgroundStyle() = preferenceStore.getEnum("eggiku_background_style", EggikuBackgroundStyle.PLAIN)
+
+    /** The background picture's file, in the app's own storage */
+    fun backgroundImage() = preferenceStore.getString("eggiku_background_image", "")
+
+    /** 0..100 */
+    fun backgroundBlur() = preferenceStore.getInt("eggiku_background_blur", 40)
+
+    /** 0..100: how much the theme's color covers the picture */
+    fun backgroundDim() = preferenceStore.getInt("eggiku_background_dim", 55)
+
+    /** Text size, in percent */
+    fun textScale() = preferenceStore.getInt("eggiku_text_scale", 100)
+
+    /** 0..100: how much the accent tints glass */
+    fun glassTint() = preferenceStore.getInt("eggiku_glass_tint", 0)
+
+    /** Which colors theme effects use */
+    fun effectColors() = preferenceStore.getEnum("eggiku_effect_colors", EggikuEffectColors.THEME)
+
+    /** Themes you've hearted, by name */
+    fun favoriteThemes() = preferenceStore.getStringSet("eggiku_favorite_themes", emptySet())
+
+    /** Switch to a different favorite theme each day */
+    fun shuffleFavorites() = preferenceStore.getBoolean("eggiku_shuffle_favorites", false)
+
+    /** The day (epoch day) the favorites were last shuffled */
+    fun shuffleDay() = preferenceStore.getLong(Preference.appStateKey("eggiku_shuffle_day"), 0L)
     // KMK <--
 
     fun relativeTime() = preferenceStore.getBoolean("relative_time_v2", true)

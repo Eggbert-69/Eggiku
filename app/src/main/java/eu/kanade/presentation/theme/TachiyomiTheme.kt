@@ -16,7 +16,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.isSpecified
 import com.materialkolor.DynamicMaterialExpressiveTheme
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
@@ -27,9 +29,11 @@ import eu.kanade.presentation.theme.colorscheme.BubbleTeaColorScheme
 import eu.kanade.presentation.theme.colorscheme.CampfireColorScheme
 import eu.kanade.presentation.theme.colorscheme.CatppuccinColorScheme
 import eu.kanade.presentation.theme.colorscheme.CherryColaColorScheme
+import eu.kanade.presentation.theme.colorscheme.CloudNineColorScheme
 import eu.kanade.presentation.theme.colorscheme.CloudflareColorScheme
 import eu.kanade.presentation.theme.colorscheme.CottoncandyColorScheme
 import eu.kanade.presentation.theme.colorscheme.CustomColorScheme
+import eu.kanade.presentation.theme.colorscheme.DeepSeaColorScheme
 import eu.kanade.presentation.theme.colorscheme.DeepSpaceStationColorScheme
 import eu.kanade.presentation.theme.colorscheme.DesertDuskColorScheme
 import eu.kanade.presentation.theme.colorscheme.DinoEggColorScheme
@@ -48,10 +52,12 @@ import eu.kanade.presentation.theme.colorscheme.GruvboxColorScheme
 import eu.kanade.presentation.theme.colorscheme.HotSauceColorScheme
 import eu.kanade.presentation.theme.colorscheme.InkPaperColorScheme
 import eu.kanade.presentation.theme.colorscheme.KanagawaColorScheme
+import eu.kanade.presentation.theme.colorscheme.KitsuneColorScheme
 import eu.kanade.presentation.theme.colorscheme.KoiPondColorScheme
 import eu.kanade.presentation.theme.colorscheme.LavenderColorScheme
 import eu.kanade.presentation.theme.colorscheme.LibraryAtMidnightColorScheme
 import eu.kanade.presentation.theme.colorscheme.LighthouseColorScheme
+import eu.kanade.presentation.theme.colorscheme.MangaInkColorScheme
 import eu.kanade.presentation.theme.colorscheme.MatchaLatteColorScheme
 import eu.kanade.presentation.theme.colorscheme.MatrixColorScheme
 import eu.kanade.presentation.theme.colorscheme.MidnightArcadeColorScheme
@@ -90,15 +96,20 @@ import eu.kanade.presentation.theme.colorscheme.YinYangColorScheme
 import eu.kanade.presentation.theme.colorscheme.YotsubaColorScheme
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.presentation.core.components.LocalLargeBadges
+import tachiyomi.presentation.core.components.material.EggikuBackground
+import tachiyomi.presentation.core.components.material.EggikuBackgroundStyle
 import tachiyomi.presentation.core.components.material.EggikuCorners
+import tachiyomi.presentation.core.components.material.LocalEggikuBackground
 import tachiyomi.presentation.core.components.material.LocalEggikuCompactLists
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.LocalEggikuFlatTabBar
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
 import tachiyomi.presentation.core.components.material.LocalGlassStrength
+import tachiyomi.presentation.core.components.material.LocalGlassTint
 import tachiyomi.presentation.core.components.material.LocalGlibGlorb
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.io.File
 
 @Composable
 fun TachiyomiTheme(
@@ -157,6 +168,8 @@ private fun GlassProvider(content: @Composable () -> Unit) {
     val glassStrength = remember { uiPreferences.glassStrength().get() }
     val flatTabBar = remember { uiPreferences.flatTabBar().get() }
     val compactLists = remember { uiPreferences.compactLists().get() }
+    val glassTint = remember { uiPreferences.glassTint().get() }
+    val background = remember { uiPreferences.eggikuBackground() }
     CompositionLocalProvider(
         LocalGlassEnabled provides glassEnabled,
         LocalLargeBadges provides largeBadges,
@@ -164,6 +177,8 @@ private fun GlassProvider(content: @Composable () -> Unit) {
         LocalGlassStrength provides glassStrength / 100f,
         LocalEggikuFlatTabBar provides flatTabBar,
         LocalEggikuCompactLists provides compactLists,
+        LocalGlassTint provides glassTint / 100f,
+        LocalEggikuBackground provides background,
     ) {
         EggikuEffectsProvider { GlassContent(glassEnabled, corners, content) }
     }
@@ -172,12 +187,51 @@ private fun GlassProvider(content: @Composable () -> Unit) {
 @Composable
 private fun GlassContent(glassEnabled: Boolean, corners: EggikuCorners, content: @Composable () -> Unit) {
     val font = remember { Injekt.get<UiPreferences>().eggikuFont().get() }
+    val textScale = remember { Injekt.get<UiPreferences>().textScale().get() / 100f }
     MaterialTheme(
         colorScheme = MaterialTheme.colorScheme,
         // Corners on cards, covers, menus, sheets and dialogs, as picked in the theme customizer
         shapes = eggikuShapes(corners, glassEnabled, MaterialTheme.shapes),
-        typography = EggikuFonts.apply(MaterialTheme.typography, font),
+        typography = EggikuFonts.apply(MaterialTheme.typography, font).eggikuScaled(textScale),
         content = content,
+    )
+}
+
+/** The background picked in the theme customizer, or null for plain */
+fun UiPreferences.eggikuBackground(): EggikuBackground? {
+    val style = backgroundStyle().get()
+    if (style == EggikuBackgroundStyle.PLAIN) return null
+    return EggikuBackground(
+        style = style,
+        imagePath = backgroundImage().get().takeIf { it.isNotBlank() && File(it).exists() },
+        blur = backgroundBlur().get(),
+        dim = backgroundDim().get(),
+    ).takeIf { it.visible }
+}
+
+/** Every text style made [scale] times bigger (1 = as designed) */
+fun Typography.eggikuScaled(scale: Float): Typography {
+    if (scale == 1f) return this
+    fun TextStyle.s() = copy(
+        fontSize = if (fontSize.isSpecified) fontSize * scale else fontSize,
+        lineHeight = if (lineHeight.isSpecified) lineHeight * scale else lineHeight,
+    )
+    return copy(
+        displayLarge = displayLarge.s(),
+        displayMedium = displayMedium.s(),
+        displaySmall = displaySmall.s(),
+        headlineLarge = headlineLarge.s(),
+        headlineMedium = headlineMedium.s(),
+        headlineSmall = headlineSmall.s(),
+        titleLarge = titleLarge.s(),
+        titleMedium = titleMedium.s(),
+        titleSmall = titleSmall.s(),
+        bodyLarge = bodyLarge.s(),
+        bodyMedium = bodyMedium.s(),
+        bodySmall = bodySmall.s(),
+        labelLarge = labelLarge.s(),
+        labelMedium = labelMedium.s(),
+        labelSmall = labelSmall.s(),
     )
 }
 
@@ -349,6 +403,10 @@ private val colorSchemes: Map<AppTheme, BaseColorScheme> = mapOf(
     AppTheme.CHERRY_COLA to CherryColaColorScheme,
     AppTheme.SEA_GLASS to SeaGlassColorScheme,
     AppTheme.PAPER_LANTERN to PaperLanternColorScheme,
+    AppTheme.MANGA_INK to MangaInkColorScheme,
+    AppTheme.DEEP_SEA to DeepSeaColorScheme,
+    AppTheme.CLOUD_NINE to CloudNineColorScheme,
+    AppTheme.KITSUNE to KitsuneColorScheme,
     // KMK <--
 )
 

@@ -20,6 +20,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Dp
@@ -68,6 +69,9 @@ val LocalEggikuFlatTabBar = staticCompositionLocalOf { false }
 /** Less space between list cards */
 val LocalEggikuCompactLists = staticCompositionLocalOf { false }
 
+/** 0..1: how much of the accent color tints glass surfaces */
+val LocalGlassTint = staticCompositionLocalOf { 0f }
+
 object GlassDefaults {
     val BarShape: RoundedCornerShape
         @Composable
@@ -100,6 +104,9 @@ fun Modifier.glass(
     val strength = LocalGlassStrength.current - 0.5f
     val tintAlpha = ((if (seaGlass) 0.62f else 0.8f) - strength * 0.3f).coerceIn(0.35f, 0.97f)
     val blur = GlassDefaults.BlurRadius * (if (seaGlass) 1.5f else 1f) * (1f + strength)
+    // Glass color: from neutral to tinted with the accent
+    val glassTint = LocalGlassTint.current
+    val tinted = if (glassTint > 0f) lerp(tint, scheme.primary, glassTint * 0.35f) else tint
 
     val backdrop = if (hazeState != null) {
         this
@@ -108,7 +115,7 @@ fun Modifier.glass(
                 state = hazeState,
                 style = HazeStyle(
                     backgroundColor = scheme.background,
-                    tint = HazeDefaults.tint(tint.copy(alpha = tintAlpha)),
+                    tint = HazeDefaults.tint(tinted.copy(alpha = tintAlpha)),
                     blurRadius = blur,
                 ),
             ) {
@@ -119,7 +126,7 @@ fun Modifier.glass(
     } else {
         this
             .clip(shape)
-            .background(tint.copy(alpha = (0.92f - strength * 0.2f).coerceIn(0.6f, 0.98f)))
+            .background(tinted.copy(alpha = (0.92f - strength * 0.2f).coerceIn(0.6f, 0.98f)))
     }
 
     val sheen = Brush.verticalGradient(

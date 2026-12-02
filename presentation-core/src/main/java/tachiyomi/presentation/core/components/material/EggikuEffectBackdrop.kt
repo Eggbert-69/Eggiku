@@ -1,36 +1,46 @@
 package tachiyomi.presentation.core.components.material
 
+import android.graphics.BitmapFactory
 import android.view.View
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.FloatState
+import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameMillis
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
@@ -39,6 +49,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import java.io.File
 import kotlin.math.PI
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -61,6 +74,34 @@ enum class EggikuEffectStrength(val alpha: Float, val amount: Float) {
 
 val LocalEggikuEffectStrength = staticCompositionLocalOf { EggikuEffectStrength.NORMAL }
 
+/** Which colors effects use: the theme's, a slow rainbow, or plain white (black on light themes) */
+enum class EggikuEffectColors { THEME, RAINBOW, MONO }
+
+val LocalEggikuEffectColors = staticCompositionLocalOf { EggikuEffectColors.THEME }
+
+/** What's behind every screen, under the effect */
+enum class EggikuBackgroundStyle { PLAIN, MESH, PICTURE }
+
+@Immutable
+class EggikuBackground(
+    val style: EggikuBackgroundStyle,
+    /** The picture, for [EggikuBackgroundStyle.PICTURE] */
+    val imagePath: String?,
+    /** 0..100 */
+    val blur: Int,
+    /** 0..100: how much the theme's background color covers the picture */
+    val dim: Int,
+) {
+    val visible: Boolean
+        get() = when (style) {
+            EggikuBackgroundStyle.PLAIN -> false
+            EggikuBackgroundStyle.MESH -> true
+            EggikuBackgroundStyle.PICTURE -> imagePath != null
+        }
+}
+
+val LocalEggikuBackground = staticCompositionLocalOf<EggikuBackground?> { null }
+
 /**
  * The [Scaffold] drawing the effect behind this content. A Scaffold inside it (same window, same
  * background) stays see-through so there's one effect behind the whole screen, not one per Scaffold.
@@ -73,11 +114,17 @@ val LocalEggikuBackdropOwner = staticCompositionLocalOf<EggikuBackdropOwner?> { 
 @Composable
 @ReadOnlyComposable
 fun eggikuCardAlpha(): Float {
-    val behind = LocalEggikuBackdropOwner.current != null
-    return if (behind && LocalEggikuEffectStrength.current == EggikuEffectStrength.BOLD) BOLD_CARD_ALPHA else 1f
+    if (LocalEggikuBackdropOwner.current == null) return 1f
+    return when {
+        LocalEggikuEffect.current != null && LocalEggikuEffectStrength.current == EggikuEffectStrength.BOLD ->
+            BOLD_CARD_ALPHA
+        LocalEggikuBackground.current?.visible == true -> BACKGROUND_CARD_ALPHA
+        else -> 1f
+    }
 }
 
 private const val BOLD_CARD_ALPHA = 0.72f
+private const val BACKGROUND_CARD_ALPHA = 0.8f
 
 /** Seconds since the effect started; stands still while effects are paused */
 @Composable
@@ -137,6 +184,10 @@ private fun EggikuEffect.baseCount(): Int = when (this) {
     EggikuEffect.SEA_GLASS -> 6
     EggikuEffect.RAMEN_NIGHT, EggikuEffect.ESPRESSO -> 5
     EggikuEffect.KOI_POND -> 3
+    EggikuEffect.DEEP_SEA -> 30
+    EggikuEffect.CLOUD_NINE -> 16
+    EggikuEffect.KITSUNE -> 8
+    EggikuEffect.MANGA_INK -> 10
     else -> 8
 }
 
@@ -151,6 +202,19 @@ private class FxColors(
 
     /** White on dark themes, a deep accent on light ones */
     val light: Color = if (dark) Color.White else lerp(ink, primary, 0.35f)
+
+    /** The same, in the colors picked under Effect colors */
+    fun recolor(mode: EggikuEffectColors, t: Float): FxColors = when (mode) {
+        EggikuEffectColors.THEME -> this
+        EggikuEffectColors.MONO -> FxColors(light, light, light, ink, background)
+        EggikuEffectColors.RAINBOW -> {
+            val value = if (dark) 1f else 0.7f
+            fun hue(offset: Float) = Color(
+                android.graphics.Color.HSVToColor(floatArrayOf(((t * 24f + offset) % 360f + 360f) % 360f, 0.6f, value)),
+            )
+            FxColors(hue(0f), hue(120f), hue(240f), ink, background)
+        }
+    }
 }
 
 /**
@@ -169,11 +233,21 @@ fun EggikuEffectBackdrop(modifier: Modifier = Modifier) {
         particles((effect.baseCount() * strength.amount).roundToInt().coerceAtLeast(1), effect.ordinal * 7919 + 17)
     }
     val glyphs = if (effect == EggikuEffect.MATRIX) rememberGlyphs() else emptyList()
+    val colorMode = LocalEggikuEffectColors.current
     val clock = rememberEffectClock()
     Canvas(modifier.fillMaxSize()) {
         val t = clock.floatValue
         val a = strength.alpha
+        @Suppress("NAME_SHADOWING")
+        val colors = colors.recolor(colorMode, t)
         when (effect) {
+            EggikuEffect.MANGA_INK -> drawMangaInk(t, colors, a)
+            EggikuEffect.DEEP_SEA -> {
+                drawStars(t, parts, colors, a * 0.7f, drift = 0f, square = false)
+                drawJellyfish(t, parts, colors, a)
+            }
+            EggikuEffect.CLOUD_NINE -> drawClouds(t, parts, colors, a)
+            EggikuEffect.KITSUNE -> drawFoxfire(t, parts, colors, a)
             EggikuEffect.SAKURA_DRIFT -> drawFalling(t, parts, colors, a, leaves = false)
             EggikuEffect.AUTUMN_ORCHARD -> drawFalling(t, parts, colors, a, leaves = true)
             EggikuEffect.FROSTBITE -> drawSnow(t, parts, colors, a)
@@ -808,6 +882,229 @@ private fun DrawScope.drawInkSpecks(t: Float, parts: List<Particle>, c: FxColors
     }
 }
 
+// ---------- Wave six ----------
+
+/** Screentone dots fading in from the corners, and speed lines that flash now and then */
+private fun DrawScope.drawMangaInk(t: Float, c: FxColors, a: Float) {
+    val w = size.width
+    val h = size.height
+    val step = 11.dp.toPx()
+    val maxR = step * 0.42f
+    val ink = c.ink.tint(0.16f * a, 0.4f)
+    // Halftone in the bottom-right corner, dots shrinking toward the middle
+    var y = h * 0.55f
+    while (y < h + step) {
+        var x = w * 0.35f
+        while (x < w + step) {
+            val reach = ((x - w * 0.35f) / (w * 0.65f) + (y - h * 0.55f) / (h * 0.45f)) / 2f
+            val r = maxR * reach.coerceIn(0f, 1f)
+            if (r > 0.6f) drawCircle(ink, r, Offset(x, y))
+            x += step
+        }
+        y += step
+    }
+    // Speed lines toward a point, for a moment every few seconds
+    val period = 6.5f
+    val k = floor(t / period).toInt()
+    val local = t - k * period
+    if (local < 0.7f) {
+        val r = Random(k * 17 + 11)
+        val focus = Offset(w * (0.3f + r.nextFloat() * 0.4f), h * (0.25f + r.nextFloat() * 0.4f))
+        val fade = if (local < 0.15f) local / 0.15f else (0.7f - local) / 0.55f
+        val reach = sqrt(w * w + h * h)
+        repeat(36) { i ->
+            val angle = i / 36f * TAU + r.nextFloat() * 0.08f
+            val dir = Offset(cos(angle), sin(angle))
+            val inner = reach * (0.18f + r.nextFloat() * 0.12f)
+            drawLine(
+                color = c.ink.tint(0.22f * fade * a, 0.5f),
+                start = focus + dir * inner,
+                end = focus + dir * reach,
+                strokeWidth = (1f + r.nextFloat() * 2.5f).dp.toPx(),
+            )
+        }
+    }
+}
+
+/** Glowing jellyfish pulsing their way up */
+private fun DrawScope.drawJellyfish(t: Float, parts: List<Particle>, c: FxColors, a: Float) {
+    val w = size.width
+    val h = size.height
+    parts.take(5).forEachIndexed { i, p ->
+        val prog = (t * (0.012f + 0.012f * p.speed) + p.phase).fract()
+        val pulse = (sin(t * (1.6f + p.speed) + p.phase * TAU) + 1f) / 2f
+        val cx = wrap(p.x * w + sin(t * 0.3f + p.phase * 5f) * 24.dp.toPx(), w)
+        val cy = h * (1.15f - prog * 1.3f)
+        val bell = (22f + 16f * p.size).dp.toPx() * (1f + 0.08f * pulse)
+        val color = if (i % 2 == 0) c.primary else c.secondary
+        val center = Offset(cx, cy)
+        drawCircle(
+            brush = Brush.radialGradient(listOf(color.tint(0.22f * a, 0.5f), Color.Transparent), center, bell * 2.2f),
+            radius = bell * 2.2f,
+            center = center,
+        )
+        drawArc(
+            color = color.tint(0.45f * a, 0.85f),
+            startAngle = 180f,
+            sweepAngle = 180f,
+            useCenter = true,
+            topLeft = Offset(cx - bell, cy - bell * (0.85f - 0.1f * pulse)),
+            size = Size(bell * 2, bell * (1.7f - 0.2f * pulse)),
+        )
+        for (k in 0 until 4) {
+            val baseX = cx - bell * 0.7f + k * bell * 0.47f
+            val tentacle = Path()
+            tentacle.moveTo(baseX, cy)
+            var ty = cy
+            while (ty < cy + bell * 2.4f) {
+                ty += 6.dp.toPx()
+                tentacle.lineTo(baseX + sin(ty / bell * 2.2f - t * 2.4f + k) * bell * 0.18f, ty)
+            }
+            drawPath(tentacle, color.tint(0.3f * a, 0.7f), style = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round))
+        }
+    }
+}
+
+/** Soft pastel clouds drifting across, with the odd sparkle */
+private fun DrawScope.drawClouds(t: Float, parts: List<Particle>, c: FxColors, a: Float) {
+    val w = size.width
+    val h = size.height
+    val margin = 160.dp.toPx()
+    parts.take(7).forEachIndexed { i, p ->
+        val x = wrap(p.x * (w + margin * 2) + t * (5f + 9f * p.speed).dp.toPx(), w + margin * 2) - margin
+        val y = h * (0.08f + 0.84f * p.y)
+        val s = (34f + 30f * p.size).dp.toPx()
+        val color = when (i % 3) {
+            0 -> c.primary
+            1 -> c.secondary
+            else -> c.tertiary
+        }.tint(0.16f * a, 0.45f)
+        drawCircle(color, s, Offset(x, y))
+        drawCircle(color, s * 0.75f, Offset(x - s * 0.95f, y + s * 0.25f))
+        drawCircle(color, s * 0.8f, Offset(x + s * 0.95f, y + s * 0.2f))
+        drawCircle(color, s * 0.6f, Offset(x + s * 0.3f, y - s * 0.55f))
+    }
+    parts.drop(7).forEach { p ->
+        val twinkle = ((sin(t * (1.2f + p.speed * 2f) + p.phase * TAU) + 1f) / 2f).pow(2)
+        val center = Offset(p.x * w, p.y * h)
+        val arm = (3f + 4f * p.size).dp.toPx() * twinkle
+        val color = c.light.tint(0.6f * twinkle * a)
+        drawLine(color, center - Offset(arm, 0f), center + Offset(arm, 0f), 1.4.dp.toPx(), StrokeCap.Round)
+        drawLine(color, center - Offset(0f, arm), center + Offset(0f, arm), 1.4.dp.toPx(), StrokeCap.Round)
+    }
+}
+
+/** Blue fox fire: flickering flames floating in slow circles */
+private fun DrawScope.drawFoxfire(t: Float, parts: List<Particle>, c: FxColors, a: Float) {
+    val w = size.width
+    val h = size.height
+    parts.forEach { p ->
+        val orbit = (40f + 50f * p.size).dp.toPx()
+        val angle = t * (0.15f + 0.1f * p.speed) * (if (p.pick > 0.5f) 1f else -1f) + p.phase * TAU
+        val x = w * (0.15f + 0.7f * p.x) + cos(angle) * orbit
+        val y = h * (0.2f + 0.65f * p.y) + sin(angle) * orbit * 0.6f
+        val flicker = 0.75f + 0.25f * sin(t * (7f + 5f * p.speed) + p.phase * 20f)
+        val r = (9f + 6f * p.size).dp.toPx() * flicker
+        val center = Offset(x, y)
+        drawCircle(
+            brush = Brush.radialGradient(listOf(c.primary.tint(0.35f * a, 0.7f), Color.Transparent), center, r * 3.2f),
+            radius = r * 3.2f,
+            center = center,
+        )
+        val flame = Path().apply {
+            moveTo(x, y - r * 2f)
+            cubicTo(x + r * 0.9f, y - r * 0.8f, x + r, y + r * 0.6f, x, y + r)
+            cubicTo(x - r, y + r * 0.6f, x - r * 0.9f, y - r * 0.8f, x, y - r * 2f)
+            close()
+        }
+        drawPath(flame, c.primary.tint(0.6f * a, 0.9f))
+        drawCircle(Color.White.tint(0.55f * a * flicker, 0.9f), r * 0.35f, Offset(x, y + r * 0.2f))
+    }
+}
+
+// ---------- Backgrounds ----------
+
+/** A picture, or the theme's colors slowly moving, behind every screen (drawn by [Scaffold]) */
+@Composable
+fun EggikuBackgroundLayer(background: EggikuBackground, modifier: Modifier = Modifier) {
+    when (background.style) {
+        EggikuBackgroundStyle.PLAIN -> Unit
+        EggikuBackgroundStyle.MESH -> MeshBackground(modifier)
+        EggikuBackgroundStyle.PICTURE -> PictureBackground(background, modifier)
+    }
+}
+
+@Composable
+private fun MeshBackground(modifier: Modifier) {
+    val scheme = MaterialTheme.colorScheme
+    val clock = rememberEffectClock()
+    Canvas(modifier.fillMaxSize()) {
+        val t = clock.floatValue
+        val blobs = listOf(scheme.primary, scheme.tertiary, scheme.secondary, scheme.primary)
+        blobs.forEachIndexed { i, color ->
+            val center = Offset(
+                size.width * (0.5f + 0.45f * sin(t * 0.07f * (1f + i * 0.3f) + i * 1.9f)),
+                size.height * (0.5f + 0.45f * cos(t * 0.05f * (1f + i * 0.25f) + i * 2.6f)),
+            )
+            val radius = size.maxDimension * (if (i % 2 == 0) 0.55f else 0.45f)
+            drawCircle(
+                brush = Brush.radialGradient(listOf(color.copy(alpha = 0.3f), Color.Transparent), center, radius),
+                radius = radius,
+                center = center,
+            )
+        }
+    }
+}
+
+/** One decoded copy of the background picture, shared by every screen */
+private object PictureCache {
+    var key: String? = null
+    var image: ImageBitmap? = null
+
+    fun load(path: String): ImageBitmap? {
+        val file = File(path)
+        val key = path + ":" + file.lastModified()
+        if (key == this.key) return image
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeFile(path, bounds)
+        var sample = 1
+        while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= MAX_PICTURE_SIDE) {
+            sample *= 2
+        }
+        val bitmap = BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+        image = bitmap?.asImageBitmap()
+        this.key = key
+        return image
+    }
+}
+
+private const val MAX_PICTURE_SIDE = 1600
+
+@Composable
+private fun PictureBackground(background: EggikuBackground, modifier: Modifier) {
+    val path = background.imagePath ?: return
+    val image by produceState(PictureCache.image.takeIf { PictureCache.key?.startsWith(path) == true }, path) {
+        value = withContext(Dispatchers.IO) { runCatching { PictureCache.load(path) }.getOrNull() }
+    }
+    val bitmap = image ?: return
+    val dim = MaterialTheme.colorScheme.background.copy(alpha = background.dim / 100f)
+    Box(modifier) {
+        Image(
+            bitmap = bitmap,
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .fillMaxSize()
+                .blur((background.blur * 0.3f).dp),
+        )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(dim),
+        )
+    }
+}
+
 // ---------- Code rain ----------
 
 private const val GLYPHS = "ｱｲｳｴｵｶｷｸｹｺｻｼｽｾｿﾀﾁﾂﾃﾄﾅﾆﾇﾈﾉ0123456789"
@@ -877,6 +1174,10 @@ private fun EggikuEffect.burst(): BurstStyle? = when (this) {
     EggikuEffect.MATRIX, EggikuEffect.OLD_ARCADE, EggikuEffect.MIDNIGHT_ARCADE ->
         BurstStyle(BurstShape.SQUARE, 0f) { it.primary }
     EggikuEffect.RAMEN_NIGHT, EggikuEffect.ESPRESSO -> BurstStyle(BurstShape.RING, -0.4f) { it.light }
+    EggikuEffect.MANGA_INK -> BurstStyle(BurstShape.SPARKLE, 0f) { it.ink }
+    EggikuEffect.DEEP_SEA -> BurstStyle(BurstShape.RING, -0.5f) { it.primary }
+    EggikuEffect.CLOUD_NINE -> BurstStyle(BurstShape.SPARKLE, -0.2f) { it.primary }
+    EggikuEffect.KITSUNE -> BurstStyle(BurstShape.DOT, -0.6f) { it.primary }
     else -> null
 }
 
@@ -904,8 +1205,9 @@ internal fun EggikuTapBursts(effect: EggikuEffect, modifier: Modifier = Modifier
         }
     }
     if (bursts.isEmpty()) return
+    val colorMode = LocalEggikuEffectColors.current
     Canvas(modifier.fillMaxSize()) {
-        val color = style.color(colors)
+        val color = style.color(colors.recolor(colorMode, now / 1000f))
         val count = (9 * strength.amount).roundToInt().coerceAtLeast(5)
         bursts.forEach { burst ->
             val p = ((now - burst.start).coerceAtLeast(0L) / BURST_MS.toFloat()).coerceIn(0f, 1f)

@@ -104,5 +104,9 @@ private val themeResources: Map<AppTheme, Int> = mapOf(
     AppTheme.CHERRY_COLA to R.style.Theme_Tachiyomi_StrawberryDaiquiri,
     AppTheme.SEA_GLASS to R.style.Theme_Tachiyomi_TealTurquoise,
     AppTheme.PAPER_LANTERN to R.style.Theme_Tachiyomi_StrawberryDaiquiri,
+    AppTheme.MANGA_INK to R.style.Theme_Tachiyomi_Monochrome,
+    AppTheme.DEEP_SEA to R.style.Theme_Tachiyomi_TidalWave,
+    AppTheme.CLOUD_NINE to R.style.Theme_Tachiyomi_CottonCandy,
+    AppTheme.KITSUNE to R.style.Theme_Tachiyomi_TokyoNight,
     // KMK <--
 )

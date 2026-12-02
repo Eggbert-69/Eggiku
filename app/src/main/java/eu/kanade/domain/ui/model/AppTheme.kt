@@ -82,6 +82,12 @@ enum class AppTheme(val titleRes: StringResource?) {
     SEA_GLASS(KMR.strings.theme_seaglass),
     PAPER_LANTERN(KMR.strings.theme_paperlantern),
 
+    // Eggiku themes, wave six
+    MANGA_INK(KMR.strings.theme_mangaink),
+    DEEP_SEA(KMR.strings.theme_deepsea),
+    CLOUD_NINE(KMR.strings.theme_cloudnine),
+    KITSUNE(KMR.strings.theme_kitsune),
+
     /** Hidden until unlocked: type "wyatt" in the settings search and launch the rocket */
     GLIB_GLORB(KMR.strings.theme_glibglorb),
 

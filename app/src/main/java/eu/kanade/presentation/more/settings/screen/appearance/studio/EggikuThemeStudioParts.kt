@@ -55,29 +55,37 @@ import androidx.compose.ui.unit.coerceAtLeast
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.presentation.theme.EggikuThemeColorRole
 import eu.kanade.presentation.theme.EggikuThemeIcon
+import eu.kanade.presentation.theme.eggikuScaled
 import eu.kanade.presentation.theme.eggikuShapes
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.EggikuBackgroundLayer
 import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.EggikuEffectBackdrop
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
 import tachiyomi.presentation.core.components.material.GlassDefaults
+import tachiyomi.presentation.core.components.material.LocalEggikuBackground
 import tachiyomi.presentation.core.components.material.LocalEggikuCompactLists
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.LocalEggikuEffect
+import tachiyomi.presentation.core.components.material.LocalEggikuEffectColors
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectMotion
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectStrength
 import tachiyomi.presentation.core.components.material.LocalEggikuFlatTabBar
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
 import tachiyomi.presentation.core.components.material.LocalGlassHazeState
 import tachiyomi.presentation.core.components.material.LocalGlassStrength
+import tachiyomi.presentation.core.components.material.LocalGlassTint
 import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.components.material.rememberReduceMotion
 import tachiyomi.presentation.core.i18n.stringResource
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import kotlin.math.max
 import kotlin.math.min
 
@@ -197,6 +205,10 @@ internal fun EggikuEffect.description(): StringResource = when (this) {
     EggikuEffect.GOLDEN_HOUR -> KMR.strings.theme_studio_fx_golden_hour
     EggikuEffect.EVERFOREST -> KMR.strings.theme_studio_fx_everforest
     EggikuEffect.TOKYO_NIGHT -> KMR.strings.theme_studio_fx_tokyo_night
+    EggikuEffect.MANGA_INK -> KMR.strings.theme_studio_fx_manga_ink
+    EggikuEffect.DEEP_SEA -> KMR.strings.theme_studio_fx_deep_sea
+    EggikuEffect.CLOUD_NINE -> KMR.strings.theme_studio_fx_cloud_nine
+    EggikuEffect.KITSUNE -> KMR.strings.theme_studio_fx_kitsune
 }
 
 internal fun EggikuEffectStrength.label(): StringResource = when (this) {
@@ -225,7 +237,9 @@ internal fun EggikuEffectLayers(effect: EggikuEffect?, animate: Boolean, modifie
 internal fun EggikuStylePreview(style: EggikuThemeStudioScreenModel.StyleDraft, content: @Composable () -> Unit) {
     val base = MaterialTheme.typography
     val family = style.font.family ?: FontFamily.Default
-    val typography = remember(base, family) { base.withFamily(family) }
+    // The app's text is already at its applied size, so scale from there to the size being tried
+    val scale = style.textScale / Injekt.get<UiPreferences>().textScale().get().toFloat()
+    val typography = remember(base, family, scale) { base.withFamily(family).eggikuScaled(scale) }
     CompositionLocalProvider(
         LocalEggikuCorners provides style.corners,
         LocalGlassStrength provides style.glassStrength / 100f,
@@ -233,6 +247,9 @@ internal fun EggikuStylePreview(style: EggikuThemeStudioScreenModel.StyleDraft, 
         LocalEggikuCompactLists provides style.compactLists,
         LocalGlassEnabled provides style.glass,
         LocalEggikuEffectStrength provides style.effectStrength,
+        LocalEggikuEffectColors provides style.effectColors,
+        LocalGlassTint provides style.glassTint / 100f,
+        LocalEggikuBackground provides style.background,
     ) {
         MaterialTheme(
             colorScheme = MaterialTheme.colorScheme,
@@ -289,7 +306,10 @@ internal fun EggikuThemePreviewCard(
                     .background(scheme.background)
                     .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), outer),
             ) {
-                EggikuEffectLayers(effect, animate = true, modifier = Modifier.fillMaxWidth().fillMaxHeight())
+                LocalEggikuBackground.current?.let {
+                EggikuBackgroundLayer(it, Modifier.fillMaxWidth().fillMaxHeight())
+            }
+            EggikuEffectLayers(effect, animate = true, modifier = Modifier.fillMaxWidth().fillMaxHeight())
                 Column(
                     modifier = Modifier.padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),

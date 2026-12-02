@@ -1,6 +1,7 @@
 package eu.kanade.presentation.more.settings.screen.appearance
 
 import android.app.Activity
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,6 +9,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -15,11 +17,16 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -35,6 +42,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -107,11 +116,18 @@ class EggikuThemePickerScreen : Screen() {
         }
 
         val showAll by remember { prefs.showAllThemes() }.collectAsState()
-        val themes = remember(mood, showAll) {
+        val favorites by remember { prefs.favoriteThemes() }.collectAsState()
+        val shuffle by remember { prefs.shuffleFavorites() }.collectAsState()
+        val themes = remember(mood, showAll, favorites) {
             AppTheme.entries
                 .filterNot { it.titleRes == null }
                 .filter { prefs.isThemeAvailable(it) }
-                .filter { it.inMood(mood) }
+                .filter { if (mood == EggikuThemeMood.FAVORITES) it.name in favorites else it.inMood(mood) }
+        }
+
+        fun toggleFavorite(theme: AppTheme) {
+            val now = prefs.favoriteThemes().get()
+            prefs.favoriteThemes().set(if (theme.name in now) now - theme.name else now + theme.name)
         }
 
         fun apply(theme: AppTheme, rememberUndo: Boolean = true) {
@@ -202,14 +218,45 @@ class EggikuThemePickerScreen : Screen() {
                         }
                     }
                 }
+                if (mood == EggikuThemeMood.FAVORITES && themes.isEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text(
+                            text = stringResource(KMR.strings.theme_favorites_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(vertical = 24.dp),
+                        )
+                    }
+                }
                 items(themes, key = { it.name }) { theme ->
                     Column {
-                        TachiyomiTheme(appTheme = theme, amoled = amoled) {
-                            AppThemePreviewItem(
-                                selected = theme == appTheme,
-                                onClick = { apply(theme) },
-                                onLongClick = { bigPreview = theme },
-                            )
+                        Box {
+                            TachiyomiTheme(appTheme = theme, amoled = amoled) {
+                                AppThemePreviewItem(
+                                    selected = theme == appTheme,
+                                    onClick = { apply(theme) },
+                                    onLongClick = { bigPreview = theme },
+                                )
+                            }
+                            // Heart it to add it to your favorites (Quick themes on More, and daily shuffle)
+                            val hearted = theme.name in favorites
+                            IconButton(
+                                onClick = { toggleFavorite(theme) },
+                                modifier = Modifier
+                                    .align(Alignment.TopEnd)
+                                    .padding(2.dp)
+                                    .size(36.dp),
+                            ) {
+                                Icon(
+                                    imageVector = if (hearted) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                                    contentDescription = stringResource(KMR.strings.theme_favorite),
+                                    tint = if (hearted) Color(0xFFE5484D) else Color.White,
+                                    modifier = Modifier
+                                        .clip(CircleShape)
+                                        .background(Color.Black.copy(alpha = 0.35f))
+                                        .padding(5.dp),
+                                )
+                            }
                         }
                         Text(
                             text = themeName(theme),
@@ -222,6 +269,19 @@ class EggikuThemePickerScreen : Screen() {
                                 .padding(top = 6.dp),
                         )
                     }
+                }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    ListItem(
+                        headlineContent = { Text(stringResource(KMR.strings.theme_shuffle)) },
+                        supportingContent = { Text(stringResource(KMR.strings.theme_shuffle_summary)) },
+                        trailingContent = {
+                            Switch(
+                                checked = shuffle,
+                                onCheckedChange = { prefs.shuffleFavorites().set(it) },
+                            )
+                        },
+                        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+                    )
                 }
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     ListItem(
@@ -281,6 +341,7 @@ private fun themeName(theme: AppTheme): String = theme.titleRes?.let { stringRes
 
 private fun moodLabel(mood: EggikuThemeMood) = when (mood) {
     EggikuThemeMood.ALL -> KMR.strings.theme_mood_all
+    EggikuThemeMood.FAVORITES -> KMR.strings.theme_mood_favorites
     EggikuThemeMood.NEW -> KMR.strings.theme_mood_new
     EggikuThemeMood.COZY -> KMR.strings.theme_mood_cozy
     EggikuThemeMood.BOLD -> KMR.strings.theme_mood_bold
