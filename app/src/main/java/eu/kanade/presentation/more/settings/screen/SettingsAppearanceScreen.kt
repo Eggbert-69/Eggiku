@@ -19,10 +19,9 @@ import eu.kanade.domain.ui.model.TabletUiMode
 import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import eu.kanade.presentation.more.settings.Preference
-import eu.kanade.presentation.more.settings.screen.appearance.AppCustomThemeColorPickerScreen
 import eu.kanade.presentation.more.settings.screen.appearance.AppLanguageScreen
-import eu.kanade.presentation.more.settings.screen.appearance.EggikuThemeEditorScreen
 import eu.kanade.presentation.more.settings.screen.appearance.EggikuThemePickerScreen
+import eu.kanade.presentation.more.settings.screen.appearance.studio.EggikuThemeStudioScreen
 import eu.kanade.presentation.theme.EggikuFont
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.ImmutableMap
@@ -98,15 +97,9 @@ object SettingsAppearanceScreen : SearchableSettings {
                 // KMK <--
                 // KMK -->
                 Preference.PreferenceItem.TextPreference(
-                    title = stringResource(KMR.strings.pref_custom_color),
-                    subtitle = stringResource(KMR.strings.custom_color_description),
-                    enabled = appTheme == AppTheme.CUSTOM,
-                    onClick = { navigator.push(AppCustomThemeColorPickerScreen()) },
-                ),
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(KMR.strings.theme_editor_title),
-                    subtitle = stringResource(KMR.strings.theme_editor_entry_summary),
-                    onClick = { navigator.push(EggikuThemeEditorScreen()) },
+                    title = stringResource(KMR.strings.theme_studio_title),
+                    subtitle = stringResource(KMR.strings.theme_studio_entry_summary),
+                    onClick = { navigator.push(EggikuThemeStudioScreen()) },
                 ),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.customThemeStyle(),

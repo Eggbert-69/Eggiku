@@ -9,6 +9,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -49,8 +50,29 @@ val LocalGlassHazeState = compositionLocalOf<HazeState?> { null }
  */
 val LocalScaffoldExtraBottomInset = compositionLocalOf { 0.dp }
 
+/** Eggiku: how round cards, bars and sheets are (Theme customizer > Style) */
+enum class EggikuCorners(val card: Dp, val bar: Dp) {
+    SHARP(8.dp, 14.dp),
+    SOFT(14.dp, 24.dp),
+    BUBBLY(18.dp, 32.dp),
+}
+
+val LocalEggikuCorners = staticCompositionLocalOf { EggikuCorners.BUBBLY }
+
+/** 0..1: how see-through glass surfaces are. 0.5 is the standard look */
+val LocalGlassStrength = staticCompositionLocalOf { 0.5f }
+
+/** A flat, full-width tab bar instead of the floating capsule */
+val LocalEggikuFlatTabBar = staticCompositionLocalOf { false }
+
+/** Less space between list cards */
+val LocalEggikuCompactLists = staticCompositionLocalOf { false }
+
 object GlassDefaults {
-    val BarShape = RoundedCornerShape(32.dp)
+    val BarShape: RoundedCornerShape
+        @Composable
+        @ReadOnlyComposable
+        get() = RoundedCornerShape(LocalEggikuCorners.current.bar)
     val BlurRadius: Dp = 24.dp
 }
 
@@ -74,6 +96,10 @@ fun Modifier.glass(
     val isDark = scheme.background.luminance() < 0.5f
     // Sea Glass leans hardest into the look: more frost, more blur
     val seaGlass = LocalEggikuEffect.current == EggikuEffect.SEA_GLASS
+    // The glass slider: below the middle is more solid, above is more see-through
+    val strength = LocalGlassStrength.current - 0.5f
+    val tintAlpha = ((if (seaGlass) 0.62f else 0.8f) - strength * 0.3f).coerceIn(0.35f, 0.97f)
+    val blur = GlassDefaults.BlurRadius * (if (seaGlass) 1.5f else 1f) * (1f + strength)
 
     val backdrop = if (hazeState != null) {
         this
@@ -82,8 +108,8 @@ fun Modifier.glass(
                 state = hazeState,
                 style = HazeStyle(
                     backgroundColor = scheme.background,
-                    tint = HazeDefaults.tint(tint.copy(alpha = if (seaGlass) 0.62f else 0.8f)),
-                    blurRadius = if (seaGlass) GlassDefaults.BlurRadius * 1.5f else GlassDefaults.BlurRadius,
+                    tint = HazeDefaults.tint(tint.copy(alpha = tintAlpha)),
+                    blurRadius = blur,
                 ),
             ) {
                 // Blur a half-size copy of what's behind: looks the same under heavy blur, costs far less
@@ -93,7 +119,7 @@ fun Modifier.glass(
     } else {
         this
             .clip(shape)
-            .background(tint.copy(alpha = 0.92f))
+            .background(tint.copy(alpha = (0.92f - strength * 0.2f).coerceIn(0.6f, 0.98f)))
     }
 
     val sheen = Brush.verticalGradient(
@@ -154,9 +180,9 @@ fun EggikuBlurBehind(radiusPx: Int = 60) {
  */
 @Composable
 fun Modifier.eggikuListCard(
-    shape: Shape = RoundedCornerShape(18.dp),
+    shape: Shape = RoundedCornerShape(LocalEggikuCorners.current.card),
     horizontal: Dp = 12.dp,
-    vertical: Dp = 3.dp,
+    vertical: Dp = if (LocalEggikuCompactLists.current) 1.dp else 3.dp,
 ): Modifier {
     if (!LocalGlassEnabled.current) return this
     return this

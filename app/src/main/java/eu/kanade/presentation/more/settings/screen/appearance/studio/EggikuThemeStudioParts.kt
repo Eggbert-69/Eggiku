@@ -1,0 +1,442 @@
+package eu.kanade.presentation.more.settings.screen.appearance.studio
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.MenuBook
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.LocalFireDepartment
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.Star
+import androidx.compose.material.icons.outlined.Waves
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.coerceAtLeast
+import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
+import dev.icerock.moko.resources.StringResource
+import eu.kanade.domain.ui.model.AppTheme
+import eu.kanade.presentation.theme.EggikuThemeColorRole
+import eu.kanade.presentation.theme.EggikuThemeIcon
+import tachiyomi.domain.manga.model.Manga
+import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.EggikuAmbientOverlay
+import tachiyomi.presentation.core.components.material.EggikuEffect
+import tachiyomi.presentation.core.components.material.EggikuHeroDecoration
+import tachiyomi.presentation.core.components.material.EggikuRefreshDecoration
+import tachiyomi.presentation.core.components.material.EggikuScreenBackdrop
+import tachiyomi.presentation.core.components.material.GlassDefaults
+import tachiyomi.presentation.core.components.material.LocalEggikuCorners
+import tachiyomi.presentation.core.components.material.LocalEggikuEffect
+import tachiyomi.presentation.core.components.material.LocalEggikuEffectMotion
+import tachiyomi.presentation.core.components.material.LocalEggikuFlatTabBar
+import tachiyomi.presentation.core.components.material.glass
+import tachiyomi.presentation.core.components.material.rememberReduceMotion
+import tachiyomi.presentation.core.i18n.stringResource
+import kotlin.math.max
+import kotlin.math.min
+
+// KMK -->
+
+/** How easy one color is to read on another (WCAG contrast) */
+object EggikuContrast {
+    fun luminance(color: Color): Double = color.luminance().toDouble()
+
+    fun ratio(a: Color, b: Color): Double {
+        val x = luminance(a)
+        val y = luminance(b)
+        return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+    }
+
+    /** The plain-words verdict for a contrast [ratio] */
+    fun verdict(ratio: Double): StringResource = when {
+        ratio >= 4.5 -> KMR.strings.theme_studio_contrast_easy
+        ratio >= 3.0 -> KMR.strings.theme_studio_contrast_ok
+        else -> KMR.strings.theme_studio_contrast_hard
+    }
+
+    fun tone(ratio: Double): Color = when {
+        ratio >= 4.5 -> Color(0xFF4CAF7A)
+        ratio >= 3.0 -> Color(0xFFE0A526)
+        else -> Color(0xFFE5534B)
+    }
+
+    fun label(ratio: Double): String = "%.1f:1".format(ratio)
+
+    /** Black or white, whichever reads better on [color] */
+    fun onColor(color: Color): Color = if (ratio(Color(0xFF111111), color) > ratio(Color.White, color)) {
+        Color(0xFF111111)
+    } else {
+        Color.White
+    }
+
+    /** Hue (0..360), saturation and value of [color] */
+    fun hsv(color: Color): FloatArray {
+        val out = FloatArray(3)
+        android.graphics.Color.RGBToHSV(
+            (color.red * 255).toInt(),
+            (color.green * 255).toInt(),
+            (color.blue * 255).toInt(),
+            out,
+        )
+        return out
+    }
+
+    fun fromHsv(hue: Float, saturation: Float, value: Float): Color =
+        Color(android.graphics.Color.HSVToColor(floatArrayOf((hue % 360f + 360f) % 360f, saturation, value)))
+}
+
+internal fun EggikuThemeColorRole.title(): StringResource = when (this) {
+    EggikuThemeColorRole.BACKGROUND -> KMR.strings.theme_studio_role_background
+    EggikuThemeColorRole.CARDS -> KMR.strings.theme_studio_role_cards
+    EggikuThemeColorRole.ACCENT -> KMR.strings.theme_studio_role_accent
+    EggikuThemeColorRole.ACCENT2 -> KMR.strings.theme_studio_role_accent2
+    EggikuThemeColorRole.TEXT -> KMR.strings.theme_studio_role_text
+}
+
+internal fun EggikuThemeColorRole.summary(): StringResource = when (this) {
+    EggikuThemeColorRole.BACKGROUND -> KMR.strings.theme_studio_role_background_summary
+    EggikuThemeColorRole.CARDS -> KMR.strings.theme_studio_role_cards_summary
+    EggikuThemeColorRole.ACCENT -> KMR.strings.theme_studio_role_accent_summary
+    EggikuThemeColorRole.ACCENT2 -> KMR.strings.theme_studio_role_accent2_summary
+    EggikuThemeColorRole.TEXT -> KMR.strings.theme_studio_role_text_summary
+}
+
+/** The color [role] has in [scheme], automatic or not */
+internal fun EggikuThemeColorRole.colorIn(scheme: ColorScheme): Color = when (this) {
+    EggikuThemeColorRole.BACKGROUND -> scheme.background
+    EggikuThemeColorRole.CARDS -> scheme.surfaceContainerLow
+    EggikuThemeColorRole.ACCENT -> scheme.primary
+    EggikuThemeColorRole.ACCENT2 -> scheme.tertiary
+    EggikuThemeColorRole.TEXT -> scheme.onBackground
+}
+
+internal fun EggikuThemeIcon.vector(): ImageVector = when (this) {
+    EggikuThemeIcon.FLAME -> Icons.Outlined.LocalFireDepartment
+    EggikuThemeIcon.MOON -> Icons.Outlined.DarkMode
+    EggikuThemeIcon.LEAF -> Icons.Outlined.Spa
+    EggikuThemeIcon.STAR -> Icons.Outlined.Star
+    EggikuThemeIcon.BOOK -> Icons.AutoMirrored.Outlined.MenuBook
+    EggikuThemeIcon.WAVE -> Icons.Outlined.Waves
+}
+
+/** Name of the theme an effect comes from */
+internal fun EggikuEffect.themeTitle(): StringResource? =
+    AppTheme.entries.firstOrNull { it.name == name }?.titleRes
+
+internal fun EggikuEffect.description(): StringResource = when (this) {
+    EggikuEffect.LIBRARY_AT_MIDNIGHT -> KMR.strings.theme_studio_fx_library_at_midnight
+    EggikuEffect.KOI_POND -> KMR.strings.theme_studio_fx_koi_pond
+    EggikuEffect.OLD_ARCADE -> KMR.strings.theme_studio_fx_old_arcade
+    EggikuEffect.RAINY_WINDOW -> KMR.strings.theme_studio_fx_rainy_window
+    EggikuEffect.PARCHMENT_QUILL -> KMR.strings.theme_studio_fx_parchment_quill
+    EggikuEffect.DEEP_SPACE_STATION -> KMR.strings.theme_studio_fx_deep_space_station
+    EggikuEffect.AUTUMN_ORCHARD -> KMR.strings.theme_studio_fx_autumn_orchard
+    EggikuEffect.PORCELAIN -> KMR.strings.theme_studio_fx_porcelain
+    EggikuEffect.VOLCANIC -> KMR.strings.theme_studio_fx_volcanic
+    EggikuEffect.EGG_CARTON -> KMR.strings.theme_studio_fx_egg_carton
+    EggikuEffect.DESERT_DUSK -> KMR.strings.theme_studio_fx_desert_dusk
+    EggikuEffect.LIGHTHOUSE -> KMR.strings.theme_studio_fx_lighthouse
+    EggikuEffect.CHERRY_COLA -> KMR.strings.theme_studio_fx_cherry_cola
+    EggikuEffect.SEA_GLASS -> KMR.strings.theme_studio_fx_sea_glass
+    EggikuEffect.PAPER_LANTERN -> KMR.strings.theme_studio_fx_paper_lantern
+}
+
+/** Every layer an effect can draw, for previews */
+@Composable
+internal fun EggikuEffectLayers(effect: EggikuEffect?, animate: Boolean, modifier: Modifier = Modifier) {
+    if (effect == null) return
+    CompositionLocalProvider(
+        LocalEggikuEffect provides effect,
+        LocalEggikuEffectMotion provides (animate && !rememberReduceMotion()),
+    ) {
+        Box(modifier) {
+            EggikuScreenBackdrop(Modifier.fillMaxWidth().fillMaxHeight())
+            EggikuHeroDecoration(Modifier.fillMaxWidth().fillMaxHeight())
+            EggikuRefreshDecoration(refreshing = true, modifier = Modifier.fillMaxWidth().fillMaxHeight())
+            EggikuAmbientOverlay(Modifier.fillMaxWidth().fillMaxHeight())
+        }
+    }
+}
+
+/**
+ * A mini Library in the theme being made: your own covers, the category pills and the tab bar,
+ * with the current corners, glass and effect.
+ */
+@Composable
+internal fun EggikuThemePreviewCard(
+    scheme: ColorScheme,
+    effect: EggikuEffect?,
+    covers: List<Manga>,
+    modifier: Modifier = Modifier,
+) {
+    val corners = LocalEggikuCorners.current
+    val outer = RoundedCornerShape(corners.card + 10.dp)
+    val coverShape = RoundedCornerShape((corners.card - 6.dp).coerceAtLeast(4.dp))
+    MaterialTheme(colorScheme = scheme, shapes = MaterialTheme.shapes, typography = MaterialTheme.typography) {
+        Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .height(176.dp)
+                .clip(outer)
+                .background(scheme.background)
+                .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), outer),
+        ) {
+            EggikuEffectLayers(effect, animate = true, modifier = Modifier.fillMaxWidth().fillMaxHeight())
+            Column(
+                modifier = Modifier.padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(MR.strings.label_library),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = scheme.onBackground,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Icon(Icons.Outlined.Search, null, tint = scheme.onBackground, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(10.dp))
+                    Icon(Icons.Outlined.FilterList, null, tint = scheme.onBackground, modifier = Modifier.size(18.dp))
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    PreviewPill(
+                        stringResource(KMR.strings.theme_studio_preview_reading),
+                        scheme.primary,
+                        scheme.onPrimary,
+                    )
+                    PreviewPill(
+                        stringResource(KMR.strings.theme_studio_preview_up_next),
+                        scheme.surfaceContainerLow,
+                        scheme.onSurface,
+                    )
+                    PreviewPill(
+                        stringResource(KMR.strings.theme_studio_preview_done),
+                        scheme.surfaceContainerLow,
+                        scheme.onSurface,
+                    )
+                }
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(0.7f, 0.4f, 0.9f, 0.2f).forEachIndexed { i, progress ->
+                        Box(
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(84.dp)
+                                .clip(coverShape)
+                                .background(scheme.surfaceContainerLow),
+                        ) {
+                            covers.getOrNull(i)?.let { manga ->
+                                AsyncImage(
+                                    model = manga,
+                                    contentDescription = null,
+                                    contentScale = ContentScale.Crop,
+                                    modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                                )
+                            }
+                            Box(
+                                modifier = Modifier
+                                    .align(Alignment.BottomStart)
+                                    .padding(5.dp)
+                                    .fillMaxWidth(progress)
+                                    .height(4.dp)
+                                    .clip(CircleShape)
+                                    .background(scheme.tertiary),
+                            )
+                        }
+                    }
+                }
+            }
+            PreviewTabBar(scheme, Modifier.align(Alignment.BottomCenter))
+        }
+    }
+}
+
+@Composable
+private fun PreviewPill(text: String, background: Color, content: Color) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.SemiBold,
+        color = content,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(background)
+            .padding(horizontal = 10.dp, vertical = 4.dp),
+    )
+}
+
+@Composable
+private fun PreviewTabBar(scheme: ColorScheme, modifier: Modifier) {
+    val flat = LocalEggikuFlatTabBar.current
+    val barModifier = if (flat) {
+        modifier
+            .fillMaxWidth()
+            .height(36.dp)
+            .glass(shape = RectangleShape, outlined = false)
+    } else {
+        modifier
+            .padding(bottom = 8.dp)
+            .width(200.dp)
+            .height(36.dp)
+            .glass(shape = GlassDefaults.BarShape)
+    }
+    Row(
+        modifier = barModifier,
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            modifier = Modifier
+                .clip(CircleShape)
+                .background(scheme.primary)
+                .padding(horizontal = 12.dp, vertical = 3.dp),
+        ) {
+            Icon(
+                Icons.AutoMirrored.Outlined.MenuBook,
+                null,
+                tint = scheme.onPrimary,
+                modifier = Modifier.size(16.dp),
+            )
+        }
+        listOf(Icons.Outlined.Notifications, Icons.Outlined.History, Icons.Outlined.Explore).forEach {
+            Icon(it, null, tint = scheme.onSurface, modifier = Modifier.size(16.dp))
+        }
+    }
+}
+
+/** Small grey heading above a group of controls */
+@Composable
+internal fun StudioLabel(text: String, modifier: Modifier = Modifier, trailing: String? = null) {
+    Row(modifier = modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = text,
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f),
+        )
+        if (trailing != null) {
+            Text(
+                text = trailing,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** Pill-shaped segmented choice, like Dark / Light */
+@Composable
+internal fun <T> StudioSegmented(
+    options: List<T>,
+    selected: T,
+    label: @Composable (T) -> String,
+    onSelect: (T) -> Unit,
+    modifier: Modifier = Modifier,
+    leading: (@Composable RowScope.(T, Color) -> Unit)? = null,
+) {
+    val scheme = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(scheme.surfaceContainerLow)
+            .padding(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
+    ) {
+        options.forEach { option ->
+            val on = option == selected
+            val fg = if (on) scheme.onPrimary else scheme.onSurfaceVariant
+            Row(
+                modifier = Modifier
+                    .weight(1f)
+                    .clip(CircleShape)
+                    .background(if (on) scheme.primary else Color.Transparent)
+                    .clickable { onSelect(option) }
+                    .padding(horizontal = 12.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                leading?.invoke(this, option, fg)
+                Text(
+                    text = label(option),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = fg,
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
+
+/** A labelled switch on its own rounded row */
+@Composable
+internal fun StudioSwitchRow(
+    title: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(LocalEggikuCorners.current.card))
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable { onChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+// KMK <--

@@ -90,8 +90,14 @@ import eu.kanade.presentation.theme.colorscheme.YinYangColorScheme
 import eu.kanade.presentation.theme.colorscheme.YotsubaColorScheme
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.presentation.core.components.LocalLargeBadges
+import tachiyomi.presentation.core.components.material.EggikuCorners
+import tachiyomi.presentation.core.components.material.LocalEggikuCompactLists
+import tachiyomi.presentation.core.components.material.LocalEggikuCorners
+import tachiyomi.presentation.core.components.material.LocalEggikuFlatTabBar
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
+import tachiyomi.presentation.core.components.material.LocalGlassStrength
 import tachiyomi.presentation.core.components.material.LocalGlibGlorb
+import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -142,32 +148,58 @@ fun TachiyomiTheme(
 /** Turns the Eggiku glass look on or off for everything inside the theme */
 @Composable
 private fun GlassProvider(content: @Composable () -> Unit) {
-    val glassEnabled = remember { Injekt.get<UiPreferences>().glassEffect().get() }
+    val uiPreferences = remember { Injekt.get<UiPreferences>() }
+    val glassEnabled = remember { uiPreferences.glassEffect().get() }
     val largeBadges by remember { Injekt.get<LibraryPreferences>().largeBadges().changes() }
         .collectAsState(initial = Injekt.get<LibraryPreferences>().largeBadges().get())
+    // Theme customizer > Style: these change straight away, no restart
+    val corners by remember { uiPreferences.eggikuCorners() }.collectAsState()
+    val glassStrength by remember { uiPreferences.glassStrength() }.collectAsState()
+    val flatTabBar by remember { uiPreferences.flatTabBar() }.collectAsState()
+    val compactLists by remember { uiPreferences.compactLists() }.collectAsState()
     CompositionLocalProvider(
         LocalGlassEnabled provides glassEnabled,
         LocalLargeBadges provides largeBadges,
+        LocalEggikuCorners provides corners,
+        LocalGlassStrength provides glassStrength / 100f,
+        LocalEggikuFlatTabBar provides flatTabBar,
+        LocalEggikuCompactLists provides compactLists,
     ) {
-        EggikuEffectsProvider { GlassContent(glassEnabled, content) }
+        EggikuEffectsProvider { GlassContent(glassEnabled, corners, content) }
     }
 }
 
 @Composable
-private fun GlassContent(glassEnabled: Boolean, content: @Composable () -> Unit) {
-    val font = remember { Injekt.get<UiPreferences>().eggikuFont().get() }
-    if (glassEnabled || font != EggikuFont.SYSTEM) {
-        MaterialTheme(
-            colorScheme = MaterialTheme.colorScheme,
-            // Rounder, bubblier corners on cards, covers, menus, sheets and dialogs
-            shapes = if (glassEnabled) BubblyShapes else MaterialTheme.shapes,
-            typography = EggikuFonts.apply(MaterialTheme.typography, font),
-            content = content,
-        )
-    } else {
-        content()
-    }
+private fun GlassContent(glassEnabled: Boolean, corners: EggikuCorners, content: @Composable () -> Unit) {
+    val font by remember { Injekt.get<UiPreferences>().eggikuFont() }.collectAsState()
+    MaterialTheme(
+        colorScheme = MaterialTheme.colorScheme,
+        // Corners on cards, covers, menus, sheets and dialogs, as picked in the theme customizer
+        shapes = when (corners) {
+            EggikuCorners.SHARP -> SharpShapes
+            EggikuCorners.SOFT -> SoftShapes
+            EggikuCorners.BUBBLY -> if (glassEnabled) BubblyShapes else MaterialTheme.shapes
+        },
+        typography = EggikuFonts.apply(MaterialTheme.typography, font),
+        content = content,
+    )
 }
+
+private val SharpShapes = Shapes(
+    extraSmall = RoundedCornerShape(4.dp),
+    small = RoundedCornerShape(6.dp),
+    medium = RoundedCornerShape(8.dp),
+    large = RoundedCornerShape(12.dp),
+    extraLarge = RoundedCornerShape(16.dp),
+)
+
+private val SoftShapes = Shapes(
+    extraSmall = RoundedCornerShape(6.dp),
+    small = RoundedCornerShape(10.dp),
+    medium = RoundedCornerShape(14.dp),
+    large = RoundedCornerShape(20.dp),
+    extraLarge = RoundedCornerShape(28.dp),
+)
 
 private val BubblyShapes = Shapes(
     extraSmall = RoundedCornerShape(10.dp),
@@ -243,7 +275,7 @@ private fun getThemeColorScheme(
         isAmoled = isAmoled,
         overrideDarkSurfaceContainers = appTheme != AppTheme.MONET,
     )
-    return if (appTheme == AppTheme.CUSTOM) scheme.withEggikuOverrides() else scheme
+    return if (appTheme == AppTheme.CUSTOM) scheme.withEggikuOverrides(isDark) else scheme
     // KMK <--
 }
 
@@ -318,6 +350,16 @@ private val colorSchemes: Map<AppTheme, BaseColorScheme> = mapOf(
 )
 
 // KMK -->
+/** Eggiku: a custom theme's full colors, for the theme customizer's live preview */
+fun eggikuCustomScheme(theme: EggikuCustomTheme, isDark: Boolean): ColorScheme =
+    CustomColorScheme(seed = Color(theme.seed), style = theme.paletteStyle)
+        .getColorScheme(isDark = isDark, isAmoled = false, overrideDarkSurfaceContainers = true)
+        .withEggikuRoles(theme.roles(isDark))
+
+/** Eggiku: a built-in theme's colors, for "Start from" in the theme customizer */
+fun eggikuThemeScheme(context: Context, appTheme: AppTheme, isDark: Boolean): ColorScheme =
+    getThemeColorScheme(context = context, appTheme = appTheme, isDark = isDark, isAmoled = false)
+
 /** Eggiku: the current theme's background, for the reader's "Theme" background option */
 fun eggikuThemeBackgroundArgb(context: Context, isDark: Boolean): Int {
     val prefs = Injekt.get<UiPreferences>()

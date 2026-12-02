@@ -15,6 +15,8 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -46,11 +48,14 @@ import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.domain.ui.model.inMood
 import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.more.settings.screen.appearance.studio.EggikuThemeStudioScreen
 import eu.kanade.presentation.more.settings.widget.AppThemeModePreferenceWidget
 import eu.kanade.presentation.more.settings.widget.AppThemePreviewItem
 import eu.kanade.presentation.theme.EggikuThemePacks
 import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.presentation.util.Screen
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.coroutines.delay
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
@@ -127,6 +132,17 @@ class EggikuThemePickerScreen : Screen() {
                 AppBar(
                     title = stringResource(MR.strings.pref_app_theme),
                     navigateUp = navigator::pop,
+                    actions = {
+                        AppBarActions(
+                            persistentListOf(
+                                AppBar.Action(
+                                    title = stringResource(KMR.strings.theme_studio_make_your_own),
+                                    icon = Icons.Outlined.Palette,
+                                    onClick = { navigator.push(EggikuThemeStudioScreen()) },
+                                ),
+                            ),
+                        )
+                    },
                     scrollBehavior = scrollBehavior,
                 )
             },

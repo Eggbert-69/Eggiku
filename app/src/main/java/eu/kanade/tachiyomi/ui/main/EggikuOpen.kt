@@ -4,6 +4,8 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import cafe.adriel.voyager.navigator.Navigator
+import eu.kanade.presentation.more.settings.screen.appearance.studio.EggikuThemeStudioScreen
+import eu.kanade.presentation.theme.EggikuThemeCodec
 import eu.kanade.tachiyomi.ui.browse.migration.manga.MigrateMangaScreen
 import eu.kanade.tachiyomi.ui.library.EggikuDeadSeriesScreen
 import eu.kanade.tachiyomi.ui.library.EggikuShelvesScreen
@@ -52,6 +54,18 @@ object EggikuOpen {
 
     /** Returns true when the intent was one of ours */
     fun handle(intent: Intent, navigator: Navigator): Boolean {
+        // A shared theme's link (eggiku://theme?c=…), e.g. its QR code scanned with the phone's camera
+        val data = intent.data
+        if (intent.action == Intent.ACTION_VIEW && data?.scheme == "eggiku" && data.host == "theme") {
+            navigator.push(EggikuThemeStudioScreen(importCode = data.toString()))
+            return true
+        }
+        // A message with a theme code in it, shared to Eggiku
+        val sharedText = if (intent.action == Intent.ACTION_SEND) intent.getStringExtra(Intent.EXTRA_TEXT) else null
+        if (sharedText != null && EggikuThemeCodec.decode(sharedText) != null) {
+            navigator.push(EggikuThemeStudioScreen(importCode = sharedText))
+            return true
+        }
         if (intent.action != ACTION) return false
         val id = intent.getLongExtra(EXTRA_ID, 0L)
         navigator.popUntilRoot()

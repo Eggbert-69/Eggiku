@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
@@ -35,6 +36,22 @@ fun NavigationBar(
     content: @Composable RowScope.() -> Unit,
 ) {
     // KMK -->
+    if (LocalGlassEnabled.current && LocalEggikuFlatTabBar.current) {
+        // Flat glass bar along the bottom edge, reaching under the system navigation bar
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            Row(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .glass(shape = RectangleShape, outlined = false)
+                    .windowInsetsPadding(windowInsets)
+                    .height(64.dp)
+                    .padding(horizontal = 8.dp)
+                    .selectableGroup(),
+                content = content,
+            )
+        }
+        return
+    }
     if (LocalGlassEnabled.current) {
         // Floating glass capsule; the screen content shows through and around it
         Box(

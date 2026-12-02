@@ -551,13 +551,14 @@
                 <category android:name="android.intent.category.DEFAULT" />
                 <data android:mimeType="image/*" />
             </intent-filter>
-            <!-- Eggiku: series shared by a friend -->
+            <!-- Eggiku: series, compare codes and themes shared by a friend -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="eggiku" android:host="open" />
                 <data android:scheme="eggiku" android:host="compare" />
+                <data android:scheme="eggiku" android:host="theme" />
             </intent-filter>
             <!-- KMK -->
 

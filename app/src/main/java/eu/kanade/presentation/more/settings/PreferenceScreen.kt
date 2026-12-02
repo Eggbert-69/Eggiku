@@ -22,6 +22,8 @@ import eu.kanade.presentation.more.settings.screen.SearchableSettings
 import eu.kanade.presentation.more.settings.widget.PreferenceGroupHeader
 import kotlinx.coroutines.delay
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
+import tachiyomi.presentation.core.components.material.EggikuCorners
+import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
 import kotlin.time.Duration.Companion.seconds
 
@@ -119,8 +121,8 @@ fun EggikuPreferenceCard(
         content()
         return
     }
-    val big = 22.dp
-    val small = 6.dp
+    val big = LocalEggikuCorners.current.card + 4.dp
+    val small = if (LocalEggikuCorners.current == EggikuCorners.SHARP) 4.dp else 6.dp
     val shape = RoundedCornerShape(
         topStart = if (index == 0) big else small,
         topEnd = if (index == 0) big else small,

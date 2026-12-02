@@ -1,0 +1,464 @@
+package eu.kanade.presentation.more.settings.screen.appearance.studio
+
+import android.app.Activity
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.outlined.Undo
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ColorScheme
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.app.ActivityCompat
+import cafe.adriel.voyager.core.model.rememberScreenModel
+import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.currentOrThrow
+import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.AppTheme
+import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.AppBarActions
+import eu.kanade.presentation.more.settings.screen.appearance.studio.EggikuThemeStudioScreenModel.Section
+import eu.kanade.presentation.theme.EggikuThemeColorRole
+import eu.kanade.presentation.theme.eggikuCustomScheme
+import eu.kanade.presentation.theme.eggikuThemeScheme
+import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.collections.immutable.persistentListOf
+import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.LocalEggikuCorners
+import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+import androidx.compose.runtime.collectAsState as collectFlowAsState
+
+// KMK -->
+
+/**
+ * Eggiku theme customizer: make your own theme with a live preview (Colors), pick corners, glass,
+ * tab bar and font (Style), add any theme's effect (Effects), and keep, share or bundle your
+ * themes (Share). [importCode] opens a shared theme straight away (from a link or QR code).
+ */
+class EggikuThemeStudioScreen(private val importCode: String? = null) : Screen() {
+
+    @Composable
+    override fun Content() {
+        val context = LocalContext.current
+        val navigator = LocalNavigator.currentOrThrow
+        val systemDark = isSystemInDarkTheme()
+        val screenModel = rememberScreenModel { EggikuThemeStudioScreenModel(importCode, systemDark) }
+        val state by screenModel.state.collectFlowAsState()
+        val prefs = remember { Injekt.get<UiPreferences>() }
+        val themeEffectsOn by remember { prefs.themeEffects() }.collectAsState()
+        val scheme = remember(state.draft, state.editingDark) { eggikuCustomScheme(state.draft, state.editingDark) }
+        val defaultName = stringResource(KMR.strings.theme_studio_default_name, state.saved.size + 1)
+        val restart: () -> Unit = { (context as? Activity)?.let { ActivityCompat.recreate(it) } }
+
+        LaunchedEffect(state.imported) {
+            if (state.imported) {
+                context.toast(KMR.strings.theme_studio_imported)
+                screenModel.dismissImported()
+            }
+        }
+
+        Scaffold(
+            topBar = { scrollBehavior ->
+                AppBar(
+                    title = stringResource(KMR.strings.theme_studio_title),
+                    navigateUp = navigator::pop,
+                    actions = {
+                        AppBarActions(
+                            persistentListOf(
+                                AppBar.Action(
+                                    title = stringResource(MR.strings.action_undo),
+                                    icon = Icons.AutoMirrored.Outlined.Undo,
+                                    onClick = screenModel::undo,
+                                    enabled = state.canUndo,
+                                ),
+                            ),
+                        )
+                    },
+                    scrollBehavior = scrollBehavior,
+                )
+            },
+        ) { contentPadding ->
+            Column(
+                modifier = Modifier
+                    .padding(contentPadding)
+                    .fillMaxSize(),
+            ) {
+                if (state.section != Section.SHARE) {
+                    EggikuThemePreviewCard(
+                        scheme = scheme,
+                        effect = state.draft.eggikuEffect.takeIf { themeEffectsOn },
+                        covers = state.covers,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                    )
+                }
+                StudioSegmented(
+                    options = Section.entries,
+                    selected = state.section,
+                    label = { stringResource(it.title()) },
+                    onSelect = screenModel::setSection,
+                    modifier = Modifier
+                        .padding(horizontal = 16.dp, vertical = 10.dp)
+                        .fillMaxWidth(),
+                )
+                Box(Modifier.weight(1f)) {
+                    when (state.section) {
+                        Section.COLORS -> ColorsSection(
+                            state = state,
+                            scheme = scheme,
+                            screenModel = screenModel,
+                            onSave = {
+                                screenModel.saveAndUse(defaultName)
+                                restart()
+                            },
+                        )
+                        Section.STYLE -> EggikuStyleSection(prefs = prefs, onRestart = restart)
+                        Section.EFFECTS -> EggikuEffectsSection(
+                            prefs = prefs,
+                            scheme = scheme,
+                            selected = state.draft.eggikuEffect,
+                            onSelect = screenModel::setEffect,
+                        )
+                        Section.SHARE -> EggikuShareSection(
+                            state = state,
+                            screenModel = screenModel,
+                            defaultName = defaultName,
+                            onRestart = restart,
+                        )
+                    }
+                }
+            }
+        }
+
+        state.picking?.let { role ->
+            // What this color would be on Automatic
+            val autoColor = remember(role, state.draft, state.editingDark) {
+                val withoutRole = state.draft.withRoles(state.editingDark, state.roles.with(role, 0))
+                role.colorIn(eggikuCustomScheme(withoutRole, state.editingDark))
+            }
+            EggikuColorPickerSheet(
+                role = role,
+                initial = state.roles[role],
+                autoColor = autoColor,
+                scheme = scheme,
+                customText = state.roles.text.takeIf { it != 0 }?.let(::Color),
+                recent = state.recent,
+                covers = state.covers,
+                coverSwatches = state.coverSwatches,
+                loadingCover = state.loadingCover,
+                onPickCover = screenModel::loadCoverSwatches,
+                onDismiss = screenModel::closePicker,
+                onApply = { color ->
+                    screenModel.setColor(role, color)
+                    screenModel.closePicker()
+                },
+            )
+        }
+    }
+}
+
+private fun Section.title() = when (this) {
+    Section.COLORS -> KMR.strings.theme_studio_tab_colors
+    Section.STYLE -> KMR.strings.theme_studio_tab_style
+    Section.EFFECTS -> KMR.strings.theme_studio_tab_effects
+    Section.SHARE -> KMR.strings.theme_studio_tab_share
+}
+
+@Composable
+private fun ColorsSection(
+    state: EggikuThemeStudioScreenModel.State,
+    scheme: ColorScheme,
+    screenModel: EggikuThemeStudioScreenModel,
+    onSave: () -> Unit,
+) {
+    val context = LocalContext.current
+    val prefs = remember { Injekt.get<UiPreferences>() }
+    var showCovers by remember { mutableStateOf(false) }
+    val presets = remember {
+        AppTheme.entries.filter { it.titleRes != null && it != AppTheme.CUSTOM && prefs.isThemeAvailable(it) }
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .verticalScroll(rememberScrollState())
+            .padding(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            StudioSegmented(
+                options = listOf(true, false),
+                selected = state.editingDark,
+                label = {
+                    stringResource(if (it) KMR.strings.theme_studio_dark else KMR.strings.theme_studio_light)
+                },
+                onSelect = screenModel::setEditingDark,
+                modifier = Modifier.width(200.dp),
+            )
+            Spacer(Modifier.weight(1f))
+            ContrastBadge(scheme)
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            StudioLabel(
+                text = stringResource(KMR.strings.theme_studio_start_from),
+                modifier = Modifier.padding(horizontal = 20.dp),
+            )
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                item(key = "cover") {
+                    StartChip(
+                        label = stringResource(KMR.strings.theme_studio_from_cover),
+                        onClick = { showCovers = true },
+                    ) {
+                        if (state.loadingCover && state.picking == null) {
+                            CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                        } else {
+                            Icon(Icons.Outlined.Image, null, modifier = Modifier.size(18.dp))
+                        }
+                    }
+                }
+                items(presets, key = { it.name }) { theme ->
+                    val preview = remember(theme, state.editingDark) {
+                        eggikuThemeScheme(context, theme, state.editingDark)
+                    }
+                    StartChip(
+                        label = theme.titleRes?.let { stringResource(it) } ?: theme.name,
+                        onClick = { screenModel.startFrom(context, theme) },
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Dot(preview.background)
+                            Dot(preview.primary)
+                        }
+                    }
+                }
+            }
+        }
+
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            StudioLabel(
+                text = stringResource(KMR.strings.theme_studio_colors_label),
+                trailing = stringResource(
+                    if (state.editingDark) KMR.strings.theme_studio_dark else KMR.strings.theme_studio_light,
+                ),
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp),
+            )
+            val roles = EggikuThemeColorRole.entries
+            roles.forEachIndexed { index, role ->
+                RoleRow(
+                    role = role,
+                    stored = state.roles[role],
+                    shown = role.colorIn(scheme),
+                    index = index,
+                    count = roles.size,
+                    onClick = { screenModel.openPicker(role) },
+                )
+            }
+            Text(
+                text = stringResource(KMR.strings.theme_studio_modes_note),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
+            )
+        }
+
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            OutlinedButton(onClick = screenModel::resetColors, modifier = Modifier.weight(1f)) {
+                Text(stringResource(KMR.strings.theme_studio_reset), maxLines = 1)
+            }
+            Button(onClick = onSave, modifier = Modifier.weight(2f)) {
+                Text(
+                    text = stringResource(
+                        if (state.isSaved) KMR.strings.theme_studio_save_changes else KMR.strings.theme_studio_save,
+                    ),
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+
+    if (showCovers) {
+        EggikuCoverPickerDialog(
+            covers = state.covers,
+            onDismiss = { showCovers = false },
+            onPick = {
+                showCovers = false
+                screenModel.startFromCover(it)
+            },
+        )
+    }
+}
+
+@Composable
+private fun ContrastBadge(scheme: ColorScheme) {
+    val ratio = minOf(
+        EggikuContrast.ratio(scheme.onBackground, scheme.background),
+        EggikuContrast.ratio(scheme.onPrimary, scheme.primary),
+    )
+    val good = ratio >= 4.5
+    val tone = EggikuContrast.tone(ratio)
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(tone.copy(alpha = 0.16f))
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Icon(
+            imageVector = if (good) Icons.Outlined.CheckCircle else Icons.Outlined.WarningAmber,
+            contentDescription = null,
+            tint = tone,
+            modifier = Modifier.size(15.dp),
+        )
+        Text(
+            text = stringResource(EggikuContrast.verdict(ratio)),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = tone,
+            maxLines = 1,
+        )
+    }
+}
+
+@Composable
+private fun StartChip(label: String, onClick: () -> Unit, leading: @Composable () -> Unit) {
+    Row(
+        modifier = Modifier
+            .clip(CircleShape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(onClick = onClick)
+            .padding(start = 10.dp, end = 14.dp, top = 8.dp, bottom = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        leading()
+        Text(text = label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+    }
+}
+
+@Composable
+private fun Dot(color: Color) {
+    Box(
+        modifier = Modifier
+            .size(16.dp)
+            .clip(CircleShape)
+            .background(color)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+    )
+}
+
+/** One color of the theme, as a segment of a rounded card */
+@Composable
+private fun RoleRow(
+    role: EggikuThemeColorRole,
+    stored: Int,
+    shown: Color,
+    index: Int,
+    count: Int,
+    onClick: () -> Unit,
+) {
+    val big = LocalEggikuCorners.current.card + 4.dp
+    val small = 6.dp
+    val shape = RoundedCornerShape(
+        topStart = if (index == 0) big else small,
+        topEnd = if (index == 0) big else small,
+        bottomStart = if (index == count - 1) big else small,
+        bottomEnd = if (index == count - 1) big else small,
+    )
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(MaterialTheme.colorScheme.surfaceContainerLow)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
+    ) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(CircleShape)
+                .background(shown)
+                .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+        )
+        Column(Modifier.weight(1f)) {
+            Text(text = stringResource(role.title()), style = MaterialTheme.typography.bodyLarge)
+            Text(
+                text = if (stored == 0) {
+                    stringResource(KMR.strings.theme_studio_automatic) + " · " + stringResource(role.summary())
+                } else {
+                    "#%06X".format(stored and 0xFFFFFF) + " · " + stringResource(role.summary())
+                },
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        Icon(
+            Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+            null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+    }
+}
+// KMK <--

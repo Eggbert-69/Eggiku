@@ -17,6 +17,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.AppTheme
 import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectMotion
@@ -38,7 +39,9 @@ fun EggikuEffectsProvider(content: @Composable () -> Unit) {
     val effect = remember(on, isDark) {
         if (!on) return@remember null
         val theme = prefs.effectiveTheme(isDark)
-        EggikuEffect.entries.firstOrNull { it.name == theme.name }
+        // Your own theme uses whichever effect you picked for it in the theme customizer
+        val name = if (theme == AppTheme.CUSTOM) prefs.customThemeEffect().get() else theme.name
+        EggikuEffect.entries.firstOrNull { it.name == name }
     }
     val motion = effect != null && !rememberReduceMotion() && !rememberPowerPaused()
     CompositionLocalProvider(

@@ -1,0 +1,292 @@
+package eu.kanade.presentation.more.settings.screen.appearance.studio
+
+import android.app.Application
+import android.content.Context
+import androidx.compose.material3.ColorScheme
+import androidx.compose.runtime.Immutable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
+import androidx.palette.graphics.Palette
+import cafe.adriel.voyager.core.model.StateScreenModel
+import cafe.adriel.voyager.core.model.screenModelScope
+import coil3.imageLoader
+import coil3.request.ImageRequest
+import coil3.request.allowHardware
+import coil3.toBitmap
+import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.domain.ui.model.AppTheme
+import eu.kanade.presentation.theme.EggikuCustomTheme
+import eu.kanade.presentation.theme.EggikuCustomThemes
+import eu.kanade.presentation.theme.EggikuThemeCodec
+import eu.kanade.presentation.theme.EggikuThemeColorRole
+import eu.kanade.presentation.theme.EggikuThemeRoles
+import eu.kanade.presentation.theme.eggikuThemeScheme
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.withTimeoutOrNull
+import tachiyomi.core.common.util.lang.launchIO
+import tachiyomi.core.common.util.lang.withIOContext
+import tachiyomi.domain.manga.interactor.GetLibraryManga
+import tachiyomi.domain.manga.model.Manga
+import tachiyomi.presentation.core.components.material.EggikuEffect
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+import java.util.UUID
+
+// KMK -->
+/**
+ * Eggiku theme customizer: holds the theme you're making (the draft) until you save it. Nothing
+ * changes in the app until then, except the Style settings, which apply straight away.
+ */
+class EggikuThemeStudioScreenModel(
+    importCode: String?,
+    startDark: Boolean,
+    private val prefs: UiPreferences = Injekt.get(),
+    private val getLibraryManga: GetLibraryManga = Injekt.get(),
+) : StateScreenModel<EggikuThemeStudioScreenModel.State>(
+    State(
+        draft = EggikuCustomThemes.current(prefs),
+        editingDark = startDark,
+        saved = EggikuCustomThemes.all(prefs),
+        activeId = prefs.customThemeActiveId().get().takeIf { prefs.appTheme().get() == AppTheme.CUSTOM },
+    ),
+) {
+
+    enum class Section { COLORS, STYLE, EFFECTS, SHARE }
+
+    @Immutable
+    data class State(
+        val draft: EggikuCustomTheme,
+        val editingDark: Boolean,
+        val saved: List<EggikuCustomTheme>,
+        val activeId: String?,
+        val section: Section = Section.COLORS,
+        val picking: EggikuThemeColorRole? = null,
+        val canUndo: Boolean = false,
+        val covers: List<Manga> = emptyList(),
+        val recent: List<Int> = emptyList(),
+        val coverSwatches: List<Int> = emptyList(),
+        val loadingCover: Boolean = false,
+        val imported: Boolean = false,
+    ) {
+        val roles: EggikuThemeRoles get() = draft.roles(editingDark)
+        val isSaved: Boolean get() = saved.any { it.id == draft.id }
+    }
+
+    private val undoStack = ArrayDeque<EggikuCustomTheme>()
+
+    init {
+        importCode?.let(EggikuThemeCodec::decode)?.let { theme ->
+            mutableState.update { it.copy(draft = theme, imported = true) }
+        }
+        screenModelScope.launchIO {
+            val covers = getLibraryManga.await()
+                .map { it.manga }
+                .filter { !it.thumbnailUrl.isNullOrBlank() }
+                .sortedByDescending { it.lastUpdate }
+                .take(COVER_LIMIT)
+            mutableState.update { it.copy(covers = covers) }
+        }
+    }
+
+    private fun change(block: (EggikuCustomTheme) -> EggikuCustomTheme) {
+        mutableState.update { state ->
+            val next = block(state.draft)
+            if (next == state.draft) return@update state
+            undoStack.addLast(state.draft)
+            if (undoStack.size > UNDO_LIMIT) undoStack.removeFirst()
+            state.copy(draft = next, canUndo = true)
+        }
+    }
+
+    fun undo() {
+        val previous = undoStack.removeLastOrNull() ?: return
+        mutableState.update { it.copy(draft = previous, canUndo = undoStack.isNotEmpty()) }
+    }
+
+    fun setSection(section: Section) = mutableState.update { it.copy(section = section) }
+
+    fun setEditingDark(dark: Boolean) = mutableState.update { it.copy(editingDark = dark) }
+
+    fun dismissImported() = mutableState.update { it.copy(imported = false) }
+
+    fun openPicker(role: EggikuThemeColorRole) = mutableState.update {
+        it.copy(picking = role, coverSwatches = emptyList())
+    }
+
+    fun closePicker() = mutableState.update { it.copy(picking = null, coverSwatches = emptyList()) }
+
+    /** Sets one color of the mode you're editing; 0 makes it automatic again */
+    fun setColor(role: EggikuThemeColorRole, color: Int) {
+        val dark = state.value.editingDark
+        change { theme -> theme.withRoles(dark, theme.roles(dark).with(role, color)).withSeedFromAccent() }
+        if (color != 0) {
+            mutableState.update { state ->
+                state.copy(recent = (listOf(color) + state.recent.filterNot { it == color }).take(RECENT_LIMIT))
+            }
+        }
+    }
+
+    /** All colors back to automatic, made from the accent */
+    fun resetColors() = change { it.copy(dark = EggikuThemeRoles(), light = EggikuThemeRoles()) }
+
+    /** Copies a built-in theme's colors (and its effect, if it has one) */
+    fun startFrom(context: Context, theme: AppTheme) {
+        fun rolesOf(scheme: ColorScheme) = EggikuThemeRoles(
+            background = scheme.background.toArgb(),
+            cards = scheme.surfaceContainerLow.toArgb(),
+            accent = scheme.primary.toArgb(),
+            accent2 = scheme.tertiary.toArgb(),
+            text = scheme.onBackground.toArgb(),
+        )
+        val dark = rolesOf(eggikuThemeScheme(context, theme, isDark = true))
+        val light = rolesOf(eggikuThemeScheme(context, theme, isDark = false))
+        val effect = EggikuEffect.entries.firstOrNull { it.name == theme.name }?.name
+        change { it.copy(dark = dark, light = light, seed = dark.accent, effect = effect ?: it.effect) }
+    }
+
+    /** Makes a whole theme from a cover's colors */
+    fun startFromCover(manga: Manga) {
+        screenModelScope.launchIO {
+            mutableState.update { it.copy(loadingCover = true) }
+            val palette = palette(manga)
+            mutableState.update { it.copy(loadingCover = false) }
+            if (palette == null) return@launchIO
+            val main = palette.vibrantSwatch?.rgb ?: palette.lightVibrantSwatch?.rgb ?: palette.dominantSwatch?.rgb
+                ?: return@launchIO
+            val soft = palette.lightMutedSwatch?.rgb ?: palette.mutedSwatch?.rgb ?: main
+            val deep = palette.darkMutedSwatch?.rgb ?: palette.darkVibrantSwatch?.rgb
+                ?: lerp(Color(main), Color.Black, 0.85f).toArgb()
+
+            val darkBg = lerp(Color(deep), Color.Black, 0.55f)
+            val darkAccent = readableAccent(Color(main), darkBg)
+            val dark = EggikuThemeRoles(
+                background = darkBg.toArgb(),
+                cards = lerp(darkBg, darkAccent, 0.10f).toArgb(),
+                accent = darkAccent.toArgb(),
+                accent2 = readableAccent(Color(soft), darkBg).toArgb(),
+            )
+            val lightBg = lerp(Color(soft), Color.White, 0.86f)
+            val lightAccent = readableAccent(Color(palette.darkVibrantSwatch?.rgb ?: main), lightBg)
+            val light = EggikuThemeRoles(
+                background = lightBg.toArgb(),
+                cards = lerp(lightBg, lightAccent, 0.07f).toArgb(),
+                accent = lightAccent.toArgb(),
+                accent2 = readableAccent(Color(palette.mutedSwatch?.rgb ?: soft), lightBg).toArgb(),
+            )
+            change { theme ->
+                theme.copy(
+                    dark = dark,
+                    light = light,
+                    seed = dark.accent,
+                    name = theme.name.ifBlank { manga.title.take(NAME_LIMIT) },
+                )
+            }
+        }
+    }
+
+    /** A cover's colors, for the color picker's "Cover" button */
+    fun loadCoverSwatches(manga: Manga) {
+        screenModelScope.launchIO {
+            mutableState.update { it.copy(loadingCover = true) }
+            val palette = palette(manga)
+            val swatches = listOfNotNull(
+                palette?.vibrantSwatch,
+                palette?.lightVibrantSwatch,
+                palette?.darkVibrantSwatch,
+                palette?.mutedSwatch,
+                palette?.lightMutedSwatch,
+                palette?.darkMutedSwatch,
+                palette?.dominantSwatch,
+            ).map { it.rgb }.distinct()
+            mutableState.update { it.copy(loadingCover = false, coverSwatches = swatches) }
+        }
+    }
+
+    private suspend fun palette(manga: Manga): Palette? = withIOContext {
+        val app = Injekt.get<Application>()
+        val image = withTimeoutOrNull(COVER_TIMEOUT_MS) {
+            val request = ImageRequest.Builder(app)
+                .data(manga)
+                .size(256)
+                .allowHardware(false)
+                .build()
+            app.imageLoader.execute(request).image
+        } ?: return@withIOContext null
+        runCatching { Palette.from(image.toBitmap()).generate() }.getOrNull()
+    }
+
+    fun setEffect(effect: EggikuEffect?) = change { it.copy(effect = effect?.name.orEmpty()) }
+
+    fun setName(name: String) = mutableState.update { it.copy(draft = it.draft.copy(name = name.take(NAME_LIMIT))) }
+
+    fun setIcon(icon: String) = change { it.copy(icon = icon) }
+
+    /** Starts a fresh theme: automatic colors made from the current accent */
+    fun newTheme() {
+        change { EggikuCustomTheme(seed = it.seed, style = it.style) }
+        mutableState.update { it.copy(section = Section.COLORS) }
+    }
+
+    /** Opens a saved theme for editing */
+    fun edit(theme: EggikuCustomTheme) {
+        change { theme }
+        mutableState.update { it.copy(section = Section.COLORS) }
+    }
+
+    fun duplicate(theme: EggikuCustomTheme) {
+        val copy = theme.copy(id = UUID.randomUUID().toString(), name = (theme.name + " 2").take(NAME_LIMIT))
+        EggikuCustomThemes.save(prefs, copy)
+        refreshSaved()
+    }
+
+    fun delete(theme: EggikuCustomTheme) {
+        EggikuCustomThemes.delete(prefs, theme.id)
+        refreshSaved()
+    }
+
+    /** Loads a theme from a code or link; false if it isn't one */
+    fun import(code: String): Boolean {
+        val theme = EggikuThemeCodec.decode(code) ?: return false
+        change { theme }
+        mutableState.update { it.copy(section = Section.COLORS, imported = true) }
+        return true
+    }
+
+    /** Saves the draft to your themes and switches the app to it. The caller restarts the screen */
+    fun saveAndUse(defaultName: String) {
+        val theme = state.value.draft.let { it.copy(name = it.name.trim().ifBlank { defaultName }) }
+        EggikuCustomThemes.save(prefs, theme)
+        EggikuCustomThemes.use(prefs, theme)
+        mutableState.update { it.copy(draft = theme, activeId = theme.id, imported = false) }
+        refreshSaved()
+    }
+
+    /** Switches the app to a saved theme. The caller restarts the screen */
+    fun use(theme: EggikuCustomTheme) {
+        EggikuCustomThemes.use(prefs, theme)
+        mutableState.update { it.copy(draft = theme, activeId = theme.id) }
+    }
+
+    private fun refreshSaved() = mutableState.update { it.copy(saved = EggikuCustomThemes.all(prefs)) }
+
+    companion object {
+        const val NAME_LIMIT = 24
+        private const val UNDO_LIMIT = 40
+        private const val RECENT_LIMIT = 8
+        private const val COVER_LIMIT = 90
+        private const val COVER_TIMEOUT_MS = 8_000L
+
+        /** [color] nudged lighter (on dark) or darker (on light) until it stands out from [background] */
+        fun readableAccent(color: Color, background: Color): Color {
+            val towards = if (EggikuContrast.luminance(background) < 0.5) Color.White else Color.Black
+            var result = color
+            repeat(10) {
+                if (EggikuContrast.ratio(result, background) >= 3.0) return result
+                result = lerp(result, towards, 0.15f)
+            }
+            return result
+        }
+    }
+}
+// KMK <--

@@ -11,6 +11,7 @@ import eu.kanade.presentation.theme.EggikuFont
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
+import tachiyomi.presentation.core.components.material.EggikuCorners
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -108,6 +109,34 @@ class UiPreferences(
     fun customThemeAccent() = preferenceStore.getInt("eggiku_custom_theme_accent", 0)
 
     fun customThemeText() = preferenceStore.getInt("eggiku_custom_theme_text", 0)
+
+    fun customThemeCards() = preferenceStore.getInt("eggiku_custom_theme_cards", 0)
+
+    fun customThemeAccent2() = preferenceStore.getInt("eggiku_custom_theme_accent2", 0)
+
+    /** Light-mode colors of the Custom theme; never set means the same colors as dark mode */
+    fun customThemeLight() = preferenceStore.getString("eggiku_custom_theme_light", "")
+
+    /** Effect the Custom theme uses (an effect's name), empty for none */
+    fun customThemeEffect() = preferenceStore.getString("eggiku_custom_theme_effect", "")
+
+    /** Your saved custom themes */
+    fun customThemes() = preferenceStore.getString("eggiku_custom_themes", "")
+
+    /** Saved custom theme you're using right now */
+    fun customThemeActiveId() = preferenceStore.getString("eggiku_custom_theme_active", "")
+
+    /** How round cards, bars and sheets are */
+    fun eggikuCorners() = preferenceStore.getEnum("eggiku_corners", EggikuCorners.BUBBLY)
+
+    /** 0..100: how see-through glass surfaces are */
+    fun glassStrength() = preferenceStore.getInt("eggiku_glass_strength", 50)
+
+    /** Flat tab bar along the edge instead of the floating capsule */
+    fun flatTabBar() = preferenceStore.getBoolean("eggiku_flat_tab_bar", false)
+
+    /** Less space between list cards */
+    fun compactLists() = preferenceStore.getBoolean("eggiku_compact_lists", false)
     // KMK <--
 
     fun relativeTime() = preferenceStore.getBoolean("relative_time_v2", true)

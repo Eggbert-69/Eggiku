@@ -23,6 +23,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.unit.dp
 
 /**
@@ -42,6 +43,29 @@ fun NavigationRail(
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // KMK -->
+    // Flat tab bar chosen: a full-height glass strip along the edge instead of the capsule
+    if (LocalGlassEnabled.current && LocalEggikuFlatTabBar.current) {
+        CompositionLocalProvider(LocalContentColor provides contentColor) {
+            Column(
+                modifier = modifier
+                    .fillMaxHeight()
+                    .glass(shape = RectangleShape, outlined = false)
+                    .windowInsetsPadding(windowInsets)
+                    .width(88.dp)
+                    .padding(vertical = 12.dp)
+                    .selectableGroup(),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp, alignment = Alignment.CenterVertically),
+            ) {
+                if (header != null) {
+                    header()
+                    Spacer(Modifier.height(MaterialTheme.padding.small))
+                }
+                content()
+            }
+        }
+        return
+    }
     // Unfolded: the same floating glass capsule as the bottom bar, standing on its side
     if (LocalGlassEnabled.current) {
         Box(

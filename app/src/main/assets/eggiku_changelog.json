@@ -1,5 +1,19 @@
 [
   {
+    "build": 49,
+    "date": "2026-12-02",
+    "changes": [
+      "New theme customizer (Appearance > Theme customizer, or Make your own on the theme list), with a live preview of your Library using your own covers",
+      "Colors: pick a background, cards, accent, second accent and text color, with separate colors for dark and light mode. Start from any theme or from a cover, and a badge tells you if text is easy to read",
+      "New color picker: a color square and hue slider, a hex code, colors that go well with yours, colors taken from a cover, and recent colors",
+      "Style: Sharp, Soft or Bubbly corners, a glass slider from solid to see-through, a floating or flat tab bar, your font, and compact lists. These change straight away for every theme",
+      "Effects: put any theme's effect (rain, koi, lanterns and more) on your own theme. Effects from themes you haven't unlocked stay locked",
+      "Share: keep several of your own themes and switch with a tap (hold one to edit, copy or delete it). Name each one and give it an icon",
+      "Share themes as a code or a QR code. Scan one in the app, paste a code, or scan the QR with your phone's camera to open it in Eggiku",
+      "Theme packs for your own themes: a home screen icon in your colors, plus a matching avatar backdrop and reader background"
+    ]
+  },
+  {
     "build": 48,
     "date": "2026-12-01",
     "changes": [
