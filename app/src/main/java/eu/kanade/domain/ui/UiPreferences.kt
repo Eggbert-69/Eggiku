@@ -12,6 +12,7 @@ import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.preference.getEnum
 import tachiyomi.presentation.core.components.material.EggikuCorners
+import tachiyomi.presentation.core.components.material.EggikuEffectStrength
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
@@ -78,6 +79,9 @@ class UiPreferences(
 
     /** The little touches some themes have (rain, koi, fizz, beams…) */
     fun themeEffects() = preferenceStore.getBoolean("eggiku_theme_effects", true)
+
+    /** How strong theme effects are: Subtle, Normal or Bold */
+    fun effectStrength() = preferenceStore.getEnum("eggiku_effect_strength", EggikuEffectStrength.NORMAL)
 
     /** Picking a theme also switches to its matching app icon, avatar backdrop and reader background */
     fun themePacks() = preferenceStore.getBoolean("eggiku_theme_packs", true)

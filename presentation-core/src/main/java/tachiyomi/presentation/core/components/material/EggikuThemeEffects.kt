@@ -1,7 +1,6 @@
 package tachiyomi.presentation.core.components.material
 
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -25,7 +24,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
@@ -58,6 +56,21 @@ enum class EggikuEffect {
     CHERRY_COLA,
     SEA_GLASS,
     PAPER_LANTERN,
+
+    // Effects for older themes (new entries always go at the end: shared theme codes store the position)
+    SAKURA_DRIFT,
+    FROSTBITE,
+    THUNDERSTORM,
+    CAMPFIRE,
+    AURORA,
+    BUBBLE_TEA,
+    RAMEN_NIGHT,
+    ESPRESSO,
+    MATRIX,
+    MIDNIGHT_ARCADE,
+    GOLDEN_HOUR,
+    EVERFOREST,
+    TOKYO_NIGHT,
 }
 
 /** The effect for the current theme, or null when there's none or Theme effects is off */
@@ -104,86 +117,11 @@ private fun loop(durationMs: Int, label: String): Float {
 
 // ---------- Behind empty and loading screens ----------
 
-/** Koi swimming (Koi Pond), a lighthouse beam (Lighthouse) or heat shimmer (Desert Dusk) */
+/** The theme's effect behind an empty or loading screen, unless its [Scaffold] already draws it */
 @Composable
 fun EggikuScreenBackdrop(modifier: Modifier = Modifier) {
-    val effect = LocalEggikuEffect.current ?: return
-    val scheme = MaterialTheme.colorScheme
-    when (effect) {
-        EggikuEffect.KOI_POND -> {
-            val t = loop(14_000, "koi")
-            Canvas(modifier.fillMaxSize()) { drawKoi(t, scheme.primary, scheme.secondary) }
-        }
-        EggikuEffect.LIGHTHOUSE -> {
-            val t = loop(9_000, "beam")
-            Canvas(modifier.fillMaxSize()) { drawBeam(t, scheme.primary) }
-        }
-        EggikuEffect.DESERT_DUSK -> {
-            val t = loop(5_000, "shimmer")
-            Canvas(modifier.fillMaxSize()) { drawShimmer(t, scheme.tertiary) }
-        }
-        else -> Unit
-    }
-}
-
-private fun DrawScope.drawKoi(t: Float, body: Color, spots: Color) {
-    val cx = size.width / 2
-    val cy = size.height / 2
-    val r = minOf(size.width, size.height) * 0.32f
-    repeat(2) { i ->
-        val a = (t + i * 0.5f) * 2 * PI.toFloat()
-        val x = cx + r * kotlin.math.cos(a)
-        val y = cy + r * 0.6f * sin(a)
-        val heading = Math.toDegrees((a + PI / 2).toDouble()).toFloat()
-        rotate(heading, pivot = Offset(x, y)) {
-            val len = 34.dp.toPx()
-            val wid = 13.dp.toPx()
-            val fish = Path().apply {
-                moveTo(x, y - len / 2)
-                cubicTo(x + wid, y - len / 4, x + wid * 0.6f, y + len / 4, x, y + len / 2)
-                cubicTo(x - wid * 0.6f, y + len / 4, x - wid, y - len / 4, x, y - len / 2)
-                close()
-            }
-            drawPath(fish, (if (i == 0) body else spots).copy(alpha = 0.35f))
-            val tail = Path().apply {
-                moveTo(x, y + len / 2 - 2)
-                lineTo(x - wid * 0.6f, y + len / 2 + wid * 0.8f)
-                lineTo(x + wid * 0.6f, y + len / 2 + wid * 0.8f)
-                close()
-            }
-            drawPath(tail, (if (i == 0) body else spots).copy(alpha = 0.28f))
-        }
-    }
-}
-
-private fun DrawScope.drawBeam(t: Float, light: Color) {
-    val origin = Offset(size.width * 0.08f, size.height * 0.2f)
-    val sweep = sin(t * 2 * PI).toFloat() * 30f
-    rotate(sweep, pivot = origin) {
-        val beam = Path().apply {
-            moveTo(origin.x, origin.y)
-            lineTo(size.width * 1.4f, origin.y - size.height * 0.12f)
-            lineTo(size.width * 1.4f, origin.y + size.height * 0.12f)
-            close()
-        }
-        drawPath(beam, Brush.horizontalGradient(listOf(light.copy(alpha = 0.22f), Color.Transparent)))
-    }
-    drawCircle(light.copy(alpha = 0.5f), radius = 5.dp.toPx(), center = origin)
-}
-
-private fun DrawScope.drawShimmer(t: Float, sand: Color) {
-    val lines = 6
-    for (i in 0 until lines) {
-        val y = size.height * (0.55f + i * 0.07f)
-        val path = Path()
-        var x = 0f
-        path.moveTo(0f, y)
-        while (x <= size.width) {
-            path.lineTo(x, y + sin((x / size.width) * 8 * PI + t * 2 * PI + i).toFloat() * 3.dp.toPx())
-            x += 12.dp.toPx()
-        }
-        drawPath(path, sand.copy(alpha = 0.16f - i * 0.02f), style = Stroke(1.5.dp.toPx()))
-    }
+    if (LocalEggikuBackdropOwner.current != null) return
+    EggikuEffectBackdrop(modifier)
 }
 
 // ---------- Pull to refresh ----------
@@ -229,6 +167,8 @@ fun EggikuRefreshDecoration(refreshing: Boolean, modifier: Modifier = Modifier) 
 /** Swaying lanterns (Paper Lantern), cobalt line patterns (Porcelain) or a lamp glow (Library at Midnight) */
 @Composable
 fun EggikuHeroDecoration(modifier: Modifier = Modifier) {
+    // The effect behind the whole screen already has these
+    if (LocalEggikuBackdropOwner.current != null) return
     val effect = LocalEggikuEffect.current ?: return
     val scheme = MaterialTheme.colorScheme
     when (effect) {
@@ -296,6 +236,7 @@ fun EggikuHeroDecoration(modifier: Modifier = Modifier) {
 fun EggikuAmbientOverlay(modifier: Modifier = Modifier) {
     val effect = LocalEggikuEffect.current ?: return
     val scheme = MaterialTheme.colorScheme
+    if (animating()) EggikuTapBursts(effect, modifier)
     when (effect) {
         EggikuEffect.OLD_ARCADE -> Canvas(modifier.fillMaxSize()) {
             val gap = 3.dp.toPx()

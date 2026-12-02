@@ -32,6 +32,7 @@ import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuEffect
+import tachiyomi.presentation.core.components.material.EggikuEffectStrength
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.util.UUID
@@ -74,6 +75,7 @@ class EggikuThemeStudioScreenModel(
         val font: EggikuFont,
         val compactLists: Boolean,
         val effects: Boolean,
+        val effectStrength: EggikuEffectStrength,
     ) {
         companion object {
             fun from(prefs: UiPreferences) = StyleDraft(
@@ -84,6 +86,7 @@ class EggikuThemeStudioScreenModel(
                 font = prefs.eggikuFont().get(),
                 compactLists = prefs.compactLists().get(),
                 effects = prefs.themeEffects().get(),
+                effectStrength = prefs.effectStrength().get(),
             )
         }
     }
@@ -186,6 +189,7 @@ class EggikuThemeStudioScreenModel(
         prefs.eggikuFont().set(style.font)
         prefs.compactLists().set(style.compactLists)
         prefs.themeEffects().set(style.effects)
+        prefs.effectStrength().set(style.effectStrength)
         mutableState.update { it.copy(savedStyle = style) }
     }
 

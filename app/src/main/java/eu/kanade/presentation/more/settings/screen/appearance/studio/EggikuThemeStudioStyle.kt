@@ -53,6 +53,7 @@ import eu.kanade.tachiyomi.util.system.toast
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuEffect
+import tachiyomi.presentation.core.components.material.EggikuEffectStrength
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.math.roundToInt
@@ -268,6 +269,10 @@ internal fun EggikuEffectsSection(
     scheme: ColorScheme,
     effectsOn: Boolean,
     onEffectsOn: (Boolean) -> Unit,
+    strength: EggikuEffectStrength,
+    onStrength: (EggikuEffectStrength) -> Unit,
+    styleChanged: Boolean,
+    onApplyStyle: () -> Unit,
     selected: EggikuEffect?,
     onSelect: (EggikuEffect?) -> Unit,
 ) {
@@ -295,6 +300,20 @@ internal fun EggikuEffectsSection(
             checked = effectsOn,
             onChange = onEffectsOn,
         )
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            StudioLabel(
+                text = stringResource(KMR.strings.theme_studio_strength),
+                trailing = stringResource(KMR.strings.theme_studio_strength_summary),
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+            StudioSegmented(
+                options = EggikuEffectStrength.entries,
+                selected = strength,
+                label = { stringResource(it.label()) },
+                onSelect = onStrength,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
         val heading = selected?.themeTitle()?.let { stringResource(it) + ": " }.orEmpty()
         Text(
             text = selected?.let { heading + stringResource(it.description()) }
@@ -337,6 +356,10 @@ internal fun EggikuEffectsSection(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // Theme effects on/off and strength are for every theme, like Style
+        Button(onClick = onApplyStyle, enabled = styleChanged, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(KMR.strings.theme_studio_apply_strength))
+        }
     }
 }
 

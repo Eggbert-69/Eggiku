@@ -46,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
@@ -121,6 +122,10 @@ fun Scaffold(
     containerColor: Color = MaterialTheme.colorScheme.background,
     contentColor: Color = contentColorFor(containerColor),
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
+    // KMK -->
+    /** Draw the theme's effect behind this Scaffold's content. Off for the app's outermost frame */
+    eggikuEffectBehind: Boolean = true,
+    // KMK <--
     content: @Composable (PaddingValues) -> Unit,
 ) {
     // Tachiyomi: Handle consumed window insets
@@ -128,6 +133,19 @@ fun Scaffold(
     // KMK -->
     val glassEnabled = LocalGlassEnabled.current
     val hazeState = remember { HazeState() }
+    // One theme effect behind the whole screen: a Scaffold inside another one (same window, same background)
+    // stays see-through and lets the outer one's effect show, instead of drawing its own
+    val view = LocalView.current
+    val parentBackdrop = LocalEggikuBackdropOwner.current
+    val sharesBackdrop = parentBackdrop != null &&
+        parentBackdrop.view === view &&
+        parentBackdrop.color == containerColor
+    val drawsEffect = eggikuEffectBehind && !sharesBackdrop && LocalEggikuEffect.current != null
+    val backdropOwner = when {
+        sharesBackdrop -> parentBackdrop
+        drawsEffect -> remember(view, containerColor) { EggikuBackdropOwner(view, containerColor) }
+        else -> null
+    }
     // KMK <--
     androidx.compose.material3.Surface(
         modifier = Modifier
@@ -138,7 +156,7 @@ fun Scaffold(
                 )
             }
             .then(modifier),
-        color = containerColor,
+        color = /* KMK --> */if (sharesBackdrop) Color.Transparent else /* KMK <-- */containerColor,
         contentColor = contentColor,
     ) {
         // KMK -->
@@ -154,7 +172,11 @@ fun Scaffold(
                     // Glass bars blur whatever the content draws behind them
                     Box(modifier = if (glassEnabled) Modifier.hazeSource(state = hazeState) else Modifier) {
                         if (LocalGlibGlorb.current) EggikuStarfield(Modifier.matchParentSize())
-                        CompositionLocalProvider(LocalScaffoldExtraBottomInset provides 0.dp) {
+                        if (drawsEffect) EggikuEffectBackdrop(Modifier.matchParentSize())
+                        CompositionLocalProvider(
+                            LocalScaffoldExtraBottomInset provides 0.dp,
+                            LocalEggikuBackdropOwner provides backdropOwner,
+                        ) {
                             content(innerPadding)
                         }
                     }

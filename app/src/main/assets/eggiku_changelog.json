@@ -1,5 +1,17 @@
 [
   {
+    "build": 51,
+    "date": "2026-12-02",
+    "changes": [
+      "Theme effects now fill the whole screen behind everything: your Library, lists, settings and more. Covers and text always stay on top",
+      "New Effect strength setting: Subtle, Normal or Bold (Appearance, or the customizer's Effects tab). Normal is stronger than before, and on Bold, list and settings cards turn see-through so the effect shows through them",
+      "12 new effects for older themes: falling petals (Sakura Drift), snow (Frostbite), rain and lightning (Thunderstorm), rising embers (Campfire), northern lights (Aurora), floating boba (Bubble Tea), steam (Ramen Night and Espresso), falling code (Matrix), a neon grid (Midnight Arcade), sun rays (Golden Hour), fireflies (Everforest) and stars with shooting stars (Tokyo Night)",
+      "The originals got bigger: more koi, rain and drops on the window, leaves and fizz all the time, sky lanterns, a turning porcelain medallion, drifting stars, rising embers and a bigger lighthouse beam",
+      "Tap anywhere for a little burst that matches your theme: petals, sparks, snow, bubbles, sparkles and more",
+      "All the new effects can be used on your own themes in the theme customizer"
+    ]
+  },
+  {
     "build": 50,
     "date": "2026-12-02",
     "changes": [

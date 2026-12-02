@@ -21,8 +21,8 @@ import eu.kanade.domain.ui.model.AppTheme
 import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectMotion
+import tachiyomi.presentation.core.components.material.LocalEggikuEffectStrength
 import tachiyomi.presentation.core.components.material.rememberReduceMotion
-import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -34,7 +34,9 @@ import uy.kohesive.injekt.api.get
 @Composable
 fun EggikuEffectsProvider(content: @Composable () -> Unit) {
     val prefs = remember { Injekt.get<UiPreferences>() }
-    val on by remember { prefs.themeEffects() }.collectAsState()
+    // Read once: changing these restarts the screen, so nothing at the root of the app changes in use
+    val on = remember { prefs.themeEffects().get() }
+    val strength = remember { prefs.effectStrength().get() }
     val isDark = isSystemInDarkTheme()
     val effect = remember(on, isDark) {
         if (!on) return@remember null
@@ -47,6 +49,7 @@ fun EggikuEffectsProvider(content: @Composable () -> Unit) {
     CompositionLocalProvider(
         LocalEggikuEffect provides effect,
         LocalEggikuEffectMotion provides motion,
+        LocalEggikuEffectStrength provides strength,
         content = content,
     )
 }

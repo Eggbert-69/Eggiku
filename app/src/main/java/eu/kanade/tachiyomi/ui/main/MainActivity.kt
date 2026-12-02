@@ -361,6 +361,10 @@ class MainActivity : BaseActivity() {
                         )
                     },
                     contentWindowInsets = scaffoldInsets,
+                    // KMK -->
+                    // Each screen draws the effect behind itself, so screens stay solid while they slide
+                    eggikuEffectBehind = false,
+                    // KMK <--
                 ) { contentPadding ->
                     // Consume insets already used by app state banners
                     Box {

@@ -25,6 +25,7 @@ import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
+import tachiyomi.presentation.core.components.material.eggikuCardAlpha
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -135,7 +136,7 @@ fun EggikuPreferenceCard(
             .padding(bottom = if (index == count - 1) 0.dp else 2.dp)
             .fillMaxWidth()
             .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerLow),
+            .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = eggikuCardAlpha())),
     ) {
         content()
     }

@@ -62,16 +62,15 @@ import eu.kanade.presentation.theme.eggikuShapes
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
-import tachiyomi.presentation.core.components.material.EggikuAmbientOverlay
 import tachiyomi.presentation.core.components.material.EggikuEffect
-import tachiyomi.presentation.core.components.material.EggikuHeroDecoration
-import tachiyomi.presentation.core.components.material.EggikuRefreshDecoration
-import tachiyomi.presentation.core.components.material.EggikuScreenBackdrop
+import tachiyomi.presentation.core.components.material.EggikuEffectBackdrop
+import tachiyomi.presentation.core.components.material.EggikuEffectStrength
 import tachiyomi.presentation.core.components.material.GlassDefaults
 import tachiyomi.presentation.core.components.material.LocalEggikuCompactLists
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.LocalEggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectMotion
+import tachiyomi.presentation.core.components.material.LocalEggikuEffectStrength
 import tachiyomi.presentation.core.components.material.LocalEggikuFlatTabBar
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
 import tachiyomi.presentation.core.components.material.LocalGlassHazeState
@@ -186,9 +185,27 @@ internal fun EggikuEffect.description(): StringResource = when (this) {
     EggikuEffect.CHERRY_COLA -> KMR.strings.theme_studio_fx_cherry_cola
     EggikuEffect.SEA_GLASS -> KMR.strings.theme_studio_fx_sea_glass
     EggikuEffect.PAPER_LANTERN -> KMR.strings.theme_studio_fx_paper_lantern
+    EggikuEffect.SAKURA_DRIFT -> KMR.strings.theme_studio_fx_sakura_drift
+    EggikuEffect.FROSTBITE -> KMR.strings.theme_studio_fx_frostbite
+    EggikuEffect.THUNDERSTORM -> KMR.strings.theme_studio_fx_thunderstorm
+    EggikuEffect.CAMPFIRE -> KMR.strings.theme_studio_fx_campfire
+    EggikuEffect.AURORA -> KMR.strings.theme_studio_fx_aurora
+    EggikuEffect.BUBBLE_TEA -> KMR.strings.theme_studio_fx_bubble_tea
+    EggikuEffect.RAMEN_NIGHT, EggikuEffect.ESPRESSO -> KMR.strings.theme_studio_fx_steam
+    EggikuEffect.MATRIX -> KMR.strings.theme_studio_fx_matrix
+    EggikuEffect.MIDNIGHT_ARCADE -> KMR.strings.theme_studio_fx_midnight_arcade
+    EggikuEffect.GOLDEN_HOUR -> KMR.strings.theme_studio_fx_golden_hour
+    EggikuEffect.EVERFOREST -> KMR.strings.theme_studio_fx_everforest
+    EggikuEffect.TOKYO_NIGHT -> KMR.strings.theme_studio_fx_tokyo_night
 }
 
-/** Every layer an effect can draw, for previews */
+internal fun EggikuEffectStrength.label(): StringResource = when (this) {
+    EggikuEffectStrength.SUBTLE -> KMR.strings.theme_studio_strength_subtle
+    EggikuEffectStrength.NORMAL -> KMR.strings.theme_studio_strength_normal
+    EggikuEffectStrength.BOLD -> KMR.strings.theme_studio_strength_bold
+}
+
+/** An effect as it looks behind a screen, for previews */
 @Composable
 internal fun EggikuEffectLayers(effect: EggikuEffect?, animate: Boolean, modifier: Modifier = Modifier) {
     if (effect == null) return
@@ -196,12 +213,7 @@ internal fun EggikuEffectLayers(effect: EggikuEffect?, animate: Boolean, modifie
         LocalEggikuEffect provides effect,
         LocalEggikuEffectMotion provides (animate && !rememberReduceMotion()),
     ) {
-        Box(modifier) {
-            EggikuScreenBackdrop(Modifier.fillMaxWidth().fillMaxHeight())
-            EggikuHeroDecoration(Modifier.fillMaxWidth().fillMaxHeight())
-            EggikuRefreshDecoration(refreshing = true, modifier = Modifier.fillMaxWidth().fillMaxHeight())
-            EggikuAmbientOverlay(Modifier.fillMaxWidth().fillMaxHeight())
-        }
+        EggikuEffectBackdrop(modifier)
     }
 }
 
@@ -220,6 +232,7 @@ internal fun EggikuStylePreview(style: EggikuThemeStudioScreenModel.StyleDraft, 
         LocalEggikuFlatTabBar provides style.flatTabBar,
         LocalEggikuCompactLists provides style.compactLists,
         LocalGlassEnabled provides style.glass,
+        LocalEggikuEffectStrength provides style.effectStrength,
     ) {
         MaterialTheme(
             colorScheme = MaterialTheme.colorScheme,

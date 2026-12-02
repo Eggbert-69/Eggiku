@@ -190,7 +190,10 @@ internal fun EggikuMoreStat(value: String, label: String, onClick: () -> Unit, m
                 fontWeight = FontWeight.Bold,
                 // Old Arcade shows high scores, Deep Space Station shows ship readouts
                 fontFamily = when (LocalEggikuEffect.current) {
-                    EggikuEffect.OLD_ARCADE, EggikuEffect.DEEP_SPACE_STATION -> FontFamily.Monospace
+                    EggikuEffect.OLD_ARCADE,
+                    EggikuEffect.DEEP_SPACE_STATION,
+                    EggikuEffect.MATRIX,
+                    -> FontFamily.Monospace
                     else -> null
                 },
                 maxLines = 1,

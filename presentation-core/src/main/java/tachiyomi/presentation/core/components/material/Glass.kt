@@ -188,6 +188,7 @@ fun Modifier.eggikuListCard(
     return this
         .padding(horizontal = horizontal, vertical = vertical)
         .clip(shape)
-        .background(MaterialTheme.colorScheme.surfaceContainerLow)
+        // See-through on Bold effects, so the effect behind shows through
+        .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = eggikuCardAlpha()))
 }
 // KMK <--

@@ -22,6 +22,7 @@ import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.appearance.AppLanguageScreen
 import eu.kanade.presentation.more.settings.screen.appearance.EggikuThemePickerScreen
 import eu.kanade.presentation.more.settings.screen.appearance.studio.EggikuThemeStudioScreen
+import eu.kanade.presentation.more.settings.screen.appearance.studio.label
 import eu.kanade.presentation.theme.EggikuFont
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.ImmutableMap
@@ -30,6 +31,7 @@ import kotlinx.collections.immutable.toImmutableMap
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
+import tachiyomi.presentation.core.components.material.EggikuEffectStrength
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -176,6 +178,21 @@ object SettingsAppearanceScreen : SearchableSettings {
                     preference = uiPreferences.themeEffects(),
                     title = stringResource(KMR.strings.pref_theme_effects),
                     subtitle = stringResource(KMR.strings.pref_theme_effects_summary),
+                    onValueChanged = {
+                        (context as? Activity)?.let { ActivityCompat.recreate(it) }
+                        true
+                    },
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = uiPreferences.effectStrength(),
+                    entries = EggikuEffectStrength.entries
+                        .associateWith { stringResource(it.label()) }
+                        .toImmutableMap(),
+                    title = stringResource(KMR.strings.pref_effect_strength),
+                    onValueChanged = {
+                        (context as? Activity)?.let { ActivityCompat.recreate(it) }
+                        true
+                    },
                 ),
                 Preference.PreferenceItem.SwitchPreference(
                     preference = uiPreferences.eggikuSmoothScrolling(),
