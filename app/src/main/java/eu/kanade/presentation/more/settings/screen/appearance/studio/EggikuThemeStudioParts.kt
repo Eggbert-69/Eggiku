@@ -32,10 +32,13 @@ import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -44,6 +47,8 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceAtLeast
@@ -53,6 +58,7 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.presentation.theme.EggikuThemeColorRole
 import eu.kanade.presentation.theme.EggikuThemeIcon
+import eu.kanade.presentation.theme.eggikuShapes
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
@@ -62,10 +68,14 @@ import tachiyomi.presentation.core.components.material.EggikuHeroDecoration
 import tachiyomi.presentation.core.components.material.EggikuRefreshDecoration
 import tachiyomi.presentation.core.components.material.EggikuScreenBackdrop
 import tachiyomi.presentation.core.components.material.GlassDefaults
+import tachiyomi.presentation.core.components.material.LocalEggikuCompactLists
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.LocalEggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectMotion
 import tachiyomi.presentation.core.components.material.LocalEggikuFlatTabBar
+import tachiyomi.presentation.core.components.material.LocalGlassEnabled
+import tachiyomi.presentation.core.components.material.LocalGlassHazeState
+import tachiyomi.presentation.core.components.material.LocalGlassStrength
 import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.components.material.rememberReduceMotion
 import tachiyomi.presentation.core.i18n.stringResource
@@ -196,6 +206,52 @@ internal fun EggikuEffectLayers(effect: EggikuEffect?, animate: Boolean, modifie
 }
 
 /**
+ * Shows the Style choices you're trying (corners, glass, tab bar, font, spacing) inside the customizer
+ * only. The rest of the app gets them when you apply or save
+ */
+@Composable
+internal fun EggikuStylePreview(style: EggikuThemeStudioScreenModel.StyleDraft, content: @Composable () -> Unit) {
+    val base = MaterialTheme.typography
+    val family = style.font.family ?: FontFamily.Default
+    val typography = remember(base, family) { base.withFamily(family) }
+    CompositionLocalProvider(
+        LocalEggikuCorners provides style.corners,
+        LocalGlassStrength provides style.glassStrength / 100f,
+        LocalEggikuFlatTabBar provides style.flatTabBar,
+        LocalEggikuCompactLists provides style.compactLists,
+        LocalGlassEnabled provides style.glass,
+    ) {
+        MaterialTheme(
+            colorScheme = MaterialTheme.colorScheme,
+            shapes = eggikuShapes(style.corners, style.glass, Shapes()),
+            typography = typography,
+            content = content,
+        )
+    }
+}
+
+private fun Typography.withFamily(family: FontFamily): Typography {
+    fun TextStyle.f() = copy(fontFamily = family)
+    return copy(
+        displayLarge = displayLarge.f(),
+        displayMedium = displayMedium.f(),
+        displaySmall = displaySmall.f(),
+        headlineLarge = headlineLarge.f(),
+        headlineMedium = headlineMedium.f(),
+        headlineSmall = headlineSmall.f(),
+        titleLarge = titleLarge.f(),
+        titleMedium = titleMedium.f(),
+        titleSmall = titleSmall.f(),
+        bodyLarge = bodyLarge.f(),
+        bodyMedium = bodyMedium.f(),
+        bodySmall = bodySmall.f(),
+        labelLarge = labelLarge.f(),
+        labelMedium = labelMedium.f(),
+        labelSmall = labelSmall.f(),
+    )
+}
+
+/**
  * A mini Library in the theme being made: your own covers, the category pills and the tab bar,
  * with the current corners, glass and effect.
  */
@@ -210,79 +266,87 @@ internal fun EggikuThemePreviewCard(
     val outer = RoundedCornerShape(corners.card + 10.dp)
     val coverShape = RoundedCornerShape((corners.card - 6.dp).coerceAtLeast(4.dp))
     MaterialTheme(colorScheme = scheme, shapes = MaterialTheme.shapes, typography = MaterialTheme.typography) {
-        Box(
-            modifier = modifier
-                .fillMaxWidth()
-                .height(176.dp)
-                .clip(outer)
-                .background(scheme.background)
-                .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), outer),
-        ) {
-            EggikuEffectLayers(effect, animate = true, modifier = Modifier.fillMaxWidth().fillMaxHeight())
-            Column(
-                modifier = Modifier.padding(12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+        // The preview's own glass is drawn without blur: it can't blur the screen it sits on
+        CompositionLocalProvider(LocalGlassHazeState provides null) {
+            Box(
+                modifier = modifier
+                    .fillMaxWidth()
+                    .height(176.dp)
+                    .clip(outer)
+                    .background(scheme.background)
+                    .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), outer),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = stringResource(MR.strings.label_library),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = scheme.onBackground,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Icon(Icons.Outlined.Search, null, tint = scheme.onBackground, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Icon(Icons.Outlined.FilterList, null, tint = scheme.onBackground, modifier = Modifier.size(18.dp))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    PreviewPill(
-                        stringResource(KMR.strings.theme_studio_preview_reading),
-                        scheme.primary,
-                        scheme.onPrimary,
-                    )
-                    PreviewPill(
-                        stringResource(KMR.strings.theme_studio_preview_up_next),
-                        scheme.surfaceContainerLow,
-                        scheme.onSurface,
-                    )
-                    PreviewPill(
-                        stringResource(KMR.strings.theme_studio_preview_done),
-                        scheme.surfaceContainerLow,
-                        scheme.onSurface,
-                    )
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(0.7f, 0.4f, 0.9f, 0.2f).forEachIndexed { i, progress ->
-                        Box(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(84.dp)
-                                .clip(coverShape)
-                                .background(scheme.surfaceContainerLow),
-                        ) {
-                            covers.getOrNull(i)?.let { manga ->
-                                AsyncImage(
-                                    model = manga,
-                                    contentDescription = null,
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxWidth().fillMaxHeight(),
-                                )
-                            }
+                EggikuEffectLayers(effect, animate = true, modifier = Modifier.fillMaxWidth().fillMaxHeight())
+                Column(
+                    modifier = Modifier.padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = stringResource(MR.strings.label_library),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = scheme.onBackground,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Icon(Icons.Outlined.Search, null, tint = scheme.onBackground, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Icon(
+                            Icons.Outlined.FilterList,
+                            null,
+                            tint = scheme.onBackground,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        PreviewPill(
+                            stringResource(KMR.strings.theme_studio_preview_reading),
+                            scheme.primary,
+                            scheme.onPrimary,
+                        )
+                        PreviewPill(
+                            stringResource(KMR.strings.theme_studio_preview_up_next),
+                            scheme.surfaceContainerLow,
+                            scheme.onSurface,
+                        )
+                        PreviewPill(
+                            stringResource(KMR.strings.theme_studio_preview_done),
+                            scheme.surfaceContainerLow,
+                            scheme.onSurface,
+                        )
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(0.7f, 0.4f, 0.9f, 0.2f).forEachIndexed { i, progress ->
                             Box(
                                 modifier = Modifier
-                                    .align(Alignment.BottomStart)
-                                    .padding(5.dp)
-                                    .fillMaxWidth(progress)
-                                    .height(4.dp)
-                                    .clip(CircleShape)
-                                    .background(scheme.tertiary),
-                            )
+                                    .weight(1f)
+                                    .height(84.dp)
+                                    .clip(coverShape)
+                                    .background(scheme.surfaceContainerLow),
+                            ) {
+                                covers.getOrNull(i)?.let { manga ->
+                                    AsyncImage(
+                                        model = manga,
+                                        contentDescription = null,
+                                        contentScale = ContentScale.Crop,
+                                        modifier = Modifier.fillMaxWidth().fillMaxHeight(),
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .align(Alignment.BottomStart)
+                                        .padding(5.dp)
+                                        .fillMaxWidth(progress)
+                                        .height(4.dp)
+                                        .clip(CircleShape)
+                                        .background(scheme.tertiary),
+                                )
+                            }
                         }
                     }
                 }
+                PreviewTabBar(scheme, Modifier.align(Alignment.BottomCenter))
             }
-            PreviewTabBar(scheme, Modifier.align(Alignment.BottomCenter))
         }
     }
 }

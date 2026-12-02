@@ -1,6 +1,7 @@
 package eu.kanade.presentation.more.settings.screen.appearance.studio
 
 import android.app.Activity
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -69,7 +70,6 @@ import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import androidx.compose.runtime.collectAsState as collectFlowAsState
@@ -91,10 +91,15 @@ class EggikuThemeStudioScreen(private val importCode: String? = null) : Screen()
         val screenModel = rememberScreenModel { EggikuThemeStudioScreenModel(importCode, systemDark) }
         val state by screenModel.state.collectFlowAsState()
         val prefs = remember { Injekt.get<UiPreferences>() }
-        val themeEffectsOn by remember { prefs.themeEffects() }.collectAsState()
         val scheme = remember(state.draft, state.editingDark) { eggikuCustomScheme(state.draft, state.editingDark) }
         val defaultName = stringResource(KMR.strings.theme_studio_default_name, state.saved.size + 1)
         val restart: () -> Unit = { (context as? Activity)?.let { ActivityCompat.recreate(it) } }
+        // Leaving on purpose drops unsaved work; anything else (the screen being rebuilt) keeps it
+        val leave: () -> Unit = {
+            screenModel.discardUnsaved()
+            navigator.pop()
+        }
+        BackHandler(onBack = leave)
 
         LaunchedEffect(state.imported) {
             if (state.imported) {
@@ -107,7 +112,8 @@ class EggikuThemeStudioScreen(private val importCode: String? = null) : Screen()
             topBar = { scrollBehavior ->
                 AppBar(
                     title = stringResource(KMR.strings.theme_studio_title),
-                    navigateUp = navigator::pop,
+                    subtitle = if (state.hasUnsaved) stringResource(KMR.strings.theme_studio_unsaved) else null,
+                    navigateUp = leave,
                     actions = {
                         AppBarActions(
                             persistentListOf(
@@ -124,52 +130,64 @@ class EggikuThemeStudioScreen(private val importCode: String? = null) : Screen()
                 )
             },
         ) { contentPadding ->
-            Column(
-                modifier = Modifier
-                    .padding(contentPadding)
-                    .fillMaxSize(),
-            ) {
-                if (state.section != Section.SHARE) {
-                    EggikuThemePreviewCard(
-                        scheme = scheme,
-                        effect = state.draft.eggikuEffect.takeIf { themeEffectsOn },
-                        covers = state.covers,
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                    )
-                }
-                StudioSegmented(
-                    options = Section.entries,
-                    selected = state.section,
-                    label = { stringResource(it.title()) },
-                    onSelect = screenModel::setSection,
+            EggikuStylePreview(state.style) {
+                Column(
                     modifier = Modifier
-                        .padding(horizontal = 16.dp, vertical = 10.dp)
-                        .fillMaxWidth(),
-                )
-                Box(Modifier.weight(1f)) {
-                    when (state.section) {
-                        Section.COLORS -> ColorsSection(
-                            state = state,
+                        .padding(contentPadding)
+                        .fillMaxSize(),
+                ) {
+                    if (state.section != Section.SHARE) {
+                        EggikuThemePreviewCard(
                             scheme = scheme,
-                            screenModel = screenModel,
-                            onSave = {
-                                screenModel.saveAndUse(defaultName)
-                                restart()
-                            },
+                            effect = state.draft.eggikuEffect.takeIf { state.style.effects },
+                            covers = state.covers,
+                            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                         )
-                        Section.STYLE -> EggikuStyleSection(prefs = prefs, onRestart = restart)
-                        Section.EFFECTS -> EggikuEffectsSection(
-                            prefs = prefs,
-                            scheme = scheme,
-                            selected = state.draft.eggikuEffect,
-                            onSelect = screenModel::setEffect,
-                        )
-                        Section.SHARE -> EggikuShareSection(
-                            state = state,
-                            screenModel = screenModel,
-                            defaultName = defaultName,
-                            onRestart = restart,
-                        )
+                    }
+                    StudioSegmented(
+                        options = Section.entries,
+                        selected = state.section,
+                        label = { stringResource(it.title()) },
+                        onSelect = screenModel::setSection,
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                            .fillMaxWidth(),
+                    )
+                    Box(Modifier.weight(1f)) {
+                        when (state.section) {
+                            Section.COLORS -> ColorsSection(
+                                state = state,
+                                scheme = scheme,
+                                screenModel = screenModel,
+                                onSave = {
+                                    screenModel.saveAndUse(defaultName)
+                                    restart()
+                                },
+                            )
+                            Section.STYLE -> EggikuStyleSection(
+                                style = state.style,
+                                changed = state.styleChanged,
+                                onChange = screenModel::changeStyle,
+                                onApply = {
+                                    screenModel.applyStyle()
+                                    restart()
+                                },
+                            )
+                            Section.EFFECTS -> EggikuEffectsSection(
+                                prefs = prefs,
+                                scheme = scheme,
+                                effectsOn = state.style.effects,
+                                onEffectsOn = { on -> screenModel.changeStyle { it.copy(effects = on) } },
+                                selected = state.draft.eggikuEffect,
+                                onSelect = screenModel::setEffect,
+                            )
+                            Section.SHARE -> EggikuShareSection(
+                                state = state,
+                                screenModel = screenModel,
+                                defaultName = defaultName,
+                                onRestart = restart,
+                            )
+                        }
                     }
                 }
             }

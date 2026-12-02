@@ -23,6 +23,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.Button
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -46,6 +47,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
+import eu.kanade.presentation.more.settings.screen.appearance.studio.EggikuThemeStudioScreenModel.StyleDraft
 import eu.kanade.presentation.theme.EggikuFont
 import eu.kanade.tachiyomi.util.system.toast
 import tachiyomi.i18n.kmk.KMR
@@ -53,22 +55,23 @@ import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.util.collectAsState
 import kotlin.math.roundToInt
 
 // KMK -->
 
-/** Corners, glass, tab bar, font and spacing. These apply straight away, to every theme */
+/**
+ * Corners, glass, tab bar, font and spacing, for the whole app. Tried out here first; applied with
+ * "Apply style" or when you save your theme
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun EggikuStyleSection(prefs: UiPreferences, onRestart: () -> Unit) {
-    val corners by remember { prefs.eggikuCorners() }.collectAsState()
-    val glassOn by remember { prefs.glassEffect() }.collectAsState()
-    val strength by remember { prefs.glassStrength() }.collectAsState()
-    val flat by remember { prefs.flatTabBar() }.collectAsState()
-    val font by remember { prefs.eggikuFont() }.collectAsState()
-    val compact by remember { prefs.compactLists() }.collectAsState()
-    // The slider moves smoothly; the setting is saved when you let go
+internal fun EggikuStyleSection(
+    style: StyleDraft,
+    changed: Boolean,
+    onChange: ((StyleDraft) -> StyleDraft) -> Unit,
+    onApply: () -> Unit,
+) {
+    // The slider moves smoothly; the choice is made when you let go
     var sliding by remember { mutableFloatStateOf(-1f) }
     val cardShape = RoundedCornerShape(LocalEggikuCorners.current.card)
 
@@ -86,7 +89,7 @@ internal fun EggikuStyleSection(prefs: UiPreferences, onRestart: () -> Unit) {
             )
             StudioSegmented(
                 options = EggikuCorners.entries,
-                selected = corners,
+                selected = style.corners,
                 label = {
                     stringResource(
                         when (it) {
@@ -96,7 +99,7 @@ internal fun EggikuStyleSection(prefs: UiPreferences, onRestart: () -> Unit) {
                         },
                     )
                 },
-                onSelect = { prefs.eggikuCorners().set(it) },
+                onSelect = { corners -> onChange { it.copy(corners = corners) } },
                 modifier = Modifier.fillMaxWidth(),
                 leading = { option, tint ->
                     Box(
@@ -113,14 +116,11 @@ internal fun EggikuStyleSection(prefs: UiPreferences, onRestart: () -> Unit) {
             StudioSwitchRow(
                 title = stringResource(KMR.strings.theme_studio_glass_look),
                 subtitle = stringResource(KMR.strings.theme_studio_glass_look_summary),
-                checked = glassOn,
-                onChange = {
-                    prefs.glassEffect().set(it)
-                    onRestart()
-                },
+                checked = style.glass,
+                onChange = { glass -> onChange { it.copy(glass = glass) } },
             )
-            if (glassOn) {
-                val shown = if (sliding >= 0f) sliding else strength.toFloat()
+            if (style.glass) {
+                val shown = if (sliding >= 0f) sliding else style.glassStrength.toFloat()
                 StudioLabel(
                     text = stringResource(KMR.strings.theme_studio_glass),
                     trailing = "${shown.roundToInt()}%",
@@ -130,7 +130,10 @@ internal fun EggikuStyleSection(prefs: UiPreferences, onRestart: () -> Unit) {
                     value = shown,
                     onValueChange = { sliding = it },
                     onValueChangeFinished = {
-                        if (sliding >= 0f) prefs.glassStrength().set(sliding.roundToInt())
+                        if (sliding >= 0f) {
+                            val strength = sliding.roundToInt()
+                            onChange { it.copy(glassStrength = strength) }
+                        }
                         sliding = -1f
                     },
                     valueRange = 0f..100f,
@@ -158,10 +161,10 @@ internal fun EggikuStyleSection(prefs: UiPreferences, onRestart: () -> Unit) {
                 listOf(false, true).forEach { option ->
                     TabBarOption(
                         flat = option,
-                        selected = flat == option,
-                        enabled = glassOn,
+                        selected = style.flatTabBar == option,
+                        enabled = style.glass,
                         shape = cardShape,
-                        onClick = { prefs.flatTabBar().set(option) },
+                        onClick = { onChange { it.copy(flatTabBar = option) } },
                         modifier = Modifier.weight(1f),
                     )
                 }
@@ -175,7 +178,7 @@ internal fun EggikuStyleSection(prefs: UiPreferences, onRestart: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 EggikuFont.entries.forEach { option ->
-                    val on = option == font
+                    val on = option == style.font
                     Text(
                         text = stringResource(option.title),
                         style = TextStyle(
@@ -192,7 +195,7 @@ internal fun EggikuStyleSection(prefs: UiPreferences, onRestart: () -> Unit) {
                                 color = if (on) MaterialTheme.colorScheme.primary else Color.Transparent,
                                 shape = cardShape,
                             )
-                            .clickable { prefs.eggikuFont().set(option) }
+                            .clickable { onChange { it.copy(font = option) } }
                             .padding(horizontal = 14.dp, vertical = 10.dp),
                     )
                 }
@@ -200,8 +203,8 @@ internal fun EggikuStyleSection(prefs: UiPreferences, onRestart: () -> Unit) {
             StudioSwitchRow(
                 title = stringResource(KMR.strings.theme_studio_compact),
                 subtitle = stringResource(KMR.strings.theme_studio_compact_summary),
-                checked = compact,
-                onChange = { prefs.compactLists().set(it) },
+                checked = style.compactLists,
+                onChange = { compact -> onChange { it.copy(compactLists = compact) } },
             )
         }
 
@@ -210,6 +213,9 @@ internal fun EggikuStyleSection(prefs: UiPreferences, onRestart: () -> Unit) {
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        Button(onClick = onApply, enabled = changed, modifier = Modifier.fillMaxWidth()) {
+            Text(stringResource(KMR.strings.theme_studio_apply_style))
+        }
     }
 }
 
@@ -260,11 +266,12 @@ private fun TabBarOption(
 internal fun EggikuEffectsSection(
     prefs: UiPreferences,
     scheme: ColorScheme,
+    effectsOn: Boolean,
+    onEffectsOn: (Boolean) -> Unit,
     selected: EggikuEffect?,
     onSelect: (EggikuEffect?) -> Unit,
 ) {
     val context = LocalContext.current
-    val effectsOn by remember { prefs.themeEffects() }.collectAsState()
     val tileShape = RoundedCornerShape(LocalEggikuCorners.current.card)
     val options = remember { listOf<EggikuEffect?>(null) + EggikuEffect.entries }
     // Effects of themes you haven't found or earned yet stay locked
@@ -286,7 +293,7 @@ internal fun EggikuEffectsSection(
             title = stringResource(KMR.strings.theme_studio_theme_effects),
             subtitle = stringResource(KMR.strings.theme_studio_theme_effects_summary),
             checked = effectsOn,
-            onChange = { prefs.themeEffects().set(it) },
+            onChange = onEffectsOn,
         )
         val heading = selected?.themeTitle()?.let { stringResource(it) + ": " }.orEmpty()
         Text(

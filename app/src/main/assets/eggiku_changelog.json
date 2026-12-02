@@ -1,5 +1,15 @@
 [
   {
+    "build": 50,
+    "date": "2026-12-02",
+    "changes": [
+      "Fixed the theme customizer: picking corners (or any Style option) no longer resets the app or loses the colors you were working on",
+      "Style choices are now tried out inside the customizer first: the preview and the customizer itself show them, and Apply style (or saving your theme) puts them on the whole app",
+      "Unsaved changes are kept while Eggiku is open, and the customizer says when you have some. Backing out on purpose drops them",
+      "Undo also covers Style changes"
+    ]
+  },
+  {
     "build": 49,
     "date": "2026-12-02",
     "changes": [

@@ -18,16 +18,19 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.presentation.theme.EggikuCustomTheme
 import eu.kanade.presentation.theme.EggikuCustomThemes
+import eu.kanade.presentation.theme.EggikuFont
 import eu.kanade.presentation.theme.EggikuThemeCodec
 import eu.kanade.presentation.theme.EggikuThemeColorRole
 import eu.kanade.presentation.theme.EggikuThemeRoles
 import eu.kanade.presentation.theme.eggikuThemeScheme
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuEffect
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -35,8 +38,9 @@ import java.util.UUID
 
 // KMK -->
 /**
- * Eggiku theme customizer: holds the theme you're making (the draft) until you save it. Nothing
- * changes in the app until then, except the Style settings, which apply straight away.
+ * Eggiku theme customizer: holds the theme you're making (the draft) and your Style choices until you
+ * save or apply them. Nothing changes in the rest of the app until then. Unsaved work is also kept
+ * aside while the app is open, so it comes back if the screen is rebuilt.
  */
 class EggikuThemeStudioScreenModel(
     importCode: String?,
@@ -44,19 +48,54 @@ class EggikuThemeStudioScreenModel(
     private val prefs: UiPreferences = Injekt.get(),
     private val getLibraryManga: GetLibraryManga = Injekt.get(),
 ) : StateScreenModel<EggikuThemeStudioScreenModel.State>(
-    State(
-        draft = EggikuCustomThemes.current(prefs),
-        editingDark = startDark,
-        saved = EggikuCustomThemes.all(prefs),
-        activeId = prefs.customThemeActiveId().get().takeIf { prefs.appTheme().get() == AppTheme.CUSTOM },
-    ),
+    EggikuCustomThemes.current(prefs).let { applied ->
+        State(
+            draft = UnsavedDraft.theme ?: applied,
+            baseline = applied,
+            style = UnsavedDraft.style ?: StyleDraft.from(prefs),
+            savedStyle = StyleDraft.from(prefs),
+            editingDark = UnsavedDraft.editingDark ?: startDark,
+            section = UnsavedDraft.section ?: Section.COLORS,
+            saved = EggikuCustomThemes.all(prefs),
+            activeId = prefs.customThemeActiveId().get().takeIf { prefs.appTheme().get() == AppTheme.CUSTOM },
+        )
+    },
 ) {
 
     enum class Section { COLORS, STYLE, EFFECTS, SHARE }
 
+    /** Corners, glass, tab bar, font and spacing: for the whole app, not one theme */
+    @Immutable
+    data class StyleDraft(
+        val corners: EggikuCorners,
+        val glass: Boolean,
+        val glassStrength: Int,
+        val flatTabBar: Boolean,
+        val font: EggikuFont,
+        val compactLists: Boolean,
+        val effects: Boolean,
+    ) {
+        companion object {
+            fun from(prefs: UiPreferences) = StyleDraft(
+                corners = prefs.eggikuCorners().get(),
+                glass = prefs.glassEffect().get(),
+                glassStrength = prefs.glassStrength().get(),
+                flatTabBar = prefs.flatTabBar().get(),
+                font = prefs.eggikuFont().get(),
+                compactLists = prefs.compactLists().get(),
+                effects = prefs.themeEffects().get(),
+            )
+        }
+    }
+
     @Immutable
     data class State(
         val draft: EggikuCustomTheme,
+        /** The theme as it is in the app right now */
+        val baseline: EggikuCustomTheme,
+        val style: StyleDraft,
+        /** Style as it is in the app right now */
+        val savedStyle: StyleDraft,
         val editingDark: Boolean,
         val saved: List<EggikuCustomTheme>,
         val activeId: String?,
@@ -71,13 +110,27 @@ class EggikuThemeStudioScreenModel(
     ) {
         val roles: EggikuThemeRoles get() = draft.roles(editingDark)
         val isSaved: Boolean get() = saved.any { it.id == draft.id }
+        val styleChanged: Boolean get() = style != savedStyle
+        val hasUnsaved: Boolean get() = draft != baseline || styleChanged
     }
 
-    private val undoStack = ArrayDeque<EggikuCustomTheme>()
+    /** What undo goes back to */
+    private data class Snapshot(val theme: EggikuCustomTheme, val style: StyleDraft)
+
+    private val undoStack = ArrayDeque<Snapshot>()
 
     init {
         importCode?.let(EggikuThemeCodec::decode)?.let { theme ->
-            mutableState.update { it.copy(draft = theme, imported = true) }
+            mutableState.update { it.copy(draft = theme, imported = true, section = Section.COLORS) }
+        }
+        // Keep unsaved work aside, so it isn't lost if this screen is ever rebuilt
+        screenModelScope.launch {
+            state.collect { s ->
+                UnsavedDraft.theme = s.draft.takeIf { it != s.baseline }
+                UnsavedDraft.style = s.style.takeIf { s.styleChanged }
+                UnsavedDraft.editingDark = s.editingDark
+                UnsavedDraft.section = s.section
+            }
         }
         screenModelScope.launchIO {
             val covers = getLibraryManga.await()
@@ -93,15 +146,47 @@ class EggikuThemeStudioScreenModel(
         mutableState.update { state ->
             val next = block(state.draft)
             if (next == state.draft) return@update state
-            undoStack.addLast(state.draft)
-            if (undoStack.size > UNDO_LIMIT) undoStack.removeFirst()
+            pushUndo(state)
             state.copy(draft = next, canUndo = true)
+        }
+    }
+
+    private fun pushUndo(state: State) {
+        undoStack.addLast(Snapshot(state.draft, state.style))
+        if (undoStack.size > UNDO_LIMIT) undoStack.removeFirst()
+    }
+
+    /** Changes a Style choice. Shown in the customizer only, until you apply or save */
+    fun changeStyle(block: (StyleDraft) -> StyleDraft) {
+        mutableState.update { state ->
+            val next = block(state.style)
+            if (next == state.style) return@update state
+            pushUndo(state)
+            state.copy(style = next, canUndo = true)
         }
     }
 
     fun undo() {
         val previous = undoStack.removeLastOrNull() ?: return
-        mutableState.update { it.copy(draft = previous, canUndo = undoStack.isNotEmpty()) }
+        mutableState.update {
+            it.copy(draft = previous.theme, style = previous.style, canUndo = undoStack.isNotEmpty())
+        }
+    }
+
+    /** Leaving on purpose: unsaved work isn't brought back next time */
+    fun discardUnsaved() = UnsavedDraft.clear()
+
+    /** Writes the Style choices to the app. The caller restarts the screen so they show */
+    fun applyStyle() {
+        val style = state.value.style
+        prefs.eggikuCorners().set(style.corners)
+        prefs.glassEffect().set(style.glass)
+        prefs.glassStrength().set(style.glassStrength)
+        prefs.flatTabBar().set(style.flatTabBar)
+        prefs.eggikuFont().set(style.font)
+        prefs.compactLists().set(style.compactLists)
+        prefs.themeEffects().set(style.effects)
+        mutableState.update { it.copy(savedStyle = style) }
     }
 
     fun setSection(section: Section) = mutableState.update { it.copy(section = section) }
@@ -253,22 +338,42 @@ class EggikuThemeStudioScreenModel(
         return true
     }
 
-    /** Saves the draft to your themes and switches the app to it. The caller restarts the screen */
+    /**
+     * Saves the draft to your themes and switches the app to it, along with your Style choices.
+     * The caller restarts the screen
+     */
     fun saveAndUse(defaultName: String) {
         val theme = state.value.draft.let { it.copy(name = it.name.trim().ifBlank { defaultName }) }
         EggikuCustomThemes.save(prefs, theme)
         EggikuCustomThemes.use(prefs, theme)
-        mutableState.update { it.copy(draft = theme, activeId = theme.id, imported = false) }
+        applyStyle()
+        mutableState.update { it.copy(draft = theme, baseline = theme, activeId = theme.id, imported = false) }
         refreshSaved()
     }
 
-    /** Switches the app to a saved theme. The caller restarts the screen */
+    /** Switches the app to a saved theme (and applies your Style choices). The caller restarts the screen */
     fun use(theme: EggikuCustomTheme) {
         EggikuCustomThemes.use(prefs, theme)
-        mutableState.update { it.copy(draft = theme, activeId = theme.id) }
+        applyStyle()
+        mutableState.update { it.copy(draft = theme, baseline = theme, activeId = theme.id) }
     }
 
     private fun refreshSaved() = mutableState.update { it.copy(saved = EggikuCustomThemes.all(prefs)) }
+
+    /** Unsaved work, kept while the app is open */
+    internal object UnsavedDraft {
+        var theme: EggikuCustomTheme? = null
+        var style: StyleDraft? = null
+        var editingDark: Boolean? = null
+        var section: Section? = null
+
+        fun clear() {
+            theme = null
+            style = null
+            editingDark = null
+            section = null
+        }
+    }
 
     companion object {
         const val NAME_LIMIT = 24

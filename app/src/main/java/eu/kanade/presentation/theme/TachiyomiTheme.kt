@@ -97,7 +97,6 @@ import tachiyomi.presentation.core.components.material.LocalEggikuFlatTabBar
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
 import tachiyomi.presentation.core.components.material.LocalGlassStrength
 import tachiyomi.presentation.core.components.material.LocalGlibGlorb
-import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -152,11 +151,12 @@ private fun GlassProvider(content: @Composable () -> Unit) {
     val glassEnabled = remember { uiPreferences.glassEffect().get() }
     val largeBadges by remember { Injekt.get<LibraryPreferences>().largeBadges().changes() }
         .collectAsState(initial = Injekt.get<LibraryPreferences>().largeBadges().get())
-    // Theme customizer > Style: these change straight away, no restart
-    val corners by remember { uiPreferences.eggikuCorners() }.collectAsState()
-    val glassStrength by remember { uiPreferences.glassStrength() }.collectAsState()
-    val flatTabBar by remember { uiPreferences.flatTabBar() }.collectAsState()
-    val compactLists by remember { uiPreferences.compactLists() }.collectAsState()
+    // Theme customizer > Style. Read once: the customizer previews changes itself and restarts the screen to
+    // apply them, so nothing at the root of the app changes while you're using it
+    val corners = remember { uiPreferences.eggikuCorners().get() }
+    val glassStrength = remember { uiPreferences.glassStrength().get() }
+    val flatTabBar = remember { uiPreferences.flatTabBar().get() }
+    val compactLists = remember { uiPreferences.compactLists().get() }
     CompositionLocalProvider(
         LocalGlassEnabled provides glassEnabled,
         LocalLargeBadges provides largeBadges,
@@ -171,18 +171,21 @@ private fun GlassProvider(content: @Composable () -> Unit) {
 
 @Composable
 private fun GlassContent(glassEnabled: Boolean, corners: EggikuCorners, content: @Composable () -> Unit) {
-    val font by remember { Injekt.get<UiPreferences>().eggikuFont() }.collectAsState()
+    val font = remember { Injekt.get<UiPreferences>().eggikuFont().get() }
     MaterialTheme(
         colorScheme = MaterialTheme.colorScheme,
         // Corners on cards, covers, menus, sheets and dialogs, as picked in the theme customizer
-        shapes = when (corners) {
-            EggikuCorners.SHARP -> SharpShapes
-            EggikuCorners.SOFT -> SoftShapes
-            EggikuCorners.BUBBLY -> if (glassEnabled) BubblyShapes else MaterialTheme.shapes
-        },
+        shapes = eggikuShapes(corners, glassEnabled, MaterialTheme.shapes),
         typography = EggikuFonts.apply(MaterialTheme.typography, font),
         content = content,
     )
+}
+
+/** Shapes for the chosen corners; Bubbly without the glass look keeps [fallback] */
+fun eggikuShapes(corners: EggikuCorners, glassEnabled: Boolean, fallback: Shapes): Shapes = when (corners) {
+    EggikuCorners.SHARP -> SharpShapes
+    EggikuCorners.SOFT -> SoftShapes
+    EggikuCorners.BUBBLY -> if (glassEnabled) BubblyShapes else fallback
 }
 
 private val SharpShapes = Shapes(

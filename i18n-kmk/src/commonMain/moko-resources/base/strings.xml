@@ -1692,7 +1692,7 @@
     <string name="theme_studio_corners_soft">Soft</string>
     <string name="theme_studio_corners_bubbly">Bubbly</string>
     <string name="theme_studio_glass_look">Glass look</string>
-    <string name="theme_studio_glass_look_summary">Frosted, see-through bars and cards. Changing this restarts the screen</string>
+    <string name="theme_studio_glass_look_summary">Frosted, see-through bars and cards</string>
     <string name="theme_studio_glass">Glass</string>
     <string name="theme_studio_glass_solid">Solid</string>
     <string name="theme_studio_glass_clear">See-through</string>
@@ -1702,7 +1702,9 @@
     <string name="theme_studio_text">Text</string>
     <string name="theme_studio_compact">Compact lists</string>
     <string name="theme_studio_compact_summary">Less space between rows in Updates, History and chapter lists</string>
-    <string name="theme_studio_style_note">Style changes apply straight away, to every theme.</string>
+    <string name="theme_studio_style_note">Style is for the whole app, whichever theme you use. Try it out here, then tap Apply style. It\'s also applied when you save a theme.</string>
+    <string name="theme_studio_apply_style">Apply style</string>
+    <string name="theme_studio_unsaved">Unsaved changes</string>
     <string name="theme_studio_theme_effects">Theme effects</string>
     <string name="theme_studio_theme_effects_summary">The little touches, like rain, koi or lanterns</string>
     <string name="theme_studio_effect_none">None</string>
