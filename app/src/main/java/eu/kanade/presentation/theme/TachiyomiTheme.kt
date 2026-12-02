@@ -20,6 +20,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import com.materialkolor.DynamicMaterialExpressiveTheme
+import com.materialkolor.PaletteStyle
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.presentation.theme.colorscheme.AuroraColorScheme
@@ -139,6 +140,8 @@ fun TachiyomiTheme(
     appTheme: AppTheme? = null,
     amoled: Boolean? = null,
     typography: Typography = MaterialTheme.typography,
+    /** Overrides the cover-based palette style; the reader uses a calm one so its menus stay readable */
+    style: PaletteStyle? = null,
     content: @Composable () -> Unit,
 ) {
     if (seedColor == null) {
@@ -149,7 +152,7 @@ fun TachiyomiTheme(
         DynamicMaterialExpressiveTheme(
             seedColor = seedColor,
             isAmoled = isAmoled,
-            style = uiPreferences.themeCoverBasedStyle().get(),
+            style = style ?: uiPreferences.themeCoverBasedStyle().get(),
             typography = typography,
             animate = true,
             content = { GlassProvider(content) },

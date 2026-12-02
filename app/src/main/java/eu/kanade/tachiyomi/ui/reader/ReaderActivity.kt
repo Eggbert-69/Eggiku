@@ -68,6 +68,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.davemorrissey.labs.subscaleview.SubsamplingScaleImageView
 import com.google.android.material.transition.platform.MaterialContainerTransform
 import com.hippo.unifile.UniFile
+import com.materialkolor.PaletteStyle
 import eu.kanade.core.util.ifSourcesLoaded
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.connections.service.ConnectionsPreferences
@@ -446,6 +447,8 @@ class ReaderActivity : BaseActivity() {
         TachiyomiTheme(
             seedColor = pageTint?.takeIf { pageTintOn }?.let { ComposeColor(it) }
                 ?: seedColorState().takeIf { themeCoverBased },
+            // Tonal spot keeps the bars dark and the accent soft; Vibrant turned red covers into red-on-red menus
+            style = PaletteStyle.TonalSpot,
             typography = MaterialTheme.typography.copy(
                 bodyLarge = MaterialTheme.typography.bodySmall,
             ),

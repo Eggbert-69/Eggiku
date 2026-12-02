@@ -1,5 +1,12 @@
 [
   {
+    "build": 56,
+    "date": "2026-12-02",
+    "changes": [
+      "Reader: the menus no longer get stuck on a deep red you can't read. Colors taken from the page or cover now use a calm palette: dark bars with a soft accent, so icons and text stay readable"
+    ]
+  },
+  {
     "build": 55,
     "date": "2026-12-02",
     "changes": [
