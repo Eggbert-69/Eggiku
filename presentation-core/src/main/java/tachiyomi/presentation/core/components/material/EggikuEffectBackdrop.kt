@@ -238,6 +238,7 @@ fun EggikuEffectBackdrop(modifier: Modifier = Modifier) {
     Canvas(modifier.fillMaxSize()) {
         val t = clock.floatValue
         val a = strength.alpha
+
         @Suppress("NAME_SHADOWING")
         val colors = colors.recolor(colorMode, t)
         when (effect) {

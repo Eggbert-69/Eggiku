@@ -307,9 +307,9 @@ internal fun EggikuThemePreviewCard(
                     .border(1.dp, scheme.outlineVariant.copy(alpha = 0.5f), outer),
             ) {
                 LocalEggikuBackground.current?.let {
-                EggikuBackgroundLayer(it, Modifier.fillMaxWidth().fillMaxHeight())
-            }
-            EggikuEffectLayers(effect, animate = true, modifier = Modifier.fillMaxWidth().fillMaxHeight())
+                    EggikuBackgroundLayer(it, Modifier.fillMaxWidth().fillMaxHeight())
+                }
+                EggikuEffectLayers(effect, animate = true, modifier = Modifier.fillMaxWidth().fillMaxHeight())
                 Column(
                     modifier = Modifier.padding(12.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
