@@ -15,6 +15,7 @@ import android.graphics.ColorMatrix
 import android.graphics.ColorMatrixColorFilter
 import android.graphics.Paint
 import android.graphics.Rect
+import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -291,9 +292,9 @@ class ReaderActivity : BaseActivity() {
                         if (menuVisible || !readerPreferences.eggikuPageTint().get()) return@collectLatest
                         // Once the page has settled, and again in case it was still loading
                         delay(450)
-                        EggikuPageTint.sampleWindow(this@ReaderActivity, lifecycleScope)
+                        EggikuPageTint.sampleWindow(this@ReaderActivity, lifecycleScope, readerBackgroundColor())
                         delay(1_800)
-                        EggikuPageTint.sampleWindow(this@ReaderActivity, lifecycleScope)
+                        EggikuPageTint.sampleWindow(this@ReaderActivity, lifecycleScope, readerBackgroundColor())
                     }
             }
         }
@@ -692,7 +693,8 @@ class ReaderActivity : BaseActivity() {
     override fun onDestroy() {
         super.onDestroy()
         // KMK -->
-        EggikuPageTint.reset()
+        // Folding or unfolding rebuilds the reader: keep the page's colors so the menus don't change
+        if (!isChangingConfigurations) EggikuPageTint.reset()
         EggikuEggTimer.onReaderClosed()
         EggikuTilt.off()
         EggikuAutoScroll.off()
@@ -1108,6 +1110,9 @@ class ReaderActivity : BaseActivity() {
             toast(KMR.strings.tilt_scroll_on_hint, Toast.LENGTH_LONG)
         }
     }
+
+    /** The reader's background behind and beside pages */
+    private fun readerBackgroundColor(): Int? = (binding.readerContainer.background as? ColorDrawable)?.color
 
     @Composable
     private fun seedColorState(): ComposeColor? {

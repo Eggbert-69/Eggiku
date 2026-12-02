@@ -1450,7 +1450,7 @@
     <string name="pref_smooth_scrolling">Smooth scrolling</string>
     <string name="pref_smooth_scrolling_summary">Use the screen\'s highest refresh rate (like 120Hz) everywhere in Eggiku. Turn off to let the phone decide and save some battery</string>
     <string name="pref_theme_packs">Theme packs</string>
-    <string name="pref_theme_packs_summary">Picking a theme with a pack also switches to its app icon, avatar backdrop and reader background</string>
+    <string name="pref_theme_packs_summary">Picking a theme with a pack also switches to its app icon and avatar backdrop</string>
     <string name="reader_background_theme">Theme</string>
     <string name="history_show_chapters">Show the chapters you read</string>
     <string name="history_hide_chapters">Hide the chapters you read</string>
@@ -1745,7 +1745,7 @@
     <string name="theme_studio_scan_prompt">Point at a theme\'s QR code</string>
     <string name="theme_studio_pack">Theme pack</string>
     <string name="theme_studio_pack_title">Bundle it up</string>
-    <string name="theme_studio_pack_summary">A home screen icon, avatar backdrop and reader background in this theme\'s colors</string>
+    <string name="theme_studio_pack_summary">A home screen icon and avatar backdrop in this theme\'s colors</string>
     <string name="theme_studio_pack_make">Make theme pack</string>
     <string name="theme_studio_pack_done">Theme pack made. Confirm the new home screen icon if your phone asks</string>
     <string name="theme_studio_pack_no_icon">Avatar and reader updated. Your launcher can\'t add home screen icons</string>

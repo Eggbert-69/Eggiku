@@ -11,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 import kotlin.math.max
 
 // KMK -->
@@ -30,8 +31,11 @@ object EggikuPageTint {
         mutableColor.value = null
     }
 
-    /** Samples the reader's window; call with the menu hidden so the bars aren't in the picture */
-    fun sampleWindow(activity: Activity, scope: CoroutineScope) {
+    /**
+     * Samples the reader's window; call with the menu hidden so the bars aren't in the picture.
+     * [background] is the reader's own background color: the space beside pages isn't the page
+     */
+    fun sampleWindow(activity: Activity, scope: CoroutineScope, background: Int? = null) {
         val window = activity.window ?: return
         val decor = window.peekDecorView() ?: return
         if (decor.width <= 0 || decor.height <= 0 || !decor.isAttachedToWindow) return
@@ -51,7 +55,7 @@ object EggikuPageTint {
                     }
                     scope.launch(Dispatchers.Default) {
                         val picked = try {
-                            mainColor(bitmap)
+                            mainColor(bitmap, background)
                         } finally {
                             bitmap.recycle()
                         }
@@ -69,7 +73,7 @@ object EggikuPageTint {
     private const val SAMPLE_HEIGHT = 96
 
     /** The strongest hue on the page, if enough of it is in colour */
-    private fun mainColor(bitmap: Bitmap): Int? {
+    private fun mainColor(bitmap: Bitmap, background: Int?): Int? {
         // Skip the top and bottom strips, where the egg timer, page number and mini player sit,
         // so the tint doesn't end up copying itself
         val width = bitmap.width
@@ -86,6 +90,7 @@ object EggikuPageTint {
         val hsv = FloatArray(3)
         var colourful = 0
         for (pixel in pixels) {
+            if (background != null && isNear(pixel, background)) continue
             android.graphics.Color.colorToHSV(pixel, hsv)
             val saturation = hsv[1]
             val value = hsv[2]
@@ -104,5 +109,14 @@ object EggikuPageTint {
         val w = weight[best].takeIf { it > 0f } ?: return null
         return android.graphics.Color.rgb((red[best] / w).toInt(), (green[best] / w).toInt(), (blue[best] / w).toInt())
     }
+
+    private fun isNear(a: Int, b: Int): Boolean {
+        val dr = android.graphics.Color.red(a) - android.graphics.Color.red(b)
+        val dg = android.graphics.Color.green(a) - android.graphics.Color.green(b)
+        val db = android.graphics.Color.blue(a) - android.graphics.Color.blue(b)
+        return abs(dr) + abs(dg) + abs(db) < BACKGROUND_TOLERANCE
+    }
+
+    private const val BACKGROUND_TOLERANCE = 24
 }
 // KMK <--

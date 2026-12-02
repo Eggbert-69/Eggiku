@@ -12,8 +12,9 @@ import uy.kohesive.injekt.api.get
 
 // KMK -->
 /**
- * Eggiku theme packs: picking a wave-four theme can also switch to its matching app icon, avatar
- * backdrop and the reader's "Theme" background. Turn off "Theme packs" in Appearance to keep yours.
+ * Eggiku theme packs: picking a wave-four theme can also switch to its matching app icon and avatar
+ * backdrop. Turn off "Theme packs" in Appearance to keep yours. The reader's background is left
+ * alone, so the space beside pages stays true black.
  */
 object EggikuThemePacks {
 
@@ -29,13 +30,29 @@ object EggikuThemePacks {
             // The icon changes once you leave Eggiku, so picking a theme never closes the app
             EggikuAppIcons.forTheme(theme)?.let { EggikuAppIcons.setWhenAway(it) }
             EggikuAvatars.save(EggikuAvatars.mine().copy(bgPattern = backdropId(theme)))
-            Injekt.get<ReaderPreferences>().readerTheme().set(READER_THEME_BACKGROUND)
         } catch (e: Exception) {
             xLogE("Eggiku: couldn't apply the ${theme.name} theme pack", e)
         }
     }
 
-    /** readerTheme() value for the theme's own background */
-    const val READER_THEME_BACKGROUND = 4
+    /**
+     * Theme packs used to switch the reader to the theme's background, which tinted the space beside
+     * pages. Once: back to black for anyone a pack switched over
+     */
+    fun blackReaderOnce(prefs: UiPreferences = Injekt.get()) {
+        try {
+            val done = prefs.readerBlackFixed()
+            if (done.get()) return
+            done.set(true)
+            val reader = Injekt.get<ReaderPreferences>()
+            if (reader.readerTheme().get() == READER_THEME_BACKGROUND) reader.readerTheme().set(READER_THEME_BLACK)
+        } catch (e: Exception) {
+            xLogE("Eggiku: couldn't put the reader background back to black", e)
+        }
+    }
+
+    /** readerTheme() values: the theme's own background, and black */
+    private const val READER_THEME_BACKGROUND = 4
+    private const val READER_THEME_BLACK = 1
 }
 // KMK <--

@@ -72,11 +72,9 @@ import com.journeyapps.barcodescanner.ScanOptions
 import eu.kanade.presentation.theme.EggikuCustomTheme
 import eu.kanade.presentation.theme.EggikuThemeCodec
 import eu.kanade.presentation.theme.EggikuThemeIcon
-import eu.kanade.presentation.theme.EggikuThemePacks
 import eu.kanade.presentation.theme.eggikuCustomScheme
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatars
 import eu.kanade.tachiyomi.ui.main.MainActivity
-import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.util.system.toast
 import exh.log.xLogE
 import tachiyomi.i18n.MR
@@ -84,8 +82,6 @@ import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.AlertDialog
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.i18n.stringResource
-import uy.kohesive.injekt.Injekt
-import uy.kohesive.injekt.api.get
 
 // KMK -->
 
@@ -425,7 +421,6 @@ object EggikuCustomThemePack {
             EggikuAvatars.save(
                 avatar.copy(bgColor = "#%06X".format(scheme.primary.toArgb() and 0xFFFFFF), bgPattern = pattern),
             )
-            Injekt.get<ReaderPreferences>().readerTheme().set(EggikuThemePacks.READER_THEME_BACKGROUND)
         } catch (e: Exception) {
             xLogE("Eggiku: couldn't apply the custom theme pack", e)
         }

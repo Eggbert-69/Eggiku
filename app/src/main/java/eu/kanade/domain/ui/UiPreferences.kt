@@ -179,6 +179,9 @@ class UiPreferences(
     /** Switch to a different favorite theme each day */
     fun shuffleFavorites() = preferenceStore.getBoolean("eggiku_shuffle_favorites", false)
 
+    /** The reader background was put back to black after theme packs stopped changing it */
+    fun readerBlackFixed() = preferenceStore.getBoolean(Preference.appStateKey("eggiku_reader_black_fixed"), false)
+
     /** The day (epoch day) the favorites were last shuffled */
     fun shuffleDay() = preferenceStore.getLong(Preference.appStateKey("eggiku_shuffle_day"), 0L)
     // KMK <--

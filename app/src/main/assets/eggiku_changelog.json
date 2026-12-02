@@ -1,5 +1,14 @@
 [
   {
+    "build": 55,
+    "date": "2026-12-02",
+    "changes": [
+      "Reader: the space beside pages stays true black. Theme packs no longer switch the reader background to the theme's color, and anyone they switched is put back to black",
+      "Reader: folding or unfolding no longer changes the menu colors. The colors taken from the page you're reading carry over instead of falling back to the cover's",
+      "Reader: the page colors are taken from the page only, not the space around it"
+    ]
+  },
+  {
     "build": 54,
     "date": "2026-12-02",
     "changes": [
