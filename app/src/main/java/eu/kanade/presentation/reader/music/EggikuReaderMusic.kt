@@ -8,6 +8,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -66,7 +67,8 @@ fun rememberEggikuReaderMusicState() = remember { EggikuReaderMusicState() }
 
 /**
  * Eggiku: decides when the reader's mini player shows up.
- * - On its own when music is playing as a chapter opens, or when the series' playlist auto-starts.
+ * - On its own for a few seconds when you start reading with music playing, or when the series'
+ *   playlist auto-starts. Not again on every new chapter.
  * - Then it follows the reader menu: shows when the menu opens, hides when it closes.
  */
 @Composable
@@ -101,25 +103,36 @@ fun EggikuReaderMusic(
     }
     state.playlistLink = link
 
+    // Popping up on its own only lasts a moment, unless the menu is open
+    val menuNow by rememberUpdatedState(menuVisible)
+    var peek by remember { mutableStateOf(0) }
+    LaunchedEffect(peek) {
+        if (peek == 0) return@LaunchedEffect
+        state.shown = true
+        delay(PEEK_MILLIS)
+        if (!menuNow) state.shown = false
+    }
+
     // Auto-start once per reading session
     var autoStarted by rememberSaveable(mangaId) { mutableStateOf(false) }
     LaunchedEffect(mangaId, link) {
         if (autoStarted || mangaId == null || link == null) return@LaunchedEffect
         if (!preferences.seriesAutoStart(mangaId).get()) return@LaunchedEffect
         autoStarted = true
-        if (EggikuMusic.nowPlaying.value?.isPlaying == true) {
-            state.shown = true
-            return@LaunchedEffect
-        }
-        state.shown = true
+        peek++
+        if (EggikuMusic.nowPlaying.value?.isPlaying == true) return@LaunchedEffect
         EggikuMusic.openPlaylist(context, link)
     }
 
-    // A chapter opening with music already playing brings the player up
+    // Starting to read with music already playing shows the player once, not on every chapter
+    var announced by rememberSaveable(mangaId) { mutableStateOf(false) }
     LaunchedEffect(chapterId) {
-        if (chapterId == null) return@LaunchedEffect
+        if (chapterId == null || announced) return@LaunchedEffect
         delay(400) // let the media session report in
-        if (EggikuMusic.nowPlaying.value?.isPlaying == true) state.shown = true
+        if (EggikuMusic.nowPlaying.value?.isPlaying == true) {
+            announced = true
+            if (!autoStarted) peek++
+        }
     }
 
     // After that, follow the reader menu
@@ -149,4 +162,6 @@ fun EggikuReaderMusic(
         modifier = modifier,
     )
 }
+
+private const val PEEK_MILLIS = 4_000L
 // KMK <--

@@ -1,5 +1,13 @@
 [
   {
+    "build": 57,
+    "date": "2026-12-03",
+    "changes": [
+      "Reader: the music player no longer pops up on every new chapter. It shows once when you start reading with music playing, or when your playlist auto-starts",
+      "Reader: when the music player pops up on its own, it hides again after a few seconds instead of staying stuck at the bottom. Opening the menu still brings it back"
+    ]
+  },
+  {
     "build": 56,
     "date": "2026-12-02",
     "changes": [
