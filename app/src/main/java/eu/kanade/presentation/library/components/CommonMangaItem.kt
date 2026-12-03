@@ -47,6 +47,7 @@ import eu.kanade.presentation.manga.components.RatioSwitchToPanorama
 import exh.debug.DebugToggles
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.BadgeGroup
+import tachiyomi.presentation.core.components.material.eggikuListItem
 import tachiyomi.presentation.core.components.material.eggikuPop
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.selectedBackground
@@ -401,6 +402,7 @@ private fun GridItemSelectable(
     Box(
         modifier = modifier
             // KMK -->
+            .eggikuListItem()
             .eggikuPop(isSelected, peak = 1.06f)
             // KMK <--
             .clip(MaterialTheme.shapes.small)
@@ -453,6 +455,9 @@ fun MangaListItem(
     // KMK <--
     Row(
         modifier = Modifier
+            // KMK -->
+            .eggikuListItem()
+            // KMK <--
             .selectedBackground(isSelected)
             .height(56.dp)
             .combinedClickable(

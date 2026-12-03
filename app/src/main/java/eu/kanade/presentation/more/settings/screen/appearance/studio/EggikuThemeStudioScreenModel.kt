@@ -39,6 +39,7 @@ import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.EggikuEffectColors
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
+import tachiyomi.presentation.core.components.material.EggikuMotion
 import tachiyomi.presentation.core.components.material.EggikuTopBarStyle
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -71,7 +72,7 @@ class EggikuThemeStudioScreenModel(
     },
 ) {
 
-    enum class Section { COLORS, STYLE, EFFECTS, SHARE }
+    enum class Section { COLORS, STYLE, EFFECTS, MOTION, SHARE }
 
     /** Corners, glass, tab bar, font and spacing: for the whole app, not one theme */
     @Immutable
@@ -93,6 +94,7 @@ class EggikuThemeStudioScreenModel(
         val glassTint: Int,
         val glassGrain: Int,
         val topBar: EggikuTopBarStyle,
+        val motion: EggikuMotion,
     ) {
         /** How many choices differ from [other] */
         fun changesFrom(other: StyleDraft): Int = fields().zip(other.fields()).count { (a, b) -> a != b }
@@ -100,7 +102,7 @@ class EggikuThemeStudioScreenModel(
         private fun fields(): List<Any> = listOf(
             corners, glass, glassStrength, flatTabBar, font, compactLists, effects, effectStrength,
             effectColors, backgroundStyle, backgroundImage, backgroundBlur, backgroundDim, textScale, glassTint,
-            glassGrain, topBar,
+            glassGrain, topBar, motion,
         )
 
         val background: EggikuBackground?
@@ -130,6 +132,7 @@ class EggikuThemeStudioScreenModel(
                 glassTint = prefs.glassTint().get(),
                 glassGrain = prefs.glassGrain().get(),
                 topBar = prefs.topBarStyle().get(),
+                motion = EggikuMotion.decode(prefs.eggikuMotion().get()),
             )
         }
     }
@@ -289,6 +292,7 @@ class EggikuThemeStudioScreenModel(
         prefs.glassTint().set(style.glassTint)
         prefs.glassGrain().set(style.glassGrain)
         prefs.topBarStyle().set(style.topBar)
+        prefs.eggikuMotion().set(style.motion.encode())
         removeUnusedPictures(style.backgroundImage)
         mutableState.update { it.copy(savedStyle = style) }
     }

@@ -32,7 +32,9 @@ import eu.kanade.tachiyomi.data.eggling.EgglingStage
 import eu.kanade.tachiyomi.data.eggling.EgglingState
 import eu.kanade.tachiyomi.data.eggling.EgglingTrait
 import eu.kanade.tachiyomi.data.eggling.EgglingVisitor
+import kotlinx.coroutines.delay
 import tachiyomi.presentation.core.components.material.EggikuEffect
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.material.rememberReduceMotion
 import kotlin.math.PI
 import kotlin.math.cos
@@ -105,13 +107,29 @@ fun EgglingVisitor.look(scheme: ColorScheme): EgglingLook {
     )
 }
 
-/** An Eggling that bobs, blinks and hops (with hearts) when you pet it */
+/**
+ * An Eggling that bobs, blinks and hops (with hearts) when you pet it. With Motion > Eggling moves on
+ * it also wiggles now and then, and hops hello when [hopOnShow] (the More tab)
+ */
 @Composable
-fun EgglingView(look: EgglingLook, modifier: Modifier = Modifier, onPet: (() -> Unit)? = null) {
-    val still = rememberReduceMotion()
+fun EgglingView(
+    look: EgglingLook,
+    modifier: Modifier = Modifier,
+    onPet: (() -> Unit)? = null,
+    hopOnShow: Boolean = false,
+) {
+    val motion = LocalEggikuMotion.current
+    val still = rememberReduceMotion() || motion.still
+    val lively = motion.egglingIdle && !motion.reduceMotion
     val clock = remember { mutableFloatStateOf(1.3f) }
     val petAt = remember { mutableFloatStateOf(-10f) }
+    val hopAt = remember { mutableFloatStateOf(-10f) }
     val currentOnPet = rememberUpdatedState(onPet)
+    LaunchedEffect(hopOnShow, lively, still) {
+        if (!hopOnShow || !lively || still) return@LaunchedEffect
+        delay(HELLO_DELAY_MILLIS)
+        hopAt.floatValue = clock.floatValue
+    }
     LaunchedEffect(still) {
         if (still) return@LaunchedEffect
         val start = withFrameNanos { it } - (clock.floatValue * 1e9f).toLong()
@@ -129,11 +147,30 @@ fun EgglingView(look: EgglingLook, modifier: Modifier = Modifier, onPet: (() -> 
     ) {
         val t = clock.floatValue
         val since = t - petAt.floatValue
-        val hop = if (since in 0f..HOP_SECONDS) since / HOP_SECONDS else -1f
-        drawEggling(look, t, hop)
+        val sinceHello = t - hopAt.floatValue
+        val hop = when {
+            since in 0f..HOP_SECONDS -> since / HOP_SECONDS
+            sinceHello in 0f..HOP_SECONDS -> sinceHello / HOP_SECONDS
+            else -> -1f
+        }
+        // Now and then a little wiggle, rocking on its feet
+        val wiggle = if (lively && !still) {
+            val local = t % WIGGLE_EVERY_SECONDS
+            if (local < WIGGLE_SECONDS) sin(local * TAU * 3f) * WIGGLE_DEGREES * (1f - local / WIGGLE_SECONDS) else 0f
+        } else {
+            0f
+        }
+        rotate(degrees = wiggle, pivot = Offset(size.width / 2, size.height * 0.92f)) {
+            drawEggling(look, t, hop)
+        }
         if (since in 0f..HEARTS_SECONDS) drawHearts(since / HEARTS_SECONDS)
     }
 }
+
+private const val HELLO_DELAY_MILLIS = 250L
+private const val WIGGLE_EVERY_SECONDS = 7f
+private const val WIGGLE_SECONDS = 0.9f
+private const val WIGGLE_DEGREES = 7f
 
 private const val HOP_SECONDS = 0.6f
 private const val HEARTS_SECONDS = 1.2f

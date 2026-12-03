@@ -62,6 +62,7 @@ import coil3.compose.AsyncImage
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
+import eu.kanade.presentation.theme.EggikuTapProvider
 import eu.kanade.presentation.theme.EggikuThemeColorRole
 import eu.kanade.presentation.theme.EggikuThemeIcon
 import eu.kanade.presentation.theme.eggikuScaled
@@ -83,6 +84,7 @@ import tachiyomi.presentation.core.components.material.LocalEggikuEffectColors
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectMotion
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectStrength
 import tachiyomi.presentation.core.components.material.LocalEggikuFlatTabBar
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.material.LocalEggikuTopBar
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
 import tachiyomi.presentation.core.components.material.LocalGlassGrain
@@ -260,13 +262,14 @@ internal fun EggikuStylePreview(style: EggikuThemeStudioScreenModel.StyleDraft, 
         LocalGlassTint provides style.glassTint / 100f,
         LocalGlassGrain provides style.glassGrain / 100f,
         LocalEggikuTopBar provides style.topBar,
+        LocalEggikuMotion provides style.motion,
         LocalEggikuBackground provides style.background,
     ) {
         MaterialTheme(
             colorScheme = MaterialTheme.colorScheme,
             shapes = eggikuShapes(style.corners, style.glass, Shapes()),
             typography = typography,
-            content = content,
+            content = { EggikuTapProvider(content) },
         )
     }
 }

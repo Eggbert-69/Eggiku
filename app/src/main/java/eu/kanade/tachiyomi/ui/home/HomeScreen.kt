@@ -3,14 +3,19 @@ package eu.kanade.tachiyomi.ui.home
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -71,6 +76,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastFilter
 import androidx.compose.ui.util.fastForEach
@@ -104,13 +110,14 @@ import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.EggikuEffect
+import tachiyomi.presentation.core.components.material.EggikuTabMotion
 import tachiyomi.presentation.core.components.material.LocalEggikuEffect
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
 import tachiyomi.presentation.core.components.material.LocalScaffoldExtraBottomInset
 import tachiyomi.presentation.core.components.material.NavigationBar
 import tachiyomi.presentation.core.components.material.NavigationRail
 import tachiyomi.presentation.core.components.material.Scaffold
-import tachiyomi.presentation.core.components.material.rememberReduceMotion
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -220,11 +227,39 @@ object HomeScreen : Screen() {
                             .padding(/* KMK --> */bodyPadding/* KMK <-- */)
                             .consumeWindowInsets(contentPadding),
                     ) {
+                        // KMK -->
+                        val motion = LocalEggikuMotion.current
+                        // KMK <--
                         AnimatedContent(
                             targetState = tabNavigator.current,
                             transitionSpec = {
-                                materialFadeThroughIn(initialScale = 1f, durationMillis = TabFadeDuration) togetherWith
-                                    materialFadeThroughOut(durationMillis = TabFadeDuration)
+                                // KMK -->
+                                // Motion > Tabs
+                                val forward = targetState.options.index > initialState.options.index
+                                when {
+                                    motion.still || motion.tab == EggikuTabMotion.INSTANT -> {
+                                        EnterTransition.None togetherWith ExitTransition.None
+                                    }
+                                    motion.tab == EggikuTabMotion.SLIDE && !motion.reduceMotion -> {
+                                        val slide = motion.spring<IntOffset>(Spring.StiffnessMediumLow)
+                                        val enter = slideInHorizontally(slide) { width ->
+                                            if (forward) width / 3 else -width / 3
+                                        }
+                                        val exit = slideOutHorizontally(motion.tween(200)) { width ->
+                                            if (forward) -width / 3 else width / 3
+                                        }
+                                        (enter + fadeIn(motion.tween(200))) togetherWith
+                                            (exit + fadeOut(motion.tween(150)))
+                                    }
+                                    else -> {
+                                        val fade = motion.ms(TabFadeDuration).coerceAtLeast(1)
+                                        // KMK <--
+                                        materialFadeThroughIn(initialScale = 1f, durationMillis = fade) togetherWith
+                                            materialFadeThroughOut(durationMillis = fade)
+                                        // KMK -->
+                                    }
+                                }
+                                // KMK <--
                             },
                             label = "tabContent",
                             contentKey = { it.key },
@@ -367,13 +402,14 @@ object HomeScreen : Screen() {
         slideTabs[slideKey] = tab
         DisposableEffect(slideKey) { onDispose { slideBounds.remove(slideKey) } }
         val shownSelected = slideHover?.let { it == slideKey } ?: selected
-        val reduceMotion = rememberReduceMotion()
+        val motion = LocalEggikuMotion.current
         val amount by animateFloatAsState(
             targetValue = if (shownSelected) 1f else 0f,
-            animationSpec = if (reduceMotion) {
-                snap()
-            } else {
-                spring(dampingRatio = 0.6f, stiffness = Spring.StiffnessMediumLow)
+            // Motion > Tabs: Bounce stretches the highlight over with a wobble, Instant snaps it
+            animationSpec = when {
+                motion.still || motion.tab == EggikuTabMotion.INSTANT -> snap()
+                motion.tab == EggikuTabMotion.BOUNCE -> motion.spring(Spring.StiffnessMediumLow)
+                else -> motion.tween(200)
             },
             label = "tabPill",
         )
@@ -534,7 +570,9 @@ object HomeScreen : Screen() {
     private fun Modifier.eggikuTabTapAnimation(tab: eu.kanade.presentation.util.Tab): Modifier {
         val tabNavigator = LocalTabNavigator.current
         val selected = tabNavigator.current::class == tab::class
-        val reduceMotion = rememberReduceMotion()
+        val motion = LocalEggikuMotion.current
+        // The little icon dances are part of Motion > Tabs > Bounce
+        val reduceMotion = motion.still || motion.reduceMotion || motion.tab != EggikuTabMotion.BOUNCE
         val rotation = remember { Animatable(0f) }
         val scaleX = remember { Animatable(1f) }
         val scaleY = remember { Animatable(1f) }

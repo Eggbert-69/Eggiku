@@ -30,10 +30,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImagePainter
 import coil3.compose.SubcomposeAsyncImage
+import coil3.request.ImageRequest
 import eu.kanade.presentation.manga.components.MangaCover.Companion.COVER_TEMPLATE_SIZE_BIG
 import eu.kanade.presentation.manga.components.MangaCover.Companion.COVER_TEMPLATE_SIZE_MEDIUM
 import eu.kanade.presentation.manga.components.MangaCover.Companion.COVER_TEMPLATE_SIZE_NORMAL
 import eu.kanade.presentation.manga.components.MangaCover.Size
+import eu.kanade.presentation.util.LocalEggikuSharedScopes
 import eu.kanade.tachiyomi.R
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.asMangaCover
@@ -76,6 +78,9 @@ enum class MangaCover(val ratio: Float) {
         // KMK <--
 
         val modifierColored = modifier
+            // KMK -->
+            .eggikuSharedCover(data)
+            // KMK <--
             .aspectRatio(ratio)
             .clip(shape)
             // KMK -->
@@ -223,3 +228,23 @@ internal const val RatioSwitchToPanorama = 0.75f
 
 internal val CoverPlaceholderColor = Color(0x1F888888)
 internal val CoverPlaceholderOnBgColor = Color(0x8F888888)
+
+// KMK -->
+/**
+ * With Motion > Screens > Shared cover, links this cover to the same manga's cover on the next screen,
+ * so it flies from one to the other
+ */
+@Composable
+private fun Modifier.eggikuSharedCover(data: Any?): Modifier {
+    val scopes = LocalEggikuSharedScopes.current ?: return this
+    val model = (data as? ImageRequest)?.data ?: data
+    val id = when (model) {
+        is DomainMangaCover -> model.mangaId
+        is Manga -> model.id
+        else -> return this
+    }
+    return with(scopes.shared) {
+        this@eggikuSharedCover.sharedElement(rememberSharedContentState("eggiku-cover-$id"), scopes.animated)
+    }
+}
+// KMK <--

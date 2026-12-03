@@ -47,7 +47,10 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.launch
+import tachiyomi.presentation.core.components.material.EggikuSheetMotion
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
+import tachiyomi.presentation.core.components.material.eggikuAppear
 import kotlin.math.roundToInt
 
 @Composable
@@ -94,7 +97,10 @@ fun AdaptiveSheet(
                     )
                     .systemBarsPadding()
                     .padding(vertical = 16.dp)
-                    .then(modifier),
+                    .then(modifier)
+                    // KMK -->
+                    .eggikuAppear(),
+                // KMK <--
                 shape = MaterialTheme.shapes.extraLarge,
                 // KMK -->
                 color = if (LocalGlassEnabled.current) {
@@ -185,7 +191,10 @@ fun AdaptiveSheet(
                         flingBehavior = flingBehavior,
                     )
                     .navigationBarsPadding()
-                    .statusBarsPadding(),
+                    .statusBarsPadding()
+                    // KMK -->
+                    .eggikuAppear(),
+                // KMK <--
                 shape = MaterialTheme.shapes.extraLarge,
                 // KMK -->
                 color = if (LocalGlassEnabled.current) {
@@ -203,8 +212,20 @@ fun AdaptiveSheet(
                 },
             )
 
+            // KMK -->
+            val sheetMotion = LocalEggikuMotion.current
+            // KMK <--
             LaunchedEffect(anchoredDraggableState) {
-                scope.launch { anchoredDraggableState.animateTo(0) }
+                // KMK -->
+                // Pop and Drop bring the sheet in their own way, from where it sits
+                if (sheetMotion.sheet != EggikuSheetMotion.SLIDE || sheetMotion.still) {
+                    scope.launch { anchoredDraggableState.snapTo(0) }
+                } else {
+                    // KMK <--
+                    scope.launch { anchoredDraggableState.animateTo(0) }
+                    // KMK -->
+                }
+                // KMK <--
                 snapshotFlow { anchoredDraggableState.settledValue }
                     .drop(1)
                     .filter { it == 1 }

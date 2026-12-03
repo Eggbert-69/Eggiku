@@ -60,6 +60,9 @@ import eu.kanade.domain.source.interactor.GetIncognitoState
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.presentation.components.AppStateBanners
 import eu.kanade.presentation.components.DownloadedOnlyBannerBackgroundColor
+import eu.kanade.presentation.components.EggikuCelebrationHost
+import eu.kanade.presentation.components.EggikuThemeReveal
+import eu.kanade.presentation.components.EggikuThemeRevealOverlay
 import eu.kanade.presentation.components.IncognitoModeBannerBackgroundColor
 import eu.kanade.presentation.components.IndexingBannerBackgroundColor
 import eu.kanade.presentation.components.RestoringBannerBackgroundColor
@@ -220,10 +223,20 @@ class MainActivity : BaseActivity() {
     // KMK <--
 
     // KMK -->
-    /** Koi Pond's ripples start where you touch; the touch itself carries on as normal */
+    /**
+     * Koi Pond's ripples start where you touch, and so do the Zoom screen animation and the theme
+     * switch circle; the touch itself carries on as normal
+     */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) EggikuEffectEvents.tap(ev.x, ev.y)
+        EggikuThemeReveal.onTouch(this, ev)
         return super.dispatchTouchEvent(ev)
+    }
+
+    /** Switching themes reloads the screen: take a picture of the old colors first, for the reveal */
+    override fun recreate() {
+        EggikuThemeReveal.capture(this)
+        super.recreate()
     }
     // KMK <--
 
@@ -387,6 +400,11 @@ class MainActivity : BaseActivity() {
                                     .background(MaterialTheme.colorScheme.surfaceContainer),
                             )
                         }
+
+                        // KMK -->
+                        EggikuCelebrationHost()
+                        EggikuThemeRevealOverlay()
+                        // KMK <--
                     }
                 }
 

@@ -1,5 +1,22 @@
 [
   {
+    "build": 58,
+    "date": "2026-12-03",
+    "changes": [
+      "New Motion tab in the theme customizer, with a Try it area to test taps, covers, dialogs and celebrations before saving",
+      "Speed (Relaxed, Normal, Quick, Instant), Bounciness (Calm, Springy, Extra bouncy) and Reduce motion for every animation at once",
+      "Screens: Slide, Rise (fades in drifting up), Zoom (grows out from what you tapped) or Cover (the cover you tapped flies into place on the manga page)",
+      "Tabs: Instant, Fade, Slide or Bounce (the icon does its move and the highlight stretches over)",
+      "Library and lists: covers Cascade in one after another, Fade in, Squish when pressed, or nothing",
+      "Taps: Spring, Ripple or an accent Glow, plus optional haptics for saving a theme, badges and rank ups",
+      "Sheets and dialogs: Slide up, Pop or Drop",
+      "Reader: page turns can Slide, Curl, Flip or Fade in paged mode, and the menu can Slide, Fade or Float in",
+      "Earning a badge shows Confetti, a Spotlight or a Stamp on screen; ranking up shows a Burst or an egg cracking open",
+      "Your Eggling wiggles now and then and hops hello when you open the More tab",
+      "Switching themes spreads the new colors out in a circle from your tap instead of a blink"
+    ]
+  },
+  {
     "build": 57,
     "date": "2026-12-03",
     "changes": [

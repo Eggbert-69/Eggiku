@@ -1,6 +1,7 @@
 package eu.kanade.presentation.theme
 
 import android.content.Context
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
@@ -100,16 +101,21 @@ import tachiyomi.presentation.core.components.LocalLargeBadges
 import tachiyomi.presentation.core.components.material.EggikuBackground
 import tachiyomi.presentation.core.components.material.EggikuBackgroundStyle
 import tachiyomi.presentation.core.components.material.EggikuCorners
+import tachiyomi.presentation.core.components.material.EggikuMotion
+import tachiyomi.presentation.core.components.material.EggikuMotionSpeed
 import tachiyomi.presentation.core.components.material.LocalEggikuBackground
 import tachiyomi.presentation.core.components.material.LocalEggikuCompactLists
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.LocalEggikuFlatTabBar
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.material.LocalEggikuTopBar
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
 import tachiyomi.presentation.core.components.material.LocalGlassGrain
 import tachiyomi.presentation.core.components.material.LocalGlassStrength
 import tachiyomi.presentation.core.components.material.LocalGlassTint
 import tachiyomi.presentation.core.components.material.LocalGlibGlorb
+import tachiyomi.presentation.core.components.material.eggikuTapIndication
+import tachiyomi.presentation.core.components.material.rememberReduceMotion
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.File
@@ -177,6 +183,12 @@ private fun GlassProvider(content: @Composable () -> Unit) {
     val glassGrain = remember { uiPreferences.glassGrain().get() }
     val topBar = remember { uiPreferences.topBarStyle().get() }
     val background = remember { uiPreferences.eggikuBackground() }
+    // Motion tab; the phone's "Remove animations" turns all of it off
+    val systemStill = rememberReduceMotion()
+    val motion = remember(systemStill) {
+        EggikuMotion.decode(uiPreferences.eggikuMotion().get())
+            .let { if (systemStill) it.copy(speed = EggikuMotionSpeed.INSTANT) else it }
+    }
     CompositionLocalProvider(
         LocalGlassEnabled provides glassEnabled,
         LocalLargeBadges provides largeBadges,
@@ -188,6 +200,7 @@ private fun GlassProvider(content: @Composable () -> Unit) {
         LocalGlassGrain provides glassGrain / 100f,
         LocalEggikuTopBar provides topBar,
         LocalEggikuBackground provides background,
+        LocalEggikuMotion provides motion,
     ) {
         EggikuEffectsProvider { GlassContent(glassEnabled, corners, content) }
     }
@@ -202,8 +215,21 @@ private fun GlassContent(glassEnabled: Boolean, corners: EggikuCorners, content:
         // Corners on cards, covers, menus, sheets and dialogs, as picked in the theme customizer
         shapes = eggikuShapes(corners, glassEnabled, MaterialTheme.shapes),
         typography = EggikuFonts.apply(MaterialTheme.typography, font).eggikuScaled(textScale),
-        content = content,
+        content = { EggikuTapProvider(content) },
     )
+}
+
+/** The tap look from Motion > Taps for anything that uses the default tap effect */
+@Composable
+fun EggikuTapProvider(content: @Composable () -> Unit) {
+    val motion = LocalEggikuMotion.current
+    val accent = MaterialTheme.colorScheme.primary
+    val tap = remember(motion, accent) { eggikuTapIndication(motion, accent) }
+    if (tap == null) {
+        content()
+    } else {
+        CompositionLocalProvider(LocalIndication provides tap, content = content)
+    }
 }
 
 /** The background picked in the theme customizer, or null for plain */

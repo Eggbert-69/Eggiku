@@ -39,7 +39,8 @@ fun AlertDialog(
             EggikuBlurBehind()
             confirmButton()
         },
-        modifier = modifier,
+        // Pop or Drop from Motion > Sheets and dialogs
+        modifier = modifier.eggikuAppear(),
         dismissButton = dismissButton,
         icon = icon,
         title = title,

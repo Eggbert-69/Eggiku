@@ -138,6 +138,9 @@ abstract class PagerViewer(
         pager.offscreenPageLimit = 1
         pager.id = R.id.reader_pager
         pager.adapter = adapter
+        // KMK -->
+        pager.applyEggikuPageTurn(vertical = this is VerticalPagerViewer, rtl = this is R2LPagerViewer)
+        // KMK <--
         pager.addOnPageChangeListener(pagerListener)
         pager.tapListener = { event ->
             val viewPosition = IntArray(2)

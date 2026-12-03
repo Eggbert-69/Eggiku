@@ -1,13 +1,15 @@
 package eu.kanade.presentation.reader.appbars
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideIn
+import androidx.compose.animation.slideOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -35,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.reader.components.ChapterNavigator
 import eu.kanade.presentation.reader.music.EggikuReaderMusic
@@ -49,7 +52,9 @@ import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.ImmutableSet
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.EggikuReaderMenuMotion
 import tachiyomi.presentation.core.components.material.GlassDefaults
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
 import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.components.material.padding
@@ -58,8 +63,48 @@ import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
-private val readerBarsSlideAnimationSpec = tween<IntOffset>(200)
-private val readerBarsFadeAnimationSpec = tween<Float>(150)
+// KMK -->
+/** Which side of the screen a reader bar sits on */
+private enum class BarEdge { TOP, BOTTOM, START, END }
+
+/** The reader menu coming in, as picked under Motion > Reader menu */
+@Composable
+private fun readerBarEnter(edge: BarEdge): EnterTransition {
+    val motion = LocalEggikuMotion.current
+    val fade = fadeIn(motion.tween(150))
+    if (motion.still) return EnterTransition.None
+    if (motion.reduceMotion) return fade
+    return when (motion.readerMenu) {
+        EggikuReaderMenuMotion.FADE -> fade
+        EggikuReaderMenuMotion.SLIDE -> slideIn(motion.tween(200)) { edge.offset(it, 1f) } + fade
+        // Drifts in a little way with a soft settle
+        EggikuReaderMenuMotion.FLOAT -> slideIn(motion.spring(Spring.StiffnessLow)) { edge.offset(it, 0.25f) } +
+            scaleIn(motion.spring(Spring.StiffnessLow), initialScale = 0.94f) + fade
+    }
+}
+
+/** The reader menu going away, as picked under Motion > Reader menu */
+@Composable
+private fun readerBarExit(edge: BarEdge): ExitTransition {
+    val motion = LocalEggikuMotion.current
+    val fade = fadeOut(motion.tween(150))
+    if (motion.still) return ExitTransition.None
+    if (motion.reduceMotion) return fade
+    return when (motion.readerMenu) {
+        EggikuReaderMenuMotion.FADE -> fade
+        EggikuReaderMenuMotion.SLIDE -> slideOut(motion.tween(200)) { edge.offset(it, 1f) } + fade
+        EggikuReaderMenuMotion.FLOAT -> slideOut(motion.tween(180)) { edge.offset(it, 0.25f) } +
+            scaleOut(motion.tween(180), targetScale = 0.94f) + fade
+    }
+}
+
+private fun BarEdge.offset(size: IntSize, part: Float): IntOffset = when (this) {
+    BarEdge.TOP -> IntOffset(0, -(size.height * part).toInt())
+    BarEdge.BOTTOM -> IntOffset(0, (size.height * part).toInt())
+    BarEdge.START -> IntOffset(-(size.width * part).toInt(), 0)
+    BarEdge.END -> IntOffset((size.width * part).toInt(), 0)
+}
+// KMK <--
 
 // SY -->
 enum class NavBarType {
@@ -217,10 +262,10 @@ fun ReaderAppBars(
             // KMK <--
             AnimatedVisibility(
                 visible = visible,
-                enter = slideInVertically(initialOffsetY = { -it }, animationSpec = readerBarsSlideAnimationSpec) +
-                    fadeIn(animationSpec = readerBarsFadeAnimationSpec),
-                exit = slideOutVertically(targetOffsetY = { -it }, animationSpec = readerBarsSlideAnimationSpec) +
-                    fadeOut(animationSpec = readerBarsFadeAnimationSpec),
+                // KMK -->
+                enter = readerBarEnter(BarEdge.TOP),
+                exit = readerBarExit(BarEdge.TOP),
+                // KMK <--
             ) {
                 // KMK -->
                 topBars(Modifier)
@@ -242,16 +287,10 @@ fun ReaderAppBars(
                 NavBarType.VerticalLeft -> {
                     androidx.compose.animation.AnimatedVisibility(
                         visible = visible,
-                        enter = slideInHorizontally(
-                            initialOffsetX = { -it },
-                            animationSpec = readerBarsSlideAnimationSpec,
-                        ) +
-                            fadeIn(animationSpec = readerBarsFadeAnimationSpec),
-                        exit = slideOutHorizontally(
-                            targetOffsetX = { -it },
-                            animationSpec = readerBarsSlideAnimationSpec,
-                        ) +
-                            fadeOut(animationSpec = readerBarsFadeAnimationSpec),
+                        // KMK -->
+                        enter = readerBarEnter(BarEdge.START),
+                        exit = readerBarExit(BarEdge.START),
+                        // KMK <--
                         modifier = Modifier
                             .fillMaxHeight()
                             .align(Alignment.CenterStart),
@@ -276,16 +315,10 @@ fun ReaderAppBars(
                 NavBarType.VerticalRight -> {
                     androidx.compose.animation.AnimatedVisibility(
                         visible = visible,
-                        enter = slideInHorizontally(
-                            initialOffsetX = { it },
-                            animationSpec = readerBarsSlideAnimationSpec,
-                        ) +
-                            fadeIn(animationSpec = readerBarsFadeAnimationSpec),
-                        exit = slideOutHorizontally(
-                            targetOffsetX = { it },
-                            animationSpec = readerBarsSlideAnimationSpec,
-                        ) +
-                            fadeOut(animationSpec = readerBarsFadeAnimationSpec),
+                        // KMK -->
+                        enter = readerBarEnter(BarEdge.END),
+                        exit = readerBarExit(BarEdge.END),
+                        // KMK <--
                         modifier = Modifier
                             .fillMaxHeight()
                             .align(Alignment.CenterEnd),
@@ -323,10 +356,10 @@ fun ReaderAppBars(
 
         AnimatedVisibility(
             visible = visible,
-            enter = slideInVertically(initialOffsetY = { it }, animationSpec = readerBarsSlideAnimationSpec) +
-                fadeIn(animationSpec = readerBarsFadeAnimationSpec),
-            exit = slideOutVertically(targetOffsetY = { it }, animationSpec = readerBarsSlideAnimationSpec) +
-                fadeOut(animationSpec = readerBarsFadeAnimationSpec),
+            // KMK -->
+            enter = readerBarEnter(BarEdge.BOTTOM),
+            exit = readerBarExit(BarEdge.BOTTOM),
+            // KMK <--
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
                 // KMK -->

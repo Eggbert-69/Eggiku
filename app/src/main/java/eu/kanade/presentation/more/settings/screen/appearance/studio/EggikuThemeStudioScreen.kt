@@ -71,6 +71,7 @@ import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.LocalEggikuEffect
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.rememberEggikuHaptics
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
@@ -104,7 +105,9 @@ class EggikuThemeStudioScreen(private val importCode: String? = null) : Screen()
         var showThemes by remember { mutableStateOf(false) }
         var showLeave by remember { mutableStateOf(false) }
         val restart: () -> Unit = { (context as? Activity)?.let { ActivityCompat.recreate(it) } }
+        val haptics = rememberEggikuHaptics()
         val save: () -> Unit = {
+            haptics()
             screenModel.saveAndUse(defaultName)
             context.toast(savedText)
             restart()
@@ -155,6 +158,10 @@ class EggikuThemeStudioScreen(private val importCode: String? = null) : Screen()
                     },
                     selected = state.draft.eggikuEffect,
                     onSelect = screenModel::setEffect,
+                )
+                Section.MOTION -> EggikuMotionSection(
+                    style = state.style,
+                    onChange = screenModel::changeStyle,
                 )
                 Section.SHARE -> EggikuShareSection(
                     state = state,
@@ -406,6 +413,7 @@ private fun Section.title() = when (this) {
     Section.COLORS -> KMR.strings.theme_studio_tab_colors
     Section.STYLE -> KMR.strings.theme_studio_tab_style
     Section.EFFECTS -> KMR.strings.theme_studio_tab_effects
+    Section.MOTION -> KMR.strings.theme_studio_tab_motion
     Section.SHARE -> KMR.strings.theme_studio_tab_share
 }
 

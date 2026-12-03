@@ -74,6 +74,7 @@ import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.connections.service.ConnectionsPreferences
 import eu.kanade.domain.manga.model.readingMode
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.presentation.components.EggikuCelebrationHost
 import eu.kanade.presentation.eggling.EgglingCameo
 import eu.kanade.presentation.reader.ChapterListDialog
 import eu.kanade.presentation.reader.DisplayRefreshHost
@@ -472,6 +473,8 @@ class ReaderActivity : BaseActivity() {
                         .align(Alignment.BottomEnd)
                         .padding(end = 12.dp, bottom = 72.dp),
                 )
+                // Badges and rank-ups earned while reading
+                EggikuCelebrationHost()
                 // KMK <--
                 if (!state.menuVisible && showPageNumber) {
                     ReaderPageIndicator(

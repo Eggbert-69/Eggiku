@@ -167,6 +167,9 @@ class UiPreferences(
     /** 0..30: grain in frosted glass, in percent */
     fun glassGrain() = preferenceStore.getInt("eggiku_glass_grain", (DEFAULT_GLASS_GRAIN * 100).toInt())
 
+    /** Every animation choice from the theme customizer's Motion tab, encoded by EggikuMotion */
+    fun eggikuMotion() = preferenceStore.getString("eggiku_motion", "")
+
     /** How the bar at the top of screens looks */
     fun topBarStyle() = preferenceStore.getEnum("eggiku_top_bar", EggikuTopBarStyle.FROSTED)
 

@@ -171,6 +171,7 @@ fun EgglingCard(modifier: Modifier = Modifier) {
             look = look,
             modifier = Modifier.size(84.dp),
             onPet = { Eggling.update { it.copy(pets = it.pets + 1) } },
+            hopOnShow = true,
         )
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(

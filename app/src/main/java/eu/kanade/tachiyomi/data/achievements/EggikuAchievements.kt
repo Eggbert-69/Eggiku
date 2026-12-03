@@ -7,6 +7,7 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.domain.ui.model.SecretHuntThemes
+import eu.kanade.presentation.components.EggikuCelebrations
 import eu.kanade.presentation.more.settings.screen.EggikuHiddenThemes
 import eu.kanade.presentation.more.stats.EggikuStatsFormat
 import eu.kanade.tachiyomi.R
@@ -495,9 +496,9 @@ object EggikuAchievements {
         val facts = facts()
         val avatarBefore = EggikuAvatarProgress.mine()
         val newOnes = checkNew(facts)
+        val avatarAfter = EggikuAvatarProgress.mine()
         val newAvatarItems = EggikuAvatarCatalog.get(context).let { catalog ->
-            val after = EggikuAvatarProgress.mine()
-            catalog.parts.count { after.isUnlocked(catalog, it) && !avatarBefore.isUnlocked(catalog, it) }
+            catalog.parts.count { avatarAfter.isUnlocked(catalog, it) && !avatarBefore.isUnlocked(catalog, it) }
         }
         // Hidden themes earned by reading
         val themes = buildList {
@@ -535,9 +536,20 @@ object EggikuAchievements {
             seeded().set(true)
             return
         }
+        // A new egg point to spend in the rank tree: celebrate on screen if the app is open
+        if (avatarAfter.standing.points > avatarBefore.standing.points) {
+            EggikuCelebrations.celebrate(
+                EggikuCelebrations.Event.RankUp(context.stringResource(KMR.strings.motion_rank_up_line)),
+            )
+        }
         // Several tiers of the same ladder at once: only mention the highest
         val shown = newOnes.reversed().distinctBy { it.title }.reversed()
         val first = shown.lastOrNull() ?: return
+        shown.lastOrNull()?.let { badge ->
+            val name = badge.tierName?.let { "${context.stringResource(badge.title)}: ${context.stringResource(it)}" }
+                ?: context.stringResource(badge.title)
+            EggikuCelebrations.celebrate(EggikuCelebrations.Event.Badge(badge.emoji, name))
+        }
         context.notify(ID, Notifications.CHANNEL_COMMON) {
             setSmallIcon(R.drawable.ic_komikku)
             setColor(ContextCompat.getColor(context, R.color.ic_launcher))

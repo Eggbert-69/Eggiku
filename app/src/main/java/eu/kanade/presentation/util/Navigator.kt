@@ -3,11 +3,26 @@ package eu.kanade.presentation.util
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.SharedTransitionScope
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ProvidableCompositionLocal
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import cafe.adriel.voyager.core.model.ScreenModel
 import cafe.adriel.voyager.core.model.ScreenModelStore
 import cafe.adriel.voyager.core.screen.Screen
@@ -24,6 +39,10 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.plus
 import soup.compose.material.motion.animation.materialSharedAxisX
 import soup.compose.material.motion.animation.rememberSlideDistance
+import tachiyomi.presentation.core.components.material.EggikuLastTap
+import tachiyomi.presentation.core.components.material.EggikuMotion
+import tachiyomi.presentation.core.components.material.EggikuScreenMotion
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 
 /**
  * For invoking back press to the parent activity
@@ -66,23 +85,70 @@ fun DefaultNavigatorScreenTransition(
     modifier: Modifier = Modifier,
 ) {
     val slideDistance = rememberSlideDistance()
+    // KMK -->
+    val motion = LocalEggikuMotion.current
     ScreenTransition(
         navigator = navigator,
         transition = {
-            materialSharedAxisX(
+            eggikuScreenTransform(
+                motion = motion,
                 forward = navigator.lastEvent != StackEvent.Pop,
                 slideDistance = slideDistance,
             )
         },
         modifier = modifier,
+        shared = motion.screen == EggikuScreenMotion.SHARED && !motion.still && !motion.reduceMotion,
     )
+    // KMK <--
 }
+
+// KMK -->
+/** Opening and closing screens, as picked under Motion > Screens */
+private fun eggikuScreenTransform(motion: EggikuMotion, forward: Boolean, slideDistance: Int): ContentTransform {
+    if (motion.still) return EnterTransition.None togetherWith ExitTransition.None
+    val fadeIn = fadeIn(motion.tween(220, delay = 60))
+    val fadeOut = fadeOut(motion.tween(140))
+    if (motion.reduceMotion) return fadeIn togetherWith fadeOut
+    return when (motion.screen) {
+        EggikuScreenMotion.SLIDE -> materialSharedAxisX(forward, slideDistance, motion.ms(300).coerceAtLeast(1))
+        EggikuScreenMotion.FADE_RISE -> if (forward) {
+            (fadeIn + slideInVertically(motion.spring(Spring.StiffnessMediumLow)) { it / 12 }) togetherWith fadeOut
+        } else {
+            fadeIn togetherWith (fadeOut + slideOutVertically(motion.tween(200)) { it / 12 })
+        }
+        EggikuScreenMotion.ZOOM -> {
+            val origin = TransformOrigin(EggikuLastTap.x, EggikuLastTap.y)
+            if (forward) {
+                val grow = scaleIn(
+                    animationSpec = motion.spring(Spring.StiffnessMediumLow),
+                    initialScale = 0.8f,
+                    transformOrigin = origin,
+                )
+                (fadeIn + grow) togetherWith (fadeOut + scaleOut(motion.tween(200), targetScale = 1.05f))
+            } else {
+                (fadeIn + scaleIn(motion.tween(260), initialScale = 1.05f)) togetherWith
+                    (fadeOut + scaleOut(motion.tween(200), targetScale = 0.8f))
+            }
+        }
+        // The cover flies on its own; the screens just cross-fade around it
+        EggikuScreenMotion.SHARED -> fadeIn(motion.tween(300)) togetherWith fadeOut(motion.tween(300))
+    }
+}
+
+/** The pieces a shared cover needs to fly between screens; only there with Motion > Screens > Shared cover */
+class EggikuSharedScopes(val shared: SharedTransitionScope, val animated: AnimatedVisibilityScope)
+
+val LocalEggikuSharedScopes = staticCompositionLocalOf<EggikuSharedScopes?> { null }
+// KMK <--
 
 @Composable
 fun ScreenTransition(
     navigator: Navigator,
     transition: AnimatedContentTransitionScope<Screen>.() -> ContentTransform,
     modifier: Modifier = Modifier,
+    // KMK -->
+    shared: Boolean = false,
+    // KMK <--
     content: ScreenTransitionContent = { it.Content() },
 ) {
     // KMK -->
@@ -91,6 +157,27 @@ fun ScreenTransition(
     BackHandler(enabled = navigator.canPop, onBack = navigator::pop)
     // KMK <--
 
+    // KMK -->
+    if (shared) {
+        // Shared cover: covers on both screens are linked, so they fly from one place to the other
+        SharedTransitionLayout(modifier) {
+            val sharedScope = this
+            AnimatedContent(
+                targetState = navigator.lastItem,
+                transitionSpec = transition,
+                label = "transition",
+                contentKey = { it.key },
+            ) { screen ->
+                CompositionLocalProvider(LocalEggikuSharedScopes provides EggikuSharedScopes(sharedScope, this)) {
+                    navigator.saveableState("transition", screen) {
+                        content(screen)
+                    }
+                }
+            }
+        }
+        return
+    }
+    // KMK <--
     AnimatedContent(
         targetState = navigator.lastItem,
         transitionSpec = transition,
