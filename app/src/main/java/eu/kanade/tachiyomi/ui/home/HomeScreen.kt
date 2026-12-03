@@ -235,7 +235,8 @@ object HomeScreen : Screen() {
                             transitionSpec = {
                                 // KMK -->
                                 // Motion > Tabs
-                                val forward = targetState.options.index > initialState.options.index
+                                val forward = TABS.indexOfFirst { it::class == targetState::class } >
+                                    TABS.indexOfFirst { it::class == initialState::class }
                                 when {
                                     motion.still || motion.tab == EggikuTabMotion.INSTANT -> {
                                         EnterTransition.None togetherWith ExitTransition.None
