@@ -28,6 +28,7 @@ import eu.kanade.tachiyomi.data.cook.EggikuCookTimer
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.duplicates.EggikuDuplicatesNotifier
 import eu.kanade.tachiyomi.data.eggikuhealth.EggikuHealthNudges
+import eu.kanade.tachiyomi.data.notification.EggikuNotify
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.shelves.EggikuShelfNotifier
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
@@ -132,6 +133,11 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     // SY <--
 
     private val notifier = LibraryUpdateNotifier(context)
+
+    // KMK -->
+    /** Series whose status changed to ended during this update */
+    private val eggikuEnded = CopyOnWriteArrayList<Manga>()
+    // KMK <--
 
     // KMK -->
     private val libraryUpdateStatus: LibraryUpdateStatus = Injekt.get()
@@ -533,8 +539,22 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         }
         // KMK <--
 
+        // KMK -->
+        // Series that just ended, with the title you'd earn for finishing them
+        try {
+            EggikuNotify.seriesEnded(context, eggikuEnded.toList())
+        } catch (_: Exception) {
+            // Never let this break the update
+        }
+        // KMK <--
+
         if (newUpdates.isNotEmpty()) {
-            notifier.showUpdateNotifications(newUpdates)
+            // KMK -->
+            notifier.showUpdateNotifications(
+                newUpdates,
+                mangaToUpdate.associate { it.manga.id to it.categories },
+            )
+            // KMK <--
             if (hasDownloads.load()) {
                 downloadManager.startDownloads()
             }
@@ -587,6 +607,11 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         )
             .getOrThrow()
 
+        // KMK -->
+        if (update.manga.favorite && !EggikuNotify.hasEnded(manga) && EggikuNotify.hasEnded(update.manga)) {
+            eggikuEnded.add(update.manga)
+        }
+        // KMK <--
         return if (update.manga.favorite) update.newChapters else emptyList()
     }
 

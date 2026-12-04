@@ -1,5 +1,17 @@
 [
   {
+    "build": 64,
+    "date": "2026-12-04",
+    "changes": [
+      "New: Settings → Notifications. Pick a style for new-chapter alerts (Minimal, Detailed or Big picture), and notification colors can follow your theme",
+      "Group updates: one notification with a row of covers instead of one per series",
+      "Quiet hours: new chapters wait overnight and arrive together as one morning summary",
+      "Per-category rules: Every chapter, Only in the summary, or Silent",
+      "New alerts: when a series in your library ends (with the title you'd earn), when you're 3 chapters from a series title, and a morning heads up for series that usually update that day",
+      "The streak reminder has Read a chapter and Skip today buttons, the weekly recap can come with a picture, and badges and titles can play a sound"
+    ]
+  },
+  {
     "build": 63,
     "date": "2026-12-04",
     "changes": [

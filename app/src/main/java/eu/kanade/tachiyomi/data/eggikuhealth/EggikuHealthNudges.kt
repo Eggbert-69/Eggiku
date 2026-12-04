@@ -3,9 +3,9 @@ package eu.kanade.tachiyomi.data.eggikuhealth
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.ContextCompat
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.library.EggikuSourceHealth
+import eu.kanade.tachiyomi.data.notification.EggikuNotify
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.ui.main.EggikuOpen
 import eu.kanade.tachiyomi.ui.main.MainActivity
@@ -91,7 +91,7 @@ object EggikuHealthNudges {
         }
         context.notify(ID_SERIES, Notifications.CHANNEL_COMMON) {
             setSmallIcon(R.drawable.ic_komikku)
-            setColor(ContextCompat.getColor(context, R.color.ic_launcher))
+            setColor(EggikuNotify.color(context))
             if (single != null) {
                 setContentTitle(context.stringResource(KMR.strings.eggiku_nudge_series_title, single.title))
                 setContentText(context.stringResource(KMR.strings.eggiku_nudge_series_text))
@@ -119,7 +119,7 @@ object EggikuHealthNudges {
             val name = Injekt.get<SourceManager>().getOrStub(sourceId).name
             context.notify(ID_SOURCE, Notifications.CHANNEL_COMMON) {
                 setSmallIcon(R.drawable.ic_komikku)
-                setColor(ContextCompat.getColor(context, R.color.ic_launcher))
+                setColor(EggikuNotify.color(context))
                 setContentTitle(context.stringResource(KMR.strings.eggiku_nudge_source_title, name))
                 setContentText(context.stringResource(KMR.strings.eggiku_nudge_source_text))
                 setContentIntent(EggikuOpen.pendingIntent(context, ID_SOURCE, EggikuOpen.MIGRATE_SOURCE, sourceId))

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.GetApp
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Security
@@ -296,6 +297,12 @@ object SettingsMainScreen : Screen() {
         Section(
             titleRes = KMR.strings.settings_group_more,
             items = listOf(
+                Item(
+                    titleRes = KMR.strings.notify_settings,
+                    subtitleRes = KMR.strings.notify_settings_summary,
+                    icon = Icons.Outlined.Notifications,
+                    screen = SettingsNotificationsScreen,
+                ),
                 Item(
                     titleRes = KMR.strings.settings_sources_accounts,
                     subtitleRes = KMR.strings.settings_sources_accounts_summary,

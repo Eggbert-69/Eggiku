@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.LibraryUpdateStatus
 import eu.kanade.tachiyomi.data.download.Downloader
+import eu.kanade.tachiyomi.data.notification.EggikuNotify
 import eu.kanade.tachiyomi.data.notification.NotificationHandler
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
@@ -176,7 +177,31 @@ class LibraryUpdateNotifier(
      *
      * @param updates a list of manga with new updates.
      */
-    fun showUpdateNotifications(updates: List<Pair<Manga, Array<Chapter>>>) {
+    fun showUpdateNotifications(
+        // KMK -->
+        allUpdates: List<Pair<Manga, Array<Chapter>>>,
+        categories: Map<Long, List<Long>> = emptyMap(),
+        // KMK <--
+    ) {
+        // KMK -->
+        // Settings → Notifications: category rules, quiet hours and grouping
+        val plan = EggikuNotify.plan(allUpdates, categories)
+        val updates = plan.visible
+        if (updates.isEmpty()) return
+        if (EggikuNotify.isQuietNow()) {
+            EggikuNotify.hold(updates)
+            return
+        }
+        if (EggikuNotify.groupUpdates().get() && !securityPreferences.hideNotificationContent().get()) {
+            launchUI {
+                EggikuNotify.showGrouped(
+                    context,
+                    updates.map { (manga, chapters) -> EggikuNotify.Entry(manga, chapters.size) },
+                )
+            }
+            return
+        }
+        // KMK <--
         // Parent group notification
         context.notify(
             Notifications.ID_NEW_CHAPTERS,
@@ -206,7 +231,9 @@ class LibraryUpdateNotifier(
             }
 
             setSmallIcon(R.drawable.ic_komikku)
-            setColor(ContextCompat.getColor(context, R.color.ic_launcher))
+            // KMK -->
+            setColor(EggikuNotify.color(context))
+            // KMK <--
             setLargeIcon(notificationBitmap)
 
             setGroup(Notifications.GROUP_NEW_CHAPTERS)
@@ -222,19 +249,24 @@ class LibraryUpdateNotifier(
         if (!securityPreferences.hideNotificationContent().get()) {
             launchUI {
                 context.notify(
-                    updates.map { (manga, chapters) ->
+                    // KMK -->
+                    plan.own.map { (manga, chapters) ->
                         NotificationManagerCompat.NotificationWithIdAndTag(
                             manga.id.hashCode(),
                             createNewChaptersNotification(manga, chapters),
                         )
                     },
+                // KMK <--
                 )
             }
         }
     }
 
     private suspend fun createNewChaptersNotification(manga: Manga, chapters: Array<Chapter>): Notification {
-        val icon = getMangaIcon(manga)
+        // KMK -->
+        val style = EggikuNotify.style().get()
+        val icon = if (style == EggikuNotify.Style.MINIMAL) null else getMangaIcon(manga)
+        // KMK <--
         return context.notificationBuilder(Notifications.CHANNEL_NEW_CHAPTERS) {
             setContentTitle(manga.title)
 
@@ -242,18 +274,24 @@ class LibraryUpdateNotifier(
             setContentText(description)
 
             setSmallIcon(R.drawable.ic_komikku)
-            setColor(ContextCompat.getColor(context, R.color.ic_launcher))
+            // KMK -->
+            setColor(EggikuNotify.color(context))
+            // KMK <--
 
             if (icon != null) {
                 setLargeIcon(icon)
                 // KMK -->
-                setStyle(
-                    NotificationCompat.BigPictureStyle()
-                        .bigPicture(icon)
-                        .bigLargeIcon(notificationBitmap)
-                        .setBigContentTitle(manga.title)
-                        .setSummaryText(description),
-                )
+                if (style == EggikuNotify.Style.BIG_PICTURE) {
+                    setStyle(
+                        NotificationCompat.BigPictureStyle()
+                            .bigPicture(icon)
+                            .bigLargeIcon(notificationBitmap)
+                            .setBigContentTitle(manga.title)
+                            .setSummaryText(description),
+                    )
+                } else {
+                    setStyle(NotificationCompat.BigTextStyle().bigText(description))
+                }
                 // KMK <--
             } else {
                 setStyle(NotificationCompat.BigTextStyle().bigText(description))

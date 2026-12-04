@@ -3,7 +3,7 @@ package eu.kanade.tachiyomi.data.stats
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.ContextCompat
+import androidx.core.app.NotificationCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.PeriodicWorkRequestBuilder
@@ -12,6 +12,8 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.achievements.EggikuAchievements
 import eu.kanade.tachiyomi.data.cook.EggikuCookTimer
 import eu.kanade.tachiyomi.data.eggikuupdate.EggikuUpdates
+import eu.kanade.tachiyomi.data.notification.EggikuNotify
+import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.shelves.EggikuForYou
 import eu.kanade.tachiyomi.data.shelves.EggikuShelfNotifier
@@ -62,7 +64,7 @@ class EggikuStatsWorker(context: Context, params: WorkerParameters) : CoroutineW
                     notified.set(tag)
                     applicationContext.notify(ID_UPDATE, Notifications.CHANNEL_COMMON) {
                         setSmallIcon(R.drawable.ic_komikku)
-                        setColor(ContextCompat.getColor(applicationContext, R.color.ic_launcher))
+                        setColor(EggikuNotify.color(applicationContext))
                         setContentTitle(applicationContext.stringResource(KMR.strings.eggiku_update_notification))
                         setContentText(latest.title)
                         setContentIntent(openApp())
@@ -91,7 +93,7 @@ class EggikuStatsWorker(context: Context, params: WorkerParameters) : CoroutineW
         if (EggikuReadingLog.nightlyReminder().get() && streak.current > 0 && !streak.readToday) {
             applicationContext.notify(ID_REMINDER, Notifications.CHANNEL_COMMON) {
                 setSmallIcon(R.drawable.ic_komikku)
-                setColor(ContextCompat.getColor(applicationContext, R.color.ic_launcher))
+                setColor(EggikuNotify.color(applicationContext))
                 setContentTitle(applicationContext.stringResource(KMR.strings.stats_reminder_title))
                 setContentText(
                     applicationContext.pluralStringResource(
@@ -101,6 +103,17 @@ class EggikuStatsWorker(context: Context, params: WorkerParameters) : CoroutineW
                     ),
                 )
                 setContentIntent(openApp())
+                // Streak saver: straight in, or let today go
+                addAction(
+                    R.drawable.ic_book_24dp,
+                    applicationContext.stringResource(KMR.strings.notify_read_one),
+                    openApp(),
+                )
+                addAction(
+                    R.drawable.ic_close_24dp,
+                    applicationContext.stringResource(KMR.strings.notify_skip_today),
+                    NotificationReceiver.dismissNotificationPendingBroadcast(applicationContext, ID_REMINDER),
+                )
                 setAutoCancel(true)
             }
         }
@@ -122,12 +135,32 @@ class EggikuStatsWorker(context: Context, params: WorkerParameters) : CoroutineW
                     previous.chapters,
                     streak.current,
                 )
+                // A picture of the week, as a card
+                val card = if (EggikuNotify.recapPicture().get()) {
+                    EggikuNotify.recapCard(
+                        applicationContext,
+                        heading = applicationContext.stringResource(KMR.strings.stats_weekly_recap_title),
+                        big = applicationContext.stringResource(KMR.strings.notify_recap_chapters, week.chapters),
+                        lines = listOf(
+                            applicationContext.stringResource(KMR.strings.notify_recap_minutes, week.seconds / 60),
+                            applicationContext.stringResource(KMR.strings.notify_recap_streak, streak.current),
+                        ),
+                    )
+                } else {
+                    null
+                }
                 applicationContext.notify(ID_WEEKLY_RECAP, Notifications.CHANNEL_COMMON) {
                     setSmallIcon(R.drawable.ic_komikku)
-                    setColor(ContextCompat.getColor(applicationContext, R.color.ic_launcher))
+                    setColor(EggikuNotify.color(applicationContext))
                     setContentTitle(applicationContext.stringResource(KMR.strings.stats_weekly_recap_title))
                     setContentText(text)
-                    setStyle(androidx.core.app.NotificationCompat.BigTextStyle().bigText(text))
+                    if (card != null) {
+                        setStyle(
+                            NotificationCompat.BigPictureStyle().bigPicture(card).setSummaryText(text),
+                        )
+                    } else {
+                        setStyle(NotificationCompat.BigTextStyle().bigText(text))
+                    }
                     setContentIntent(openApp())
                     setAutoCancel(true)
                 }
@@ -145,7 +178,7 @@ class EggikuStatsWorker(context: Context, params: WorkerParameters) : CoroutineW
                 val monthName = lastMonthStart.month.getDisplayName(TextStyle.FULL, Locale.getDefault())
                 applicationContext.notify(ID_MONTHLY_WRAP, Notifications.CHANNEL_COMMON) {
                     setSmallIcon(R.drawable.ic_komikku)
-                    setColor(ContextCompat.getColor(applicationContext, R.color.ic_launcher))
+                    setColor(EggikuNotify.color(applicationContext))
                     setContentTitle(applicationContext.stringResource(KMR.strings.stats_monthly_wrap_title, monthName))
                     setContentText(
                         applicationContext.stringResource(KMR.strings.stats_monthly_wrap_text, month.chapters, month.seconds / 3600),

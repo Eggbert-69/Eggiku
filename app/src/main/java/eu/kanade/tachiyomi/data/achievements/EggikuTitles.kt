@@ -96,6 +96,9 @@ object EggikuTitles {
         val earnedOn: LocalDate? = null,
     )
 
+    /** A series title a few chapters away */
+    data class Near(val title: Title, val series: String, val mangaId: Long, val read: Long, val total: Long)
+
     data class GenreProgress(val genre: GenreEntry, val finished: Int, val titles: List<Title>)
 
     data class Snapshot(
@@ -103,6 +106,7 @@ object EggikuTitles {
         val genres: List<GenreProgress>,
         val seriesTotal: Int,
         val worn: Title?,
+        val near: List<Near> = emptyList(),
     ) {
         val earnedCount get() = titles.count { it.earned }
     }
@@ -179,6 +183,12 @@ object EggikuTitles {
             val entry = index[normalize(m.manga.title)] ?: return@forEach
             seriesDone[entry.key] = seriesDone[entry.key] == true || m.ended()
         }
+        // A few chapters from a series title you don't have yet
+        val nearBy = everything
+            .filter { !it.allRead() && it.readCount > 0 && it.totalChapters >= NEAR_MIN_CHAPTERS }
+            .filter { it.totalChapters - it.readCount in 1..NEAR_CHAPTERS }
+            .mapNotNull { m -> index[normalize(m.manga.title)]?.let { it to m } }
+            .filter { (entry, _) -> entry.key !in seriesDone && "s:${entry.key}" !in stored }
 
         val titles = mutableListOf<Title>()
         fun add(
@@ -272,12 +282,26 @@ object EggikuTitles {
         }
 
         val wornKey = wornPref().get()
+        val byKey = titles.associateBy { it.key }
         return Snapshot(
             titles = titles,
             genres = genres,
             seriesTotal = catalog.series.size,
             worn = titles.firstOrNull { it.key == wornKey && it.earned },
-        )
+            near = nearBy.mapNotNull { (entry, m) ->
+                byKey["s:${entry.key}"]?.let { Near(it, entry.series, m.id, m.readCount, m.totalChapters) }
+            },
+        ).also { lastSnapshot = it }
+    }
+
+    /** The latest snapshot, for the "close to a title" alert after a check */
+    @Volatile var lastSnapshot: Snapshot? = null
+        private set
+
+    /** The series title for a manga name, if it's one of the popular ones */
+    fun seriesTitleFor(context: Context, name: String): SeriesEntry? {
+        val wanted = normalize(name)
+        return catalog(context).series.firstOrNull { entry -> entry.names.any { normalize(it) == wanted } }
     }
 
     /** "O:key" or "L:ladder:last|half" to the earned key and the badge's display name */
@@ -319,5 +343,7 @@ object EggikuTitles {
     }
 
     private const val GLIB_GLORB = "f:glib_glorb"
+    private const val NEAR_CHAPTERS = 3
+    private const val NEAR_MIN_CHAPTERS = 10
 }
 // KMK <--

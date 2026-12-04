@@ -1,11 +1,11 @@
 package eu.kanade.tachiyomi.data.shelves
 
 import android.content.Context
-import androidx.core.content.ContextCompat
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.EggikuCoolEgg
 import eu.kanade.tachiyomi.data.duplicates.EggikuDuplicates
+import eu.kanade.tachiyomi.data.notification.EggikuNotify
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.network.GET
 import eu.kanade.tachiyomi.network.NetworkHelper
@@ -460,7 +460,7 @@ object EggikuUniverseSync {
         if (added.isEmpty()) return
         context.notify(ID_ADDED, Notifications.CHANNEL_COMMON) {
             setSmallIcon(R.drawable.ic_komikku)
-            setColor(ContextCompat.getColor(context, R.color.ic_launcher))
+            setColor(EggikuNotify.color(context))
             setContentTitle(context.pluralStringResource(KMR.plurals.universe_added_title, added.size, added.size))
             setContentText(added.take(3).joinToString())
             setContentIntent(EggikuOpen.pendingIntent(context, ID_ADDED, EggikuOpen.SHELVES, EggikuOpen.SHELF_SPINOFFS))

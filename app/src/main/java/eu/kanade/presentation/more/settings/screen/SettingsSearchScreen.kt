@@ -308,6 +308,7 @@ private val settingScreens = listOf(
     SettingsReaderScreen,
     // KMK -->
     SettingsMusicScreen,
+    SettingsNotificationsScreen,
     // KMK <--
     SettingsDownloadScreen,
     SettingsTrackingScreen,

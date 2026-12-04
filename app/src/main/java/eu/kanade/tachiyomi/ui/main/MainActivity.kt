@@ -90,6 +90,8 @@ import eu.kanade.tachiyomi.data.cook.EggikuCookTimer
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
+import eu.kanade.tachiyomi.data.notification.EggikuMorningWorker
+import eu.kanade.tachiyomi.data.notification.EggikuNotify
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.smartdownload.EggikuSmartDownloads
 import eu.kanade.tachiyomi.data.stats.EggikuStatsWorker
@@ -404,6 +406,7 @@ class MainActivity : BaseActivity() {
                         // KMK -->
                         EggikuCelebrationHost()
                         EggikuThemeRevealOverlay()
+                        EggikuNotify.AccentSaver()
                         // KMK <--
                     }
                 }
@@ -648,6 +651,7 @@ class MainActivity : BaseActivity() {
                 // KMK -->
                 try {
                     EggikuStatsWorker.setup(context)
+                    EggikuMorningWorker.setup(context)
                     EggikuCookTimer.checkDue(context)
                     EggikuSmartDownloads.setup(context)
                     EggikuExtensionAutoUpdate.setup(context)

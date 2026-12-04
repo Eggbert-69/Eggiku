@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.data.achievements
 
 import android.content.Context
 import androidx.compose.ui.graphics.Color
-import androidx.core.content.ContextCompat
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
@@ -14,6 +13,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarProgress
 import eu.kanade.tachiyomi.data.avatar.EggikuRankTree
+import eu.kanade.tachiyomi.data.notification.EggikuNotify
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.rating.EggikuRatings
 import eu.kanade.tachiyomi.data.stats.EggikuReadingLog
@@ -521,7 +521,7 @@ object EggikuAchievements {
         themes.forEach { theme ->
             context.notify(ID_THEME + theme.ordinal, Notifications.CHANNEL_COMMON) {
                 setSmallIcon(R.drawable.ic_komikku)
-                setColor(ContextCompat.getColor(context, R.color.ic_launcher))
+                setColor(EggikuNotify.color(context))
                 setContentTitle(
                     context.stringResource(
                         KMR.strings.hidden_theme_earned,
@@ -550,12 +550,14 @@ object EggikuAchievements {
             )
             context.notify(ID_TITLE, Notifications.CHANNEL_COMMON) {
                 setSmallIcon(R.drawable.ic_komikku)
-                setColor(ContextCompat.getColor(context, R.color.ic_launcher))
+                setColor(EggikuNotify.color(context))
                 setContentTitle(context.stringResource(KMR.strings.titles_notify, "${title.emoji} ${title.name}"))
                 setContentText(title.line)
                 setAutoCancel(true)
             }
         }
+        // A few chapters from a series title: one heads up per title
+        EggikuTitles.lastSnapshot?.let { EggikuNotify.closeToTitles(context, it.near) }
         // Several tiers of the same ladder at once: only mention the highest
         val shown = newOnes.reversed().distinctBy { it.title }.reversed()
         val first = shown.lastOrNull() ?: return
@@ -566,7 +568,7 @@ object EggikuAchievements {
         }
         context.notify(ID, Notifications.CHANNEL_COMMON) {
             setSmallIcon(R.drawable.ic_komikku)
-            setColor(ContextCompat.getColor(context, R.color.ic_launcher))
+            setColor(EggikuNotify.color(context))
             val name = first.tierName?.let { "${context.stringResource(first.title)}: ${context.stringResource(it)}" }
                 ?: context.stringResource(first.title)
             setContentTitle(context.stringResource(KMR.strings.ach_unlocked, "${first.emoji} $name"))

@@ -17,6 +17,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkerParameters
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.notification.EggikuNotify
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.extension.model.Extension
@@ -108,7 +109,7 @@ object EggikuExtensionAutoUpdate {
         private fun notifyDone(names: List<String>) {
             applicationContext.notify(ID_DONE, Notifications.CHANNEL_EXTENSIONS_UPDATE) {
                 setSmallIcon(R.drawable.ic_extension_24dp)
-                setColor(ContextCompat.getColor(applicationContext, R.color.ic_launcher))
+                setColor(EggikuNotify.color(applicationContext))
                 setContentTitle(
                     applicationContext.pluralStringResource(KMR.plurals.ext_auto_updated, names.size, names.size),
                 )

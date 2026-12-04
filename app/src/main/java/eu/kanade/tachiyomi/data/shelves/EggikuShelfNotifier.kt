@@ -2,9 +2,9 @@ package eu.kanade.tachiyomi.data.shelves
 
 import android.content.Context
 import androidx.core.app.NotificationCompat
-import androidx.core.content.ContextCompat
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.duplicates.EggikuDuplicates
+import eu.kanade.tachiyomi.data.notification.EggikuNotify
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.ui.main.EggikuOpen
@@ -81,7 +81,7 @@ object EggikuShelfNotifier {
             }
             context.notify(ID_FINISHED, Notifications.CHANNEL_COMMON) {
                 setSmallIcon(R.drawable.ic_komikku)
-                setColor(ContextCompat.getColor(context, R.color.ic_launcher))
+                setColor(EggikuNotify.color(context))
                 setContentTitle(context.pluralStringResource(KMR.plurals.shelf_finished_title, finished.size, finished.size))
                 setContentText(text)
                 setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -99,7 +99,7 @@ object EggikuShelfNotifier {
             val text = secondChance.joinToString { it.manga.title }
             context.notify(ID_SECOND_CHANCE, Notifications.CHANNEL_COMMON) {
                 setSmallIcon(R.drawable.ic_komikku)
-                setColor(ContextCompat.getColor(context, R.color.ic_launcher))
+                setColor(EggikuNotify.color(context))
                 setContentTitle(context.stringResource(KMR.strings.shelf_second_chance_title))
                 setContentText(text)
                 setStyle(NotificationCompat.BigTextStyle().bigText(text))
@@ -160,7 +160,7 @@ object EggikuShelfNotifier {
         val text = found.take(3).joinToString { it.title }
         context.notify(ID_SPINOFFS, Notifications.CHANNEL_COMMON) {
             setSmallIcon(R.drawable.ic_komikku)
-            setColor(ContextCompat.getColor(context, R.color.ic_launcher))
+            setColor(EggikuNotify.color(context))
             setContentTitle(context.pluralStringResource(KMR.plurals.shelf_spinoffs_title, found.size, found.size))
             setContentText(text)
             setContentIntent(EggikuOpen.pendingIntent(context, ID_SPINOFFS, EggikuOpen.SHELVES, EggikuOpen.SHELF_SPINOFFS))

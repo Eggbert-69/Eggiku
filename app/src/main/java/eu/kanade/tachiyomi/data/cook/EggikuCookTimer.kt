@@ -3,9 +3,9 @@ package eu.kanade.tachiyomi.data.cook
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.ContextCompat
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.achievements.EggikuAchievements
+import eu.kanade.tachiyomi.data.notification.EggikuNotify
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.util.system.notify
@@ -137,7 +137,7 @@ object EggikuCookTimer {
             )
             context.notify(ID_BASE - (mangaId % 1000).toInt(), Notifications.CHANNEL_COMMON) {
                 setSmallIcon(R.drawable.ic_komikku)
-                setColor(ContextCompat.getColor(context, R.color.ic_launcher))
+                setColor(EggikuNotify.color(context))
                 setContentTitle(context.stringResource(KMR.strings.cook_done_title))
                 setContentText(context.stringResource(KMR.strings.cook_done_text, title))
                 setContentIntent(intent)

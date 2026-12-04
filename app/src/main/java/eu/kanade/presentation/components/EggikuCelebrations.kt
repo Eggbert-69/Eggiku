@@ -38,11 +38,13 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.tachiyomi.data.achievements.EggikuTitles
+import eu.kanade.tachiyomi.data.notification.EggikuNotify
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -88,8 +90,10 @@ fun EggikuCelebrationHost(modifier: Modifier = Modifier) {
     if (!LocalEggikuMotion.current.celebrate) return
     var current by remember { mutableStateOf<EggikuCelebrations.Event?>(null) }
     var done by remember { mutableStateOf<CompletableDeferred<Unit>?>(null) }
+    val context = LocalContext.current
     LaunchedEffect(Unit) {
         EggikuCelebrations.flow.collect { event ->
+            EggikuNotify.playCelebration(context)
             val closed = CompletableDeferred<Unit>()
             done = closed
             current = event

@@ -3,8 +3,8 @@ package eu.kanade.tachiyomi.data.duplicates
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
-import androidx.core.content.ContextCompat
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.notification.EggikuNotify
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.util.system.notify
@@ -41,7 +41,7 @@ object EggikuDuplicatesNotifier {
         )
         context.notify(ID, Notifications.CHANNEL_COMMON) {
             setSmallIcon(R.drawable.ic_komikku)
-            setColor(ContextCompat.getColor(context, R.color.ic_launcher))
+            setColor(EggikuNotify.color(context))
             setContentTitle(context.stringResource(KMR.strings.duplicates_title))
             setContentText(context.pluralStringResource(KMR.plurals.duplicates_found, count, count))
             setContentIntent(intent)
