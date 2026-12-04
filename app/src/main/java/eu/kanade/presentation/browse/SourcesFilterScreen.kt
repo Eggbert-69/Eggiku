@@ -22,6 +22,7 @@ import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.Scroller.STICKY_HEADER_KEY_PREFIX
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.eggikuHeaderColor
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.icons.FlagEmoji
@@ -114,7 +115,7 @@ private fun SourcesFilterContent(
                     SourcesFilterToggle(
                         modifier = Modifier
                             // KMK -->
-                            .background(MaterialTheme.colorScheme.background)
+                            .background(eggikuHeaderColor())
                             .padding(end = MaterialTheme.padding.small)
                             // KMK <--
                             .animateItemFastScroll(),

@@ -23,6 +23,7 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.FastScrollLazyVerticalGrid
+import tachiyomi.presentation.core.components.material.eggikuHeaderColor
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.plus
@@ -54,7 +55,9 @@ fun RelatedMangasComfortableGrid(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.background),
+                                // KMK -->
+                                .background(eggikuHeaderColor()),
+                                // KMK <--
                         ) {
                             HorizontalDivider()
                             RelatedMangaTitle(
@@ -78,7 +81,9 @@ fun RelatedMangasComfortableGrid(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(MaterialTheme.colorScheme.background),
+                                // KMK -->
+                                .background(eggikuHeaderColor()),
+                                // KMK <--
                         ) {
                             HorizontalDivider()
                             RelatedMangaTitle(

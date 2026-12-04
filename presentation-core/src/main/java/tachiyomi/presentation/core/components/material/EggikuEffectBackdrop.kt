@@ -123,6 +123,18 @@ fun eggikuCardAlpha(): Float {
     }
 }
 
+/**
+ * Section headers, tab rows and search bars sitting on a background picture or effect: see-through
+ * instead of solid bars, so the backdrop carries on behind them
+ */
+@Composable
+fun eggikuHeaderColor(base: Color = MaterialTheme.colorScheme.background): Color {
+    if (LocalEggikuBackdropOwner.current == null) return base
+    val showing = LocalEggikuEffect.current != null || LocalEggikuBackground.current?.visible == true
+    return if (showing) base.copy(alpha = HEADER_ALPHA) else base
+}
+
+private const val HEADER_ALPHA = 0.45f
 private const val BOLD_CARD_ALPHA = 0.72f
 private const val BACKGROUND_CARD_ALPHA = 0.8f
 

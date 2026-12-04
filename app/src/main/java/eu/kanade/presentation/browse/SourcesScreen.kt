@@ -54,6 +54,7 @@ import tachiyomi.presentation.core.components.material.AlertDialog
 import tachiyomi.presentation.core.components.material.Icon
 import tachiyomi.presentation.core.components.material.IconButton
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
+import tachiyomi.presentation.core.components.material.eggikuHeaderColor
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
@@ -113,7 +114,9 @@ fun SourcesScreen(
                                 SourceHeader(
                                     modifier = Modifier
                                         .animateItemFastScroll()
-                                        .background(MaterialTheme.colorScheme.background)
+                                        // KMK -->
+                                        .background(eggikuHeaderColor())
+                                        // KMK <--
                                         .fillMaxWidth(),
                                     language = model.language,
                                     // SY -->
@@ -151,7 +154,9 @@ fun SourcesScreen(
                 onChangeSearchQuery = onChangeSearchQuery,
                 placeholderText = stringResource(KMR.strings.action_search_for_source),
                 modifier = Modifier
-                    .background(MaterialTheme.colorScheme.background)
+                    // KMK -->
+                    .background(eggikuHeaderColor())
+                    // KMK <--
                     .padding(
                         horizontal = MaterialTheme.padding.medium,
                         vertical = MaterialTheme.padding.small,

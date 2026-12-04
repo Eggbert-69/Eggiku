@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import tachiyomi.presentation.core.components.material.eggikuHeaderColor
 import tachiyomi.presentation.core.components.material.padding
 
 @Composable
@@ -28,6 +29,8 @@ fun ListGroupHeader(
     Surface(
         modifier = modifier
             .fillMaxWidth(),
+        // See-through over a background picture or effect
+        color = eggikuHeaderColor(MaterialTheme.colorScheme.surface),
         tonalElevation = tonalElevation,
     ) {
         Row(

@@ -14,6 +14,7 @@ import androidx.compose.material3.PrimaryTabRow
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -33,6 +34,7 @@ import mihon.feature.tutorial.EggikuTutorial
 import mihon.feature.tutorial.eggikuTutorialTarget
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.TabText
+import tachiyomi.presentation.core.components.material.eggikuHeaderColor
 import tachiyomi.presentation.core.i18n.stringResource
 
 @Composable
@@ -104,6 +106,9 @@ fun TabbedScreen(
             PrimaryTabRow(
                 selectedTabIndex = state.currentPage,
                 modifier = Modifier.zIndex(1f),
+                // KMK -->
+                containerColor = eggikuHeaderColor(TabRowDefaults.primaryContainerColor),
+                // KMK <--
             ) {
                 tabs.forEachIndexed { index, tab ->
                     // KMK -->

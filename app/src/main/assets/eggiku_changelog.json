@@ -1,5 +1,12 @@
 [
   {
+    "build": 59,
+    "date": "2026-12-03",
+    "changes": [
+      "Section headers (Last used, Pinned, English, the days in History), the Sources / Extensions / Migrate tabs and the source search bar are see-through over a background picture or effect, instead of solid black bars"
+    ]
+  },
+  {
     "build": 58,
     "date": "2026-12-03",
     "changes": [

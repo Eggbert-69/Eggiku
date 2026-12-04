@@ -59,6 +59,7 @@ import tachiyomi.presentation.core.components.BadgeGroup
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.Icon
 import tachiyomi.presentation.core.components.material.IconButton
+import tachiyomi.presentation.core.components.material.eggikuHeaderColor
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.icons.FlagEmoji
@@ -164,7 +165,9 @@ private fun MigrateSourceList(
         // KMK <--
         Row(
             modifier = Modifier
-                .background(MaterialTheme.colorScheme.background)
+                // KMK -->
+                .background(eggikuHeaderColor())
+                // KMK <--
                 .padding(start = MaterialTheme.padding.medium),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -280,7 +283,9 @@ private fun MigrateSourceList(
                 onChangeSearchQuery = onChangeSearchQuery,
                 placeholderText = stringResource(KMR.strings.action_search_for_source),
                 modifier = Modifier
-                    .background(MaterialTheme.colorScheme.background)
+                    // KMK -->
+                    .background(eggikuHeaderColor())
+                    // KMK <--
                     .padding(
                         horizontal = MaterialTheme.padding.medium,
                     )
