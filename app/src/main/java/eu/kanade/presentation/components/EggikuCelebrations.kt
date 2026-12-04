@@ -5,14 +5,19 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -37,11 +42,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.delay
+import eu.kanade.tachiyomi.data.achievements.EggikuTitles
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.EggikuBadgeMotion
 import tachiyomi.presentation.core.components.material.EggikuMotion
@@ -62,8 +69,8 @@ object EggikuCelebrations {
         data class Badge(val emoji: String, val name: String) : Event
         data class RankUp(val title: String) : Event
 
-        /** A title earned: its emoji, name and rarity colour */
-        data class Title(val emoji: String, val name: String, val color: Long) : Event
+        /** A title earned: its key (to wear it), emoji, name and rarity colour */
+        data class Title(val key: String, val emoji: String, val name: String, val color: Long) : Event
     }
 
     private val events = MutableSharedFlow<Event>(extraBufferCapacity = 4)
@@ -80,23 +87,43 @@ fun EggikuCelebrationHost(modifier: Modifier = Modifier) {
     // Motion > Celebrations off: badges and rank ups only send their notification
     if (!LocalEggikuMotion.current.celebrate) return
     var current by remember { mutableStateOf<EggikuCelebrations.Event?>(null) }
+    var done by remember { mutableStateOf<CompletableDeferred<Unit>?>(null) }
     LaunchedEffect(Unit) {
         EggikuCelebrations.flow.collect { event ->
+            val closed = CompletableDeferred<Unit>()
+            done = closed
             current = event
-            delay(CELEBRATION_MILLIS)
+            // Ends on its own, or early when Wear it / Later is tapped
+            withTimeoutOrNull(event.millis()) { closed.await() }
             current = null
         }
     }
-    current?.let { EggikuCelebration(event = it, motion = LocalEggikuMotion.current, modifier = modifier) }
+    current?.let { event ->
+        EggikuCelebration(
+            event = event,
+            motion = LocalEggikuMotion.current,
+            modifier = modifier,
+            onClose = { done?.complete(Unit) },
+        )
+    }
 }
+
+/** A new title stays up longer so there's time to tap Wear it */
+private fun EggikuCelebrations.Event.millis() =
+    if (this is EggikuCelebrations.Event.Title) TITLE_MILLIS else CELEBRATION_MILLIS
 
 /** One celebration, from start to finish. Also used by the customizer's preview buttons */
 @Composable
-fun EggikuCelebration(event: EggikuCelebrations.Event, motion: EggikuMotion, modifier: Modifier = Modifier) {
+fun EggikuCelebration(
+    event: EggikuCelebrations.Event,
+    motion: EggikuMotion,
+    modifier: Modifier = Modifier,
+    onClose: () -> Unit = {},
+) {
     val progress = remember(event) { Animatable(0f) }
     val card = remember(event) { Animatable(0f) }
     val haptics = rememberEggikuHaptics()
-    val total = if (motion.still) 1 else motion.ms(CELEBRATION_MILLIS.toInt() - 300).coerceAtLeast(1)
+    val total = if (motion.still) 1 else motion.ms(event.millis().toInt() - 300).coerceAtLeast(1)
     LaunchedEffect(event) {
         haptics()
         launch { progress.animateTo(1f, tween(total, easing = LinearEasing)) }
@@ -181,12 +208,38 @@ fun EggikuCelebration(event: EggikuCelebrations.Event, motion: EggikuMotion, mod
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
                 )
+                if (event is EggikuCelebrations.Event.Title) {
+                    var worn by remember(event) { mutableStateOf(false) }
+                    Row(
+                        modifier = Modifier.padding(top = 14.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Button(
+                            onClick = {
+                                EggikuTitles.wornPref().set(event.key)
+                                worn = true
+                                onClose()
+                            },
+                            enabled = !worn,
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = Color(event.color),
+                                contentColor = Color.Black,
+                            ),
+                        ) {
+                            Text(stringResource(KMR.strings.titles_wear_it), fontWeight = FontWeight.Bold)
+                        }
+                        OutlinedButton(onClick = onClose) {
+                            Text(stringResource(KMR.strings.titles_later))
+                        }
+                    }
+                }
             }
         }
     }
 }
 
 private const val CELEBRATION_MILLIS = 2_800L
+private const val TITLE_MILLIS = 8_000L
 private const val FADE_OUT_AT = 0.82f
 private const val STAMP_START = 2.6f
 

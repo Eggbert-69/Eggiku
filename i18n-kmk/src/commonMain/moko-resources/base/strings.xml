@@ -2019,6 +2019,8 @@
     <string name="motion_cover_flies">Cover flies</string>
     <string name="theme_gildedglass">Gilded Glass</string>
     <string name="titles_new">New title</string>
+    <string name="titles_wear_it">Wear it</string>
+    <string name="titles_later">Later</string>
     <string name="titles_notify">New title: %1$s</string>
     <string name="titles_pick">Pick a title</string>
     <string name="titles_sheet_title">Your titles</string>

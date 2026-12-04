@@ -546,7 +546,7 @@ object EggikuAchievements {
         // A new title: the best one earned this time gets the moment and a notification
         newTitles.maxByOrNull { it.rarity }?.let { title ->
             EggikuCelebrations.celebrate(
-                EggikuCelebrations.Event.Title(title.emoji, title.name, title.rarity.color),
+                EggikuCelebrations.Event.Title(title.key, title.emoji, title.name, title.rarity.color),
             )
             context.notify(ID_TITLE, Notifications.CHANNEL_COMMON) {
                 setSmallIcon(R.drawable.ic_komikku)
