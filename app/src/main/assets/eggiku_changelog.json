@@ -1,5 +1,13 @@
 [
   {
+    "build": 63,
+    "date": "2026-12-04",
+    "changes": [
+      "Clearer wording around the app: the More tab lines under Avatar, Rank tree, Stats and Categories now say what's inside, plus plainer text in Motion, settings and the tutorial",
+      "Spelling is consistent (color, favorite)"
+    ]
+  },
+  {
     "build": 62,
     "date": "2026-12-04",
     "changes": [

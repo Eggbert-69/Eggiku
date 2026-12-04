@@ -61,7 +61,7 @@
     <string name="pref_top_align_cover_summary">Show the cover aligned to the top alongside manga info</string>
     <string name="action_display_comfortable_grid_panorama">Panorama comfortable grid</string>
     <string name="pref_expand_related_mangas">Expand Suggestions</string>
-    <string name="pref_expand_related_mangas_summary">If turned off, Suggestions won\'t automatically load &amp; show expanded</string>
+    <string name="pref_expand_related_mangas_summary">When off, Suggestions don\'t load or expand on their own</string>
     <string name="put_related_mangas_in_overflow">Suggestions in overflow</string>
     <string name="put_related_mangas_in_overflow_summary">Put the Suggestions button in the overflow menu instead of on the entry page</string>
     <string name="pref_show_home_on_related_mangas">Home from Suggestions</string>
@@ -186,7 +186,7 @@
     <string name="pref_fetch_manga_chapters_on_add">Fetch chapters when adding to library</string>
     <string name="pref_fetch_manga_chapters_on_add_description">Automatically fetches the chapter list of a new manga when adding it to the library</string>
     <!-- Extension section -->
-    <string name="extensions_page_need_refresh">Refresh extension page to update list.</string>
+    <string name="extensions_page_need_refresh">Refresh the Extensions page to update the list.</string>
     <string name="extensions_page_more">More extensions...</string>
     <string name="ext_update_signature_mismatch">%1$s was not updated: the update is signed by a different key than the installed extension</string>
     <string name="ext_store_signing_key_changed">Extension repo %1$s now points to %2$s, which is signed by a different key, so it was not updated. If you trust the new repo, remove %1$s and add it again.</string>
@@ -199,7 +199,7 @@
     <string name="download_cache_renew_interval_6hour">6 hours</string>
     <string name="download_cache_renew_interval_12hour">12 hours</string>
     <string name="download_cache_renew_interval_24hour">1 day</string>
-    <string name="download_cache_renew_interval_info">If set to "manual", either refresh each manga or using the "Reindex downloads" action in "Advanced"</string>
+    <string name="download_cache_renew_interval_info">If set to Manual, refresh each series yourself or use Reindex downloads in Advanced.</string>
     <!-- Tracking section -->
     <string name="pref_auto_sync_progress_from_trackers">Auto sync progress from Trackers</string>
     <string name="sync_progress_from_trackers_up_to_chapter">Sync progress from Trackers up to chapter %d</string>
@@ -218,18 +218,18 @@
     <string name="pref_webdav_folder_summ">The application will store the data in this folder</string>
     <!-- Advanced section -->
     <string name="pref_clean_invalid_downloads">Clean invalid downloads</string>
-    <string name="pref_clean_invalid_downloads_summary">Find and remove all downloads, files, folders which are not saved in your library</string>
+    <string name="pref_clean_invalid_downloads_summary">Remove downloaded files and folders for series that aren\'t in your library</string>
     <string name="invalid_downloads_cleaned">Invalid downloads cleaned</string>
-    <string name="pref_private_installer_warning">Avoid using Private Installer because it\'s not stable yet, will lead to really slow start/resume App.</string>
+    <string name="pref_private_installer_warning">Private Installer isn\'t stable yet and can make the app slow to start or resume.</string>
     <string name="saved_searches_feeds">Saved Searches &amp; Feeds</string>
     <string name="preload_library_cover_color">Preload library's cover color</string>
     <string name="auto_update_app">Auto-update app</string>
     <string name="auto_update_app_disable_auto_download">Don't auto download update</string>
     <!-- Onboarding section -->
     <string name="onboarding_permission_external_storage">Access media files permission</string>
-    <string name="onboarding_permission_external_storage_description">Allow using custom covers in entry's Edit Info</string>
-    <string name="onboarding_permission_writing_external_storage_description">Allow saving covers &amp; using custom covers in entry's Edit Info</string>
-    <string name="permission_writing_external_storage_succeed">Permission granted. Try action again.</string>
+    <string name="onboarding_permission_external_storage_description">Lets you use custom covers in Edit info</string>
+    <string name="onboarding_permission_writing_external_storage_description">Lets you save covers and use custom covers in Edit info</string>
+    <string name="permission_writing_external_storage_succeed">Permission granted. Try again.</string>
     <!-- About section -->
     <string name="whats_coming">What\'s coming (soon)</string>
     <!-- Manga info -->
@@ -921,7 +921,7 @@
     <string name="avatar_trope_header">Manga, webtoon and comic</string>
     <string name="avatar_secret_badge">Earn a secret badge to unlock this.</string>
     <string name="avatar_earn_badge">Earn the %1$s badge</string>
-    <string name="avatar_secret_rank">A secret rank. Keep exploring Eggiku.</string>
+    <string name="avatar_secret_rank">A secret rank, hidden until you find it</string>
     <string name="avatar_reach_rank">Reach %1$s (%2$d XP)</string>
     <string name="avatar_progress">%1$s of %2$s so far</string>
     <string name="avatar_rank_unknown">Raw Egg</string>
@@ -1253,7 +1253,7 @@
     <string name="for_you_empty">Rate a few series 4★ or higher, or add series you haven\'t started yet, and picks show up here.</string>
     <string name="for_you_because">Because you rated %1$s %2$s</string>
     <string name="for_you_find_more">Find more</string>
-    <string name="for_you_nothing_in_pile">Nothing like it in your unread pile. Find more looks further.</string>
+    <string name="for_you_nothing_in_pile">Nothing like it in your unread pile. Tap Find more to search your sources.</string>
     <string name="for_you_pile">From your unread pile</string>
     <string name="for_you_friends">Your friends rated these highly</string>
     <string name="for_you_friend_in_library">%1$s loves it · in your library</string>
@@ -1552,7 +1552,7 @@
     <string name="tut_section_library">Your library</string>
     <string name="tut_section_library_summary">Categories, search, filters and the tools sheet</string>
     <string name="tut_library_pills_title">Categories</string>
-    <string name="tut_library_pills_body">Tap a pill to switch category, or swipe the shelf sideways. Hold a pill to edit it. Colours are set in More → Categories.</string>
+    <string name="tut_library_pills_body">Tap a pill to switch category, or swipe the shelf sideways. Hold a pill to edit it. Colors are set in More → Categories.</string>
     <string name="tut_library_search_title">Search your library</string>
     <string name="tut_library_search_body">Find anything you\'ve added by title, author, tag or your own notes.</string>
     <string name="tut_library_filter_title">Filter and sort</string>
@@ -1566,7 +1566,7 @@
     <string name="tut_section_browse">Browse and extensions</string>
     <string name="tut_section_browse_summary">Sources, extensions, the 18+ egg and repos</string>
     <string name="tut_browse_sources_title">Sources</string>
-    <string name="tut_browse_sources_body">Each installed extension adds sources here. Tap one to browse it, or pin your favourites to the top.</string>
+    <string name="tut_browse_sources_body">Each installed extension adds sources here. Tap one to browse it, or pin your favorites to the top.</string>
     <string name="tut_browse_global_title">Search everywhere</string>
     <string name="tut_browse_global_body">Global search looks through all your sources at once and puts the best match first.</string>
     <string name="tut_browse_egg_title">The 18+ egg</string>
@@ -1616,7 +1616,7 @@
     <string name="tut_more_achievements_title">Achievements</string>
     <string name="tut_more_achievements_body">Lots of small tiers, so the next one is always close. They count all your reading history.</string>
     <string name="tut_more_categories_title">Categories</string>
-    <string name="tut_more_categories_body">Add, rename, reorder and colour your categories.</string>
+    <string name="tut_more_categories_body">Add, rename, reorder and color your categories.</string>
     <string name="tut_more_backup_title">Backups</string>
     <string name="tut_more_backup_body">The dot shows how healthy your backups are. Backups can go straight to your Google Drive.</string>
     <string name="tut_more_eggikuupdates_title">Eggiku updates</string>
@@ -1628,7 +1628,7 @@
     <string name="tut_settings_appearance_title">Appearance</string>
     <string name="tut_settings_appearance_body">Themes, dark mode, fonts, app icons and the glass look.</string>
     <string name="tut_settings_themes_title">Themes</string>
-    <string name="tut_settings_themes_body">Filter by mood and tap one to try it. The newest ones have their own touches, like rain, koi, fizz or lanterns (Theme effects), and many come with a matching app icon and avatar backdrop (Theme packs). Some are earned by reading, and a few are hidden until you find them. The palette button at the top opens the theme customizer, to make, save and share your own.</string>
+    <string name="tut_settings_themes_body">Filter by mood and tap a theme to try it. Some have moving effects like rain or koi, and many come with a matching app icon. A few are earned by reading or hidden until you find them. The palette button at the top lets you make your own.</string>
     <string name="tut_settings_done_title">That\'s the tour</string>
     <string name="tut_settings_done_body">You can replay any part of it from More → Tutorial. Happy reading!</string>
 
@@ -1863,14 +1863,14 @@
     <string name="more_section_look">Look</string>
     <string name="more_section_app">App</string>
     <string name="more_badges_of">%1$d of %2$d badges</string>
-    <string name="more_rank_tree_summary">See where you\'re headed</string>
+    <string name="more_rank_tree_summary">Spend your egg points</string>
     <string name="more_avatar">Avatar</string>
-    <string name="more_avatar_summary">Edit your look</string>
+    <string name="more_avatar_summary">Hats, faces, backgrounds and more</string>
     <string name="more_downloads_waiting">%1$d waiting</string>
     <string name="more_downloads_none">Nothing waiting</string>
-    <string name="more_stats_summary">Time and goals</string>
-    <string name="more_categories_summary">Sort your shelves</string>
-    <string name="more_errors_summary">%1$d to look at</string>
+    <string name="more_stats_summary">Read time, streaks and goals</string>
+    <string name="more_categories_summary">Add, rename and reorder</string>
+    <string name="more_errors_summary">%1$d to fix</string>
     <string name="more_all_themes">All themes</string>
     <string name="more_theme_of_week_line">Theme of the week: %1$s</string>
     <!-- Theme customizer: one bar for saving -->
@@ -1953,11 +1953,11 @@
     <string name="motion_tabs">Tabs</string>
     <string name="motion_tabs_instant">Instant</string>
     <string name="motion_tabs_bounce">Bounce</string>
-    <string name="motion_tabs_bounce_summary">The tab icon does its little move and the highlight stretches over</string>
+    <string name="motion_tabs_bounce_summary">The tab icon bounces and the highlight stretches across</string>
     <string name="motion_list">Library and lists</string>
     <string name="motion_list_cascade">Cascade</string>
     <string name="motion_list_squish">Squish</string>
-    <string name="motion_list_summary">How covers arrive when a list loads, or what they do when you press them</string>
+    <string name="motion_list_summary">How covers and rows appear when a list loads</string>
     <string name="motion_taps">Taps</string>
     <string name="motion_taps_spring">Spring</string>
     <string name="motion_taps_ripple">Ripple</string>
@@ -1989,15 +1989,15 @@
     <string name="motion_title">Pick a look</string>
     <string name="motion_subtitle">Each look sets every animation at once. Fine-tune below if you want.</string>
     <string name="motion_look_smooth">Smooth</string>
-    <string name="motion_look_smooth_line">Soft slides and fades. Calm and easy on the eyes.</string>
+    <string name="motion_look_smooth_line">Soft slides and fades.</string>
     <string name="motion_look_snappy">Snappy</string>
-    <string name="motion_look_snappy_line">Quick and direct. Things just get there.</string>
+    <string name="motion_look_snappy_line">Short, quick animations.</string>
     <string name="motion_look_playful">Playful</string>
     <string name="motion_look_playful_line">Bounces, pops and confetti everywhere.</string>
     <string name="motion_look_minimal">Minimal</string>
     <string name="motion_look_minimal_line">Gentle fades only, with very little movement.</string>
     <string name="motion_celebrate">Celebrations</string>
-    <string name="motion_celebrate_summary">Badges and rank ups play their little show</string>
+    <string name="motion_celebrate_summary">A pop-up with confetti when you earn a badge, title or rank</string>
     <string name="motion_fine_tune">Fine-tune each part</string>
     <string name="motion_fine_tune_summary">Change screens, taps, lists and the reader one at a time</string>
     <string name="motion_based_on">Based on %1$s</string>
@@ -2039,7 +2039,7 @@
     <string name="titles_genre_progress">%1$d finished · %2$d to next</string>
     <string name="titles_genre_maxed">%1$d finished · all ranks</string>
     <string name="titles_hidden">???</string>
-    <string name="titles_secret_line">A secret. Keep exploring.</string>
+    <string name="titles_secret_line">Hidden until you earn it</string>
     <string name="titles_line_finished">Finished %1$s</string>
     <string name="titles_line_caught_up">Caught up on %1$s</string>
     <string name="titles_line_genre">%1$s · %2$d finished</string>
