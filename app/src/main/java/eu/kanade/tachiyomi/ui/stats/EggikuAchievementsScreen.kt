@@ -445,7 +445,7 @@ class EggikuAchievementsScreen : Screen() {
                     )
                     // KMK -->
                     if (titlesReady) {
-                        EggikuTitlePill(title = worn, onClick = onTitles)
+                        EggikuTitlePill(title = worn, onClick = onTitles, contentColor = scheme.onPrimaryContainer)
                     }
                     Text(
                         text = eggikuRankTitle(progress, catalog),

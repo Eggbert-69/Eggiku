@@ -30,13 +30,17 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -48,6 +52,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -56,8 +61,10 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.data.achievements.EggikuTitles
 import eu.kanade.tachiyomi.data.achievements.EggikuTitles.Group
 import eu.kanade.tachiyomi.data.achievements.EggikuTitles.Rarity
+import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState as collectPrefAsState
 
 // KMK -->
 
@@ -71,12 +78,17 @@ private fun Rarity.ink() = lerp(Color(color), Color.White, 0.45f)
  * With nothing worn it asks you to pick one.
  */
 @Composable
-fun EggikuTitlePill(title: EggikuTitles.Title?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun EggikuTitlePill(
+    title: EggikuTitles.Title?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    contentColor: Color = LocalContentColor.current,
+) {
     if (title == null) {
         Row(
             modifier = modifier
                 .clip(PillShape)
-                .border(1.dp, MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.5f), PillShape)
+                .border(1.dp, contentColor.copy(alpha = 0.5f), PillShape)
                 .clickable(onClick = onClick)
                 .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
@@ -84,12 +96,12 @@ fun EggikuTitlePill(title: EggikuTitles.Title?, onClick: () -> Unit, modifier: M
             Text(
                 text = "🏷️ " + stringResource(KMR.strings.titles_pick),
                 style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                color = contentColor,
             )
             Icon(
                 Icons.Outlined.KeyboardArrowDown,
                 contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                tint = contentColor,
                 modifier = Modifier.size(18.dp),
             )
         }
@@ -151,6 +163,40 @@ private fun TitleChip(
                 modifier = Modifier.size(18.dp),
             )
         }
+    }
+}
+
+/**
+ * Your title with the picker right there: tap the pill, pick a title. Loads on its own, so it can
+ * sit anywhere (the More tab card)
+ */
+@Composable
+fun EggikuTitleSlot(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val wornKey by remember { EggikuTitles.wornPref() }.collectPrefAsState()
+    var open by remember { mutableStateOf(false) }
+    var version by remember { mutableIntStateOf(0) }
+    val snapshot by produceState<EggikuTitles.Snapshot?>(null, wornKey, version) {
+        value = withIOContext { EggikuTitles.snapshot(context) }
+    }
+    val current = snapshot ?: return
+    EggikuTitlePill(
+        title = current.worn,
+        onClick = {
+            version++
+            open = true
+        },
+        modifier = modifier,
+    )
+    if (open) {
+        EggikuTitlesSheet(
+            snapshot = current,
+            onWear = { key ->
+                EggikuTitles.wornPref().set(key)
+                open = false
+            },
+            onDismiss = { open = false },
+        )
     }
 }
 

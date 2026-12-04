@@ -38,6 +38,7 @@ import eu.kanade.presentation.avatar.eggikuRankTitle
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatar
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarProgress
+import eu.kanade.tachiyomi.ui.stats.EggikuTitleSlot
 import mihon.feature.tutorial.EggikuTutorial
 import mihon.feature.tutorial.eggikuTutorialTarget
 import tachiyomi.i18n.kmk.KMR
@@ -121,6 +122,9 @@ internal fun EggikuMoreYou(
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        // KMK -->
+                        EggikuTitleSlot()
+                        // KMK <--
                         Text(
                             text = eggikuRankTitle(progress, catalog) +
                                 (progress.standing.branch?.let { " · " + stringResource(it.title) } ?: ""),
