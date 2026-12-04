@@ -256,7 +256,7 @@ class LibraryUpdateNotifier(
                             createNewChaptersNotification(manga, chapters),
                         )
                     },
-                // KMK <--
+                    // KMK <--
                 )
             }
         }
