@@ -1,5 +1,16 @@
 [
   {
+    "build": 61,
+    "date": "2026-12-04",
+    "changes": [
+      "New: titles. Wear one under your name on the Achievements card. Tap it to pick from the titles you've earned",
+      "Series titles: finish a popular manga, manhwa, manhua or western comic (about 380 of them), or catch up on one still coming out, to earn a title tied to it, like Shadow Monarch for Solo Leveling",
+      "Genre titles: every genre has five ranks that get fancier the more series you finish in it, from Common up to a hidden Mythic one",
+      "Feat, rank and secret titles come from your badges and rank tree. Glib Glorb is now a title you can wear, and your rank shows under it",
+      "Earning a title shows a big moment on screen and sends a notification"
+    ]
+  },
+  {
     "build": 60,
     "date": "2026-12-03",
     "changes": [

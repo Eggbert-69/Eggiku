@@ -42,6 +42,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -75,6 +76,7 @@ import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.achievements.EggikuAchievements
 import eu.kanade.tachiyomi.data.achievements.EggikuCompare
 import eu.kanade.tachiyomi.data.achievements.EggikuEggHuntCard
+import eu.kanade.tachiyomi.data.achievements.EggikuTitles
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarProgress
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatars
 import eu.kanade.tachiyomi.data.shelves.EggikuForYou
@@ -110,6 +112,14 @@ class EggikuAchievementsScreen : Screen() {
         var comparing by remember { mutableStateOf(false) }
         // KMK -->
         var tab by rememberSaveable { mutableStateOf(AchTab.LADDERS) }
+        var showTitles by remember { mutableStateOf(false) }
+        var titlesVersion by remember { mutableIntStateOf(0) }
+        val titles by produceState<EggikuTitles.Snapshot?>(null, titlesVersion) {
+            value = withIOContext {
+                EggikuTitles.checkNew(context)
+                EggikuTitles.snapshot(context)
+            }
+        }
         // KMK <--
         val data by produceState<Pair<EggikuAchievements.Facts, Map<String, LocalDate>>?>(null) {
             value = withIOContext {
@@ -173,7 +183,9 @@ class EggikuAchievementsScreen : Screen() {
                             drawLayer(profileLayer)
                         },
                     ) {
-                        ProfileCard(facts, earnedCount)
+                        // KMK -->
+                        ProfileCard(facts, earnedCount, titles?.worn, titles != null) { showTitles = true }
+                        // KMK <--
                     }
                 }
                 item(span = { GridItemSpan(maxLineSpan) }, key = "avatar-button") {
@@ -259,6 +271,20 @@ class EggikuAchievementsScreen : Screen() {
                 // KMK <--
             }
             if (comparing) CompareDialog(facts) { comparing = false }
+            // KMK -->
+            val snapshot = titles
+            if (showTitles && snapshot != null) {
+                EggikuTitlesSheet(
+                    snapshot = snapshot,
+                    onWear = { key ->
+                        EggikuTitles.wornPref().set(key)
+                        showTitles = false
+                        titlesVersion++
+                    },
+                    onDismiss = { showTitles = false },
+                )
+            }
+            // KMK <--
         }
     }
 
@@ -372,7 +398,15 @@ class EggikuAchievementsScreen : Screen() {
 
     @OptIn(ExperimentalLayoutApi::class)
     @Composable
-    private fun ProfileCard(facts: EggikuAchievements.Facts, earnedCount: Int) {
+    private fun ProfileCard(
+        facts: EggikuAchievements.Facts,
+        earnedCount: Int,
+        // KMK -->
+        worn: EggikuTitles.Title?,
+        titlesReady: Boolean,
+        onTitles: () -> Unit,
+        // KMK <--
+    ) {
         val scheme = MaterialTheme.colorScheme
         Column(
             modifier = Modifier
@@ -410,11 +444,14 @@ class EggikuAchievementsScreen : Screen() {
                         maxLines = 1,
                     )
                     // KMK -->
+                    if (titlesReady) {
+                        EggikuTitlePill(title = worn, onClick = onTitles)
+                    }
                     Text(
                         text = eggikuRankTitle(progress, catalog),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = scheme.onPrimaryContainer,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = scheme.onPrimaryContainer.copy(alpha = 0.85f),
                     )
                     EggikuRankProgress(progress)
                     // KMK <--

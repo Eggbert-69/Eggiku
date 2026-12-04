@@ -26,10 +26,10 @@ import tachiyomi.presentation.core.i18n.stringResource
 
 private val ROMAN = listOf("", "I", "II", "III")
 
-/** "Comet II ★2", "Fresh Egg", or the secret rank's name */
+/** "Comet II ★2" or "Fresh Egg". Glib Glorb is a title you can wear now, not a rank name */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun eggikuRankTitle(progress: EggikuAvatarProgress, catalog: EggikuAvatarCatalog.Catalog): String {
-    if (progress.glorb) return rankName(progress.rank(catalog))
     val standing = progress.standing
     val branch = standing.branch ?: return stringResource(KMR.strings.tree_fresh_egg)
     val stars = "★".repeat(standing.prestige)

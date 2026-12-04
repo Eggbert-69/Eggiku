@@ -1,0 +1,5004 @@
+{
+ "series": [
+  {
+   "key": "one-piece",
+   "kind": "manga",
+   "series": "One Piece",
+   "title": "Straw Hat",
+   "emoji": "🏴‍☠️",
+   "rarity": "legendary",
+   "names": [
+    "One Piece"
+   ]
+  },
+  {
+   "key": "naruto",
+   "kind": "manga",
+   "series": "Naruto",
+   "title": "Hokage",
+   "emoji": "🍥",
+   "rarity": "legendary",
+   "names": [
+    "Naruto"
+   ]
+  },
+  {
+   "key": "bleach",
+   "kind": "manga",
+   "series": "Bleach",
+   "title": "Soul Reaper",
+   "emoji": "⚔️",
+   "rarity": "epic",
+   "names": [
+    "Bleach"
+   ]
+  },
+  {
+   "key": "dragon-ball",
+   "kind": "manga",
+   "series": "Dragon Ball",
+   "title": "Saiyan Pride",
+   "emoji": "🐉",
+   "rarity": "legendary",
+   "names": [
+    "Dragon Ball",
+    "Dragon Ball Z",
+    "DragonBall"
+   ]
+  },
+  {
+   "key": "dragon-ball-super",
+   "kind": "manga",
+   "series": "Dragon Ball Super",
+   "title": "Ultra Instinct",
+   "emoji": "🌌",
+   "rarity": "epic",
+   "names": [
+    "Dragon Ball Super"
+   ]
+  },
+  {
+   "key": "attack-on-titan",
+   "kind": "manga",
+   "series": "Attack on Titan",
+   "title": "Survey Corps",
+   "emoji": "🪽",
+   "rarity": "legendary",
+   "names": [
+    "Attack on Titan",
+    "Shingeki no Kyojin"
+   ]
+  },
+  {
+   "key": "death-note",
+   "kind": "manga",
+   "series": "Death Note",
+   "title": "Kira's Rival",
+   "emoji": "📓",
+   "rarity": "legendary",
+   "names": [
+    "Death Note"
+   ]
+  },
+  {
+   "key": "fullmetal-alchemist",
+   "kind": "manga",
+   "series": "Fullmetal Alchemist",
+   "title": "State Alchemist",
+   "emoji": "⚗️",
+   "rarity": "legendary",
+   "names": [
+    "Fullmetal Alchemist",
+    "Hagane no Renkinjutsushi"
+   ]
+  },
+  {
+   "key": "demon-slayer",
+   "kind": "manga",
+   "series": "Demon Slayer",
+   "title": "Hashira",
+   "emoji": "🔥",
+   "rarity": "epic",
+   "names": [
+    "Demon Slayer",
+    "Kimetsu no Yaiba",
+    "Demon Slayer: Kimetsu no Yaiba"
+   ]
+  },
+  {
+   "key": "jujutsu-kaisen",
+   "kind": "manga",
+   "series": "Jujutsu Kaisen",
+   "title": "Special Grade",
+   "emoji": "🤞",
+   "rarity": "epic",
+   "names": [
+    "Jujutsu Kaisen"
+   ]
+  },
+  {
+   "key": "my-hero-academia",
+   "kind": "manga",
+   "series": "My Hero Academia",
+   "title": "Symbol of Peace",
+   "emoji": "🦸",
+   "rarity": "epic",
+   "names": [
+    "My Hero Academia",
+    "Boku no Hero Academia"
+   ]
+  },
+  {
+   "key": "hunter-x-hunter",
+   "kind": "manga",
+   "series": "Hunter x Hunter",
+   "title": "Hunter License",
+   "emoji": "🎣",
+   "rarity": "legendary",
+   "names": [
+    "Hunter x Hunter",
+    "Hunter × Hunter",
+    "HunterxHunter"
+   ]
+  },
+  {
+   "key": "chainsaw-man",
+   "kind": "manga",
+   "series": "Chainsaw Man",
+   "title": "Devil Hunter",
+   "emoji": "🪚",
+   "rarity": "epic",
+   "names": [
+    "Chainsaw Man"
+   ]
+  },
+  {
+   "key": "spy-x-family",
+   "kind": "manga",
+   "series": "Spy x Family",
+   "title": "Agent Twilight",
+   "emoji": "🕵️",
+   "rarity": "rare",
+   "names": [
+    "Spy x Family",
+    "Spy × Family",
+    "SpyxFamily"
+   ]
+  },
+  {
+   "key": "berserk",
+   "kind": "manga",
+   "series": "Berserk",
+   "title": "The Struggler",
+   "emoji": "🗡️",
+   "rarity": "legendary",
+   "names": [
+    "Berserk"
+   ]
+  },
+  {
+   "key": "vagabond",
+   "kind": "manga",
+   "series": "Vagabond",
+   "title": "Way of the Sword",
+   "emoji": "🌾",
+   "rarity": "epic",
+   "names": [
+    "Vagabond"
+   ]
+  },
+  {
+   "key": "vinland-saga",
+   "kind": "manga",
+   "series": "Vinland Saga",
+   "title": "True Warrior",
+   "emoji": "🛶",
+   "rarity": "epic",
+   "names": [
+    "Vinland Saga"
+   ]
+  },
+  {
+   "key": "tokyo-ghoul",
+   "kind": "manga",
+   "series": "Tokyo Ghoul",
+   "title": "One-Eyed King",
+   "emoji": "🎭",
+   "rarity": "epic",
+   "names": [
+    "Tokyo Ghoul",
+    "Tokyo Ghoul:re",
+    "Tokyo Ghoul re"
+   ]
+  },
+  {
+   "key": "one-punch-man",
+   "kind": "manga",
+   "series": "One Punch Man",
+   "title": "Hero for Fun",
+   "emoji": "👊",
+   "rarity": "epic",
+   "names": [
+    "One Punch Man",
+    "One-Punch Man",
+    "Onepunch-Man"
+   ]
+  },
+  {
+   "key": "haikyu",
+   "kind": "manga",
+   "series": "Haikyu!!",
+   "title": "Little Giant",
+   "emoji": "🏐",
+   "rarity": "epic",
+   "names": [
+    "Haikyu!!",
+    "Haikyuu!!",
+    "Haikyu",
+    "Haikyuu"
+   ]
+  },
+  {
+   "key": "slam-dunk",
+   "kind": "manga",
+   "series": "Slam Dunk",
+   "title": "Basketball Genius",
+   "emoji": "🏀",
+   "rarity": "epic",
+   "names": [
+    "Slam Dunk"
+   ]
+  },
+  {
+   "key": "jojo-s-bizarre-adventure",
+   "kind": "manga",
+   "series": "JoJo's Bizarre Adventure",
+   "title": "Stand User",
+   "emoji": "⭐",
+   "rarity": "legendary",
+   "names": [
+    "JoJo's Bizarre Adventure",
+    "JoJo no Kimyou na Bouken"
+   ]
+  },
+  {
+   "key": "fairy-tail",
+   "kind": "manga",
+   "series": "Fairy Tail",
+   "title": "Guild Mage",
+   "emoji": "🧚",
+   "rarity": "rare",
+   "names": [
+    "Fairy Tail"
+   ]
+  },
+  {
+   "key": "black-clover",
+   "kind": "manga",
+   "series": "Black Clover",
+   "title": "Wizard King",
+   "emoji": "🍀",
+   "rarity": "rare",
+   "names": [
+    "Black Clover"
+   ]
+  },
+  {
+   "key": "blue-lock",
+   "kind": "manga",
+   "series": "Blue Lock",
+   "title": "Striker Ego",
+   "emoji": "⚽",
+   "rarity": "rare",
+   "names": [
+    "Blue Lock"
+   ]
+  },
+  {
+   "key": "kaguya-sama-love-is-war",
+   "kind": "manga",
+   "series": "Kaguya-sama: Love Is War",
+   "title": "Love Is War Victor",
+   "emoji": "💘",
+   "rarity": "rare",
+   "names": [
+    "Kaguya-sama: Love Is War",
+    "Kaguya-sama wa Kokurasetai"
+   ]
+  },
+  {
+   "key": "promised-neverland",
+   "kind": "manga",
+   "series": "The Promised Neverland",
+   "title": "Grace Field Escapee",
+   "emoji": "🌲",
+   "rarity": "epic",
+   "names": [
+    "The Promised Neverland",
+    "Yakusoku no Neverland"
+   ]
+  },
+  {
+   "key": "fruits-basket",
+   "kind": "manga",
+   "series": "Fruits Basket",
+   "title": "Zodiac Friend",
+   "emoji": "🍙",
+   "rarity": "rare",
+   "names": [
+    "Fruits Basket"
+   ]
+  },
+  {
+   "key": "monster",
+   "kind": "manga",
+   "series": "Monster",
+   "title": "Nameless Monster",
+   "emoji": "👁️",
+   "rarity": "epic",
+   "names": [
+    "Monster"
+   ]
+  },
+  {
+   "key": "20th-century-boys",
+   "kind": "manga",
+   "series": "20th Century Boys",
+   "title": "Friend's Enemy",
+   "emoji": "🎸",
+   "rarity": "epic",
+   "names": [
+    "20th Century Boys"
+   ]
+  },
+  {
+   "key": "akira",
+   "kind": "manga",
+   "series": "Akira",
+   "title": "Neo-Tokyo Biker",
+   "emoji": "🏍️",
+   "rarity": "epic",
+   "names": [
+    "Akira"
+   ]
+  },
+  {
+   "key": "gintama",
+   "kind": "manga",
+   "series": "Gintama",
+   "title": "Yorozuya Regular",
+   "emoji": "🍓",
+   "rarity": "epic",
+   "names": [
+    "Gintama"
+   ]
+  },
+  {
+   "key": "assassination-classroom",
+   "kind": "manga",
+   "series": "Assassination Classroom",
+   "title": "Class E Graduate",
+   "emoji": "🐙",
+   "rarity": "rare",
+   "names": [
+    "Assassination Classroom",
+    "Ansatsu Kyoushitsu"
+   ]
+  },
+  {
+   "key": "mob-psycho-100",
+   "kind": "manga",
+   "series": "Mob Psycho 100",
+   "title": "Psychic 100%",
+   "emoji": "💯",
+   "rarity": "rare",
+   "names": [
+    "Mob Psycho 100"
+   ]
+  },
+  {
+   "key": "dr-stone",
+   "kind": "manga",
+   "series": "Dr. Stone",
+   "title": "Kingdom of Science",
+   "emoji": "🧪",
+   "rarity": "rare",
+   "names": [
+    "Dr. Stone",
+    "Dr.Stone",
+    "Dr Stone"
+   ]
+  },
+  {
+   "key": "sailor-moon",
+   "kind": "manga",
+   "series": "Sailor Moon",
+   "title": "Moon Princess",
+   "emoji": "🌙",
+   "rarity": "epic",
+   "names": [
+    "Sailor Moon",
+    "Bishoujo Senshi Sailor Moon",
+    "Pretty Guardian Sailor Moon"
+   ]
+  },
+  {
+   "key": "cardcaptor-sakura",
+   "kind": "manga",
+   "series": "Cardcaptor Sakura",
+   "title": "Card Captor",
+   "emoji": "🌸",
+   "rarity": "rare",
+   "names": [
+    "Cardcaptor Sakura"
+   ]
+  },
+  {
+   "key": "nana",
+   "kind": "manga",
+   "series": "Nana",
+   "title": "Apartment 707",
+   "emoji": "🎤",
+   "rarity": "rare",
+   "names": [
+    "Nana"
+   ]
+  },
+  {
+   "key": "ouran-high-school-host-club",
+   "kind": "manga",
+   "series": "Ouran High School Host Club",
+   "title": "Host Club Regular",
+   "emoji": "🌹",
+   "rarity": "rare",
+   "names": [
+    "Ouran High School Host Club"
+   ]
+  },
+  {
+   "key": "bakuman",
+   "kind": "manga",
+   "series": "Bakuman",
+   "title": "Manga Pro",
+   "emoji": "✒️",
+   "rarity": "rare",
+   "names": [
+    "Bakuman",
+    "Bakuman."
+   ]
+  },
+  {
+   "key": "dorohedoro",
+   "kind": "manga",
+   "series": "Dorohedoro",
+   "title": "Sorcerer's Mask",
+   "emoji": "🍄",
+   "rarity": "rare",
+   "names": [
+    "Dorohedoro"
+   ]
+  },
+  {
+   "key": "made-in-abyss",
+   "kind": "manga",
+   "series": "Made in Abyss",
+   "title": "White Whistle",
+   "emoji": "🪆",
+   "rarity": "epic",
+   "names": [
+    "Made in Abyss"
+   ]
+  },
+  {
+   "key": "frieren-beyond-journey-s-end",
+   "kind": "manga",
+   "series": "Frieren: Beyond Journey's End",
+   "title": "Hero Party Mage",
+   "emoji": "🧝",
+   "rarity": "epic",
+   "names": [
+    "Frieren: Beyond Journey's End",
+    "Sousou no Frieren",
+    "Frieren"
+   ]
+  },
+  {
+   "key": "kingdom",
+   "kind": "manga",
+   "series": "Kingdom",
+   "title": "Great General",
+   "emoji": "🐎",
+   "rarity": "epic",
+   "names": [
+    "Kingdom"
+   ]
+  },
+  {
+   "key": "rurouni-kenshin",
+   "kind": "manga",
+   "series": "Rurouni Kenshin",
+   "title": "Wandering Swordsman",
+   "emoji": "🗡",
+   "rarity": "rare",
+   "names": [
+    "Rurouni Kenshin"
+   ]
+  },
+  {
+   "key": "yu-yu-hakusho",
+   "kind": "manga",
+   "series": "Yu Yu Hakusho",
+   "title": "Spirit Detective",
+   "emoji": "👻",
+   "rarity": "rare",
+   "names": [
+    "Yu Yu Hakusho"
+   ]
+  },
+  {
+   "key": "inuyasha",
+   "kind": "manga",
+   "series": "Inuyasha",
+   "title": "Shikon Jewel Keeper",
+   "emoji": "🐕",
+   "rarity": "rare",
+   "names": [
+    "Inuyasha"
+   ]
+  },
+  {
+   "key": "ranma",
+   "kind": "manga",
+   "series": "Ranma ½",
+   "title": "Martial Artist",
+   "emoji": "💧",
+   "rarity": "rare",
+   "names": [
+    "Ranma ½",
+    "Ranma 1/2"
+   ]
+  },
+  {
+   "key": "neon-genesis-evangelion",
+   "kind": "manga",
+   "series": "Neon Genesis Evangelion",
+   "title": "Pilot",
+   "emoji": "🤖",
+   "rarity": "epic",
+   "names": [
+    "Neon Genesis Evangelion",
+    "Shinseiki Evangelion"
+   ]
+  },
+  {
+   "key": "tokyo-revengers",
+   "kind": "manga",
+   "series": "Tokyo Revengers",
+   "title": "Toman Captain",
+   "emoji": "🛵",
+   "rarity": "rare",
+   "names": [
+    "Tokyo Revengers"
+   ]
+  },
+  {
+   "key": "fire-force",
+   "kind": "manga",
+   "series": "Fire Force",
+   "title": "Fire Soldier",
+   "emoji": "🚒",
+   "rarity": "rare",
+   "names": [
+    "Fire Force",
+    "Enen no Shouboutai"
+   ]
+  },
+  {
+   "key": "soul-eater",
+   "kind": "manga",
+   "series": "Soul Eater",
+   "title": "Death Scythe Meister",
+   "emoji": "💀",
+   "rarity": "rare",
+   "names": [
+    "Soul Eater"
+   ]
+  },
+  {
+   "key": "hellsing",
+   "kind": "manga",
+   "series": "Hellsing",
+   "title": "No-Life King",
+   "emoji": "🧛",
+   "rarity": "rare",
+   "names": [
+    "Hellsing"
+   ]
+  },
+  {
+   "key": "claymore",
+   "kind": "manga",
+   "series": "Claymore",
+   "title": "Silver-Eyed Warrior",
+   "emoji": "⚔",
+   "rarity": "rare",
+   "names": [
+    "Claymore"
+   ]
+  },
+  {
+   "key": "parasyte",
+   "kind": "manga",
+   "series": "Parasyte",
+   "title": "Migi's Partner",
+   "emoji": "🖐️",
+   "rarity": "rare",
+   "names": [
+    "Parasyte",
+    "Kiseijuu"
+   ]
+  },
+  {
+   "key": "oyasumi-punpun",
+   "kind": "manga",
+   "series": "Oyasumi Punpun",
+   "title": "Punpun's Friend",
+   "emoji": "🐦",
+   "rarity": "epic",
+   "names": [
+    "Oyasumi Punpun",
+    "Goodnight Punpun"
+   ]
+  },
+  {
+   "key": "a-silent-voice",
+   "kind": "manga",
+   "series": "A Silent Voice",
+   "title": "Second Chance",
+   "emoji": "🤟",
+   "rarity": "rare",
+   "names": [
+    "A Silent Voice",
+    "Koe no Katachi",
+    "The Shape of Voice"
+   ]
+  },
+  {
+   "key": "your-lie-in-april",
+   "kind": "manga",
+   "series": "Your Lie in April",
+   "title": "Spring Pianist",
+   "emoji": "🎹",
+   "rarity": "rare",
+   "names": [
+    "Your Lie in April",
+    "Shigatsu wa Kimi no Uso"
+   ]
+  },
+  {
+   "key": "toradora",
+   "kind": "manga",
+   "series": "Toradora!",
+   "title": "Palmtop Tiger",
+   "emoji": "🐯",
+   "rarity": "rare",
+   "names": [
+    "Toradora!",
+    "Toradora"
+   ]
+  },
+  {
+   "key": "horimiya",
+   "kind": "manga",
+   "series": "Horimiya",
+   "title": "Secret Side",
+   "emoji": "🖤",
+   "rarity": "rare",
+   "names": [
+    "Horimiya"
+   ]
+  },
+  {
+   "key": "komi-can-t-communicate",
+   "kind": "manga",
+   "series": "Komi Can't Communicate",
+   "title": "Komi's Friend #100",
+   "emoji": "💬",
+   "rarity": "rare",
+   "names": [
+    "Komi Can't Communicate",
+    "Komi-san wa Komyushou desu"
+   ]
+  },
+  {
+   "key": "kaiju-no-8",
+   "kind": "manga",
+   "series": "Kaiju No. 8",
+   "title": "Defense Force",
+   "emoji": "🦖",
+   "rarity": "rare",
+   "names": [
+    "Kaiju No. 8",
+    "Kaijuu 8-gou"
+   ]
+  },
+  {
+   "key": "dandadan",
+   "kind": "manga",
+   "series": "Dandadan",
+   "title": "Occult Club",
+   "emoji": "🛸",
+   "rarity": "rare",
+   "names": [
+    "Dandadan",
+    "Dan Da Dan"
+   ]
+  },
+  {
+   "key": "sakamoto-days",
+   "kind": "manga",
+   "series": "Sakamoto Days",
+   "title": "Retired Legend",
+   "emoji": "🛒",
+   "rarity": "rare",
+   "names": [
+    "Sakamoto Days"
+   ]
+  },
+  {
+   "key": "undead-unluck",
+   "kind": "manga",
+   "series": "Undead Unluck",
+   "title": "Unluck Ally",
+   "emoji": "☘️",
+   "rarity": "rare",
+   "names": [
+    "Undead Unluck"
+   ]
+  },
+  {
+   "key": "hell-s-paradise",
+   "kind": "manga",
+   "series": "Hell's Paradise",
+   "title": "Shinobi of Iwagakure",
+   "emoji": "🌺",
+   "rarity": "rare",
+   "names": [
+    "Hell's Paradise",
+    "Jigokuraku"
+   ]
+  },
+  {
+   "key": "mashle",
+   "kind": "manga",
+   "series": "Mashle",
+   "title": "Muscle Mage",
+   "emoji": "💪",
+   "rarity": "rare",
+   "names": [
+    "Mashle",
+    "Mashle: Magic and Muscles"
+   ]
+  },
+  {
+   "key": "apothecary-diaries",
+   "kind": "manga",
+   "series": "The Apothecary Diaries",
+   "title": "Palace Apothecary",
+   "emoji": "🌿",
+   "rarity": "rare",
+   "names": [
+    "The Apothecary Diaries",
+    "Kusuriya no Hitorigoto"
+   ]
+  },
+  {
+   "key": "golden-kamuy",
+   "kind": "manga",
+   "series": "Golden Kamuy",
+   "title": "Gold Hunter",
+   "emoji": "🐻",
+   "rarity": "epic",
+   "names": [
+    "Golden Kamuy"
+   ]
+  },
+  {
+   "key": "blue-period",
+   "kind": "manga",
+   "series": "Blue Period",
+   "title": "Art Student",
+   "emoji": "🎨",
+   "rarity": "rare",
+   "names": [
+    "Blue Period"
+   ]
+  },
+  {
+   "key": "gachiakuta",
+   "kind": "manga",
+   "series": "Gachiakuta",
+   "title": "Cleaner",
+   "emoji": "🗑️",
+   "rarity": "rare",
+   "names": [
+    "Gachiakuta"
+   ]
+  },
+  {
+   "key": "oshi-no-ko",
+   "kind": "manga",
+   "series": "Oshi no Ko",
+   "title": "Idol's Light",
+   "emoji": "🌟",
+   "rarity": "rare",
+   "names": [
+    "Oshi no Ko",
+    "【Oshi no Ko】"
+   ]
+  },
+  {
+   "key": "bocchi-the-rock",
+   "kind": "manga",
+   "series": "Bocchi the Rock!",
+   "title": "Lead Guitar",
+   "emoji": "🎸",
+   "rarity": "rare",
+   "names": [
+    "Bocchi the Rock!",
+    "Bocchi the Rock"
+   ]
+  },
+  {
+   "key": "kaiji",
+   "kind": "manga",
+   "series": "Kaiji",
+   "title": "Gambling Legend",
+   "emoji": "🎲",
+   "rarity": "rare",
+   "names": [
+    "Kaiji",
+    "Gambling Apocalypse: Kaiji"
+   ]
+  },
+  {
+   "key": "hajime-no-ippo",
+   "kind": "manga",
+   "series": "Hajime no Ippo",
+   "title": "Dempsey Roll",
+   "emoji": "🥊",
+   "rarity": "epic",
+   "names": [
+    "Hajime no Ippo",
+    "Fighting Spirit"
+   ]
+  },
+  {
+   "key": "initial-d",
+   "kind": "manga",
+   "series": "Initial D",
+   "title": "Downhill Legend",
+   "emoji": "🏎️",
+   "rarity": "rare",
+   "names": [
+    "Initial D"
+   ]
+  },
+  {
+   "key": "detective-conan",
+   "kind": "manga",
+   "series": "Detective Conan",
+   "title": "Great Detective",
+   "emoji": "🔎",
+   "rarity": "epic",
+   "names": [
+    "Detective Conan",
+    "Case Closed",
+    "Meitantei Conan"
+   ]
+  },
+  {
+   "key": "yotsuba-and",
+   "kind": "manga",
+   "series": "Yotsuba&!",
+   "title": "Everyday Wonder",
+   "emoji": "☀️",
+   "rarity": "rare",
+   "names": [
+    "Yotsuba&!",
+    "Yotsubato!",
+    "Yotsuba to!"
+   ]
+  },
+  {
+   "key": "chihayafuru",
+   "kind": "manga",
+   "series": "Chihayafuru",
+   "title": "Queen of Karuta",
+   "emoji": "🃏",
+   "rarity": "rare",
+   "names": [
+    "Chihayafuru"
+   ]
+  },
+  {
+   "key": "mushishi",
+   "kind": "manga",
+   "series": "Mushishi",
+   "title": "Mushi Master",
+   "emoji": "🐛",
+   "rarity": "rare",
+   "names": [
+    "Mushishi"
+   ]
+  },
+  {
+   "key": "blame",
+   "kind": "manga",
+   "series": "Blame!",
+   "title": "Netsphere Seeker",
+   "emoji": "🏗️",
+   "rarity": "rare",
+   "names": [
+    "Blame!"
+   ]
+  },
+  {
+   "key": "uzumaki",
+   "kind": "manga",
+   "series": "Uzumaki",
+   "title": "Spiral Survivor",
+   "emoji": "🌀",
+   "rarity": "epic",
+   "names": [
+    "Uzumaki"
+   ]
+  },
+  {
+   "key": "tomie",
+   "kind": "manga",
+   "series": "Tomie",
+   "title": "Tomie Survivor",
+   "emoji": "💋",
+   "rarity": "rare",
+   "names": [
+    "Tomie"
+   ]
+  },
+  {
+   "key": "ajin",
+   "kind": "manga",
+   "series": "Ajin",
+   "title": "Demi-Human",
+   "emoji": "🩸",
+   "rarity": "rare",
+   "names": [
+    "Ajin"
+   ]
+  },
+  {
+   "key": "gantz",
+   "kind": "manga",
+   "series": "Gantz",
+   "title": "Gantz Survivor",
+   "emoji": "⚫",
+   "rarity": "rare",
+   "names": [
+    "Gantz"
+   ]
+  },
+  {
+   "key": "i-am-a-hero",
+   "kind": "manga",
+   "series": "I Am a Hero",
+   "title": "Unlikely Hero",
+   "emoji": "🔫",
+   "rarity": "rare",
+   "names": [
+    "I Am a Hero"
+   ]
+  },
+  {
+   "key": "akame-ga-kill",
+   "kind": "manga",
+   "series": "Akame ga Kill!",
+   "title": "Night Raid",
+   "emoji": "🌃",
+   "rarity": "rare",
+   "names": [
+    "Akame ga Kill!",
+    "Akame ga Kill"
+   ]
+  },
+  {
+   "key": "seven-deadly-sins",
+   "kind": "manga",
+   "series": "The Seven Deadly Sins",
+   "title": "Deadly Sin",
+   "emoji": "🐷",
+   "rarity": "rare",
+   "names": [
+    "The Seven Deadly Sins",
+    "Nanatsu no Taizai"
+   ]
+  },
+  {
+   "key": "magi",
+   "kind": "manga",
+   "series": "Magi",
+   "title": "King's Vessel",
+   "emoji": "🧞",
+   "rarity": "rare",
+   "names": [
+    "Magi",
+    "Magi: The Labyrinth of Magic"
+   ]
+  },
+  {
+   "key": "d-gray-man",
+   "kind": "manga",
+   "series": "D.Gray-man",
+   "title": "Exorcist",
+   "emoji": "✝️",
+   "rarity": "rare",
+   "names": [
+    "D.Gray-man"
+   ]
+  },
+  {
+   "key": "fist-of-the-north-star",
+   "kind": "manga",
+   "series": "Fist of the North Star",
+   "title": "Hokuto Successor",
+   "emoji": "✊",
+   "rarity": "epic",
+   "names": [
+    "Fist of the North Star",
+    "Hokuto no Ken"
+   ]
+  },
+  {
+   "key": "kenichi-the-mightiest-disciple",
+   "kind": "manga",
+   "series": "Kenichi: The Mightiest Disciple",
+   "title": "Mightiest Disciple",
+   "emoji": "🥋",
+   "rarity": "rare",
+   "names": [
+    "Kenichi: The Mightiest Disciple",
+    "Shijou Saikyou no Deshi Kenichi"
+   ]
+  },
+  {
+   "key": "shaman-king",
+   "kind": "manga",
+   "series": "Shaman King",
+   "title": "Shaman King",
+   "emoji": "🔮",
+   "rarity": "rare",
+   "names": [
+    "Shaman King"
+   ]
+  },
+  {
+   "key": "beastars",
+   "kind": "manga",
+   "series": "Beastars",
+   "title": "Herbivore Hero",
+   "emoji": "🐺",
+   "rarity": "rare",
+   "names": [
+    "Beastars"
+   ]
+  },
+  {
+   "key": "witch-hat-atelier",
+   "kind": "manga",
+   "series": "Witch Hat Atelier",
+   "title": "Brim Witch",
+   "emoji": "🧙",
+   "rarity": "rare",
+   "names": [
+    "Witch Hat Atelier",
+    "Tongari Boushi no Atelier"
+   ]
+  },
+  {
+   "key": "delicious-in-dungeon",
+   "kind": "manga",
+   "series": "Delicious in Dungeon",
+   "title": "Dungeon Gourmet",
+   "emoji": "🍲",
+   "rarity": "epic",
+   "names": [
+    "Delicious in Dungeon",
+    "Dungeon Meshi"
+   ]
+  },
+  {
+   "key": "wotakoi",
+   "kind": "manga",
+   "series": "Wotakoi",
+   "title": "Otaku in Love",
+   "emoji": "🎮",
+   "rarity": "common",
+   "names": [
+    "Wotakoi",
+    "Wotaku ni Koi wa Muzukashii"
+   ]
+  },
+  {
+   "key": "kimi-ni-todoke",
+   "kind": "manga",
+   "series": "Kimi ni Todoke",
+   "title": "Sunshine Friend",
+   "emoji": "🌻",
+   "rarity": "rare",
+   "names": [
+    "Kimi ni Todoke",
+    "From Me to You"
+   ]
+  },
+  {
+   "key": "grand-blue",
+   "kind": "manga",
+   "series": "Grand Blue",
+   "title": "Diving Club",
+   "emoji": "🤿",
+   "rarity": "rare",
+   "names": [
+    "Grand Blue",
+    "Grand Blue Dreaming"
+   ]
+  },
+  {
+   "key": "re-zero",
+   "kind": "manga",
+   "series": "Re:Zero",
+   "title": "Return by Death",
+   "emoji": "⏳",
+   "rarity": "rare",
+   "names": [
+    "Re:Zero",
+    "Re:Zero kara Hajimeru Isekai Seikatsu",
+    "Re:Zero - Starting Life in Another World"
+   ]
+  },
+  {
+   "key": "kagurabachi",
+   "kind": "manga",
+   "series": "Kagurabachi",
+   "title": "Enchanted Blade",
+   "emoji": "🐟",
+   "rarity": "rare",
+   "names": [
+    "Kagurabachi"
+   ]
+  },
+  {
+   "key": "that-time-i-got-reincarnated-as-a-slime",
+   "kind": "manga",
+   "series": "That Time I Got Reincarnated as a Slime",
+   "title": "Demon Lord Slime",
+   "emoji": "💦",
+   "rarity": "rare",
+   "names": [
+    "That Time I Got Reincarnated as a Slime",
+    "Tensei Shitara Slime Datta Ken"
+   ]
+  },
+  {
+   "key": "mushoku-tensei",
+   "kind": "manga",
+   "series": "Mushoku Tensei",
+   "title": "Jobless No More",
+   "emoji": "📘",
+   "rarity": "rare",
+   "names": [
+    "Mushoku Tensei",
+    "Mushoku Tensei: Jobless Reincarnation"
+   ]
+  },
+  {
+   "key": "overlord",
+   "kind": "manga",
+   "series": "Overlord",
+   "title": "Supreme Being",
+   "emoji": "☠️",
+   "rarity": "rare",
+   "names": [
+    "Overlord"
+   ]
+  },
+  {
+   "key": "ao-haru-ride",
+   "kind": "manga",
+   "series": "Ao Haru Ride",
+   "title": "Blue Spring",
+   "emoji": "🌷",
+   "rarity": "common",
+   "names": [
+    "Ao Haru Ride",
+    "Blue Spring Ride"
+   ]
+  },
+  {
+   "key": "solo-leveling",
+   "kind": "manhwa",
+   "series": "Solo Leveling",
+   "title": "Shadow Monarch",
+   "emoji": "🗡️",
+   "rarity": "legendary",
+   "names": [
+    "Solo Leveling",
+    "Na Honjaman Level Up",
+    "I Alone Level Up",
+    "Only I Level Up"
+   ]
+  },
+  {
+   "key": "solo-leveling-ragnarok",
+   "kind": "manhwa",
+   "series": "Solo Leveling: Ragnarok",
+   "title": "Shadow Heir",
+   "emoji": "🌑",
+   "rarity": "epic",
+   "names": [
+    "Solo Leveling: Ragnarok"
+   ]
+  },
+  {
+   "key": "tower-of-god",
+   "kind": "manhwa",
+   "series": "Tower of God",
+   "title": "Irregular",
+   "emoji": "🗼",
+   "rarity": "legendary",
+   "names": [
+    "Tower of God",
+    "Sin-ui Tap"
+   ]
+  },
+  {
+   "key": "god-of-high-school",
+   "kind": "manhwa",
+   "series": "The God of High School",
+   "title": "God of High School",
+   "emoji": "🥋",
+   "rarity": "epic",
+   "names": [
+    "The God of High School"
+   ]
+  },
+  {
+   "key": "noblesse",
+   "kind": "manhwa",
+   "series": "Noblesse",
+   "title": "Noblesse",
+   "emoji": "🍷",
+   "rarity": "epic",
+   "names": [
+    "Noblesse"
+   ]
+  },
+  {
+   "key": "lookism",
+   "kind": "manhwa",
+   "series": "Lookism",
+   "title": "Two-Bodied",
+   "emoji": "🪞",
+   "rarity": "epic",
+   "names": [
+    "Lookism"
+   ]
+  },
+  {
+   "key": "omniscient-reader-s-viewpoint",
+   "kind": "manhwa",
+   "series": "Omniscient Reader's Viewpoint",
+   "title": "Sole Reader",
+   "emoji": "📖",
+   "rarity": "legendary",
+   "names": [
+    "Omniscient Reader's Viewpoint",
+    "Omniscient Reader",
+    "Omniscient Readers Viewpoint",
+    "Jeonjijeok Dokja Sijeom"
+   ]
+  },
+  {
+   "key": "beginning-after-the-end",
+   "kind": "manhwa",
+   "series": "The Beginning After the End",
+   "title": "King Grey",
+   "emoji": "👑",
+   "rarity": "epic",
+   "names": [
+    "The Beginning After the End",
+    "TBATE"
+   ]
+  },
+  {
+   "key": "eleceed",
+   "kind": "manhwa",
+   "series": "Eleceed",
+   "title": "Awakened Cat",
+   "emoji": "🐈",
+   "rarity": "epic",
+   "names": [
+    "Eleceed"
+   ]
+  },
+  {
+   "key": "wind-breaker",
+   "kind": "manhwa",
+   "series": "Wind Breaker",
+   "title": "Hurricane Rider",
+   "emoji": "🚲",
+   "rarity": "rare",
+   "names": [
+    "Wind Breaker"
+   ]
+  },
+  {
+   "key": "lore-olympus",
+   "kind": "manhwa",
+   "series": "Lore Olympus",
+   "title": "Olympian",
+   "emoji": "🏛️",
+   "rarity": "epic",
+   "names": [
+    "Lore Olympus"
+   ]
+  },
+  {
+   "key": "true-beauty",
+   "kind": "manhwa",
+   "series": "True Beauty",
+   "title": "Makeup Master",
+   "emoji": "💄",
+   "rarity": "rare",
+   "names": [
+    "True Beauty"
+   ]
+  },
+  {
+   "key": "sweet-home",
+   "kind": "manhwa",
+   "series": "Sweet Home",
+   "title": "Green Home Survivor",
+   "emoji": "🏚️",
+   "rarity": "rare",
+   "names": [
+    "Sweet Home"
+   ]
+  },
+  {
+   "key": "unordinary",
+   "kind": "manhwa",
+   "series": "unOrdinary",
+   "title": "Ordinary No More",
+   "emoji": "🫥",
+   "rarity": "rare",
+   "names": [
+    "unOrdinary"
+   ]
+  },
+  {
+   "key": "weak-hero",
+   "kind": "manhwa",
+   "series": "Weak Hero",
+   "title": "Weak Hero",
+   "emoji": "🤓",
+   "rarity": "epic",
+   "names": [
+    "Weak Hero"
+   ]
+  },
+  {
+   "key": "viral-hit",
+   "kind": "manhwa",
+   "series": "Viral Hit",
+   "title": "Viral Fighter",
+   "emoji": "📹",
+   "rarity": "rare",
+   "names": [
+    "Viral Hit",
+    "How to Fight"
+   ]
+  },
+  {
+   "key": "breaker",
+   "kind": "manhwa",
+   "series": "The Breaker",
+   "title": "Gang-Ryong's Disciple",
+   "emoji": "🥊",
+   "rarity": "rare",
+   "names": [
+    "The Breaker"
+   ]
+  },
+  {
+   "key": "breaker-new-waves",
+   "kind": "manhwa",
+   "series": "The Breaker: New Waves",
+   "title": "New Wave",
+   "emoji": "🌊",
+   "rarity": "rare",
+   "names": [
+    "The Breaker: New Waves"
+   ]
+  },
+  {
+   "key": "hardcore-leveling-warrior",
+   "kind": "manhwa",
+   "series": "Hardcore Leveling Warrior",
+   "title": "Leveling Warrior",
+   "emoji": "🎮",
+   "rarity": "rare",
+   "names": [
+    "Hardcore Leveling Warrior"
+   ]
+  },
+  {
+   "key": "bastard",
+   "kind": "manhwa",
+   "series": "Bastard",
+   "title": "Basement Survivor",
+   "emoji": "🔪",
+   "rarity": "epic",
+   "names": [
+    "Bastard"
+   ]
+  },
+  {
+   "key": "shotgun-boy",
+   "kind": "manhwa",
+   "series": "Shotgun Boy",
+   "title": "Hunted Survivor",
+   "emoji": "🧟",
+   "rarity": "rare",
+   "names": [
+    "Shotgun Boy"
+   ]
+  },
+  {
+   "key": "nano-machine",
+   "kind": "manhwa",
+   "series": "Nano Machine",
+   "title": "Nano Heir",
+   "emoji": "🧬",
+   "rarity": "rare",
+   "names": [
+    "Nano Machine",
+    "Nano Mashin"
+   ]
+  },
+  {
+   "key": "greatest-estate-developer",
+   "kind": "manhwa",
+   "series": "The Greatest Estate Developer",
+   "title": "Estate Developer",
+   "emoji": "🏗️",
+   "rarity": "rare",
+   "names": [
+    "The Greatest Estate Developer"
+   ]
+  },
+  {
+   "key": "return-of-the-mount-hua-sect",
+   "kind": "manhwa",
+   "series": "Return of the Mount Hua Sect",
+   "title": "Plum Blossom Sword",
+   "emoji": "🌸",
+   "rarity": "epic",
+   "names": [
+    "Return of the Mount Hua Sect",
+    "Return of the Blossoming Blade",
+    "Hwasan Gwihwan"
+   ]
+  },
+  {
+   "key": "legend-of-the-northern-blade",
+   "kind": "manhwa",
+   "series": "Legend of the Northern Blade",
+   "title": "Northern Blade",
+   "emoji": "❄️",
+   "rarity": "epic",
+   "names": [
+    "Legend of the Northern Blade"
+   ]
+  },
+  {
+   "key": "boxer",
+   "kind": "manhwa",
+   "series": "The Boxer",
+   "title": "Monster of the Ring",
+   "emoji": "🥊",
+   "rarity": "epic",
+   "names": [
+    "The Boxer"
+   ]
+  },
+  {
+   "key": "questism",
+   "kind": "manhwa",
+   "series": "Questism",
+   "title": "Quest Master",
+   "emoji": "📜",
+   "rarity": "rare",
+   "names": [
+    "Questism"
+   ]
+  },
+  {
+   "key": "mercenary-enrollment",
+   "kind": "manhwa",
+   "series": "Mercenary Enrollment",
+   "title": "Mercenary",
+   "emoji": "🪖",
+   "rarity": "rare",
+   "names": [
+    "Mercenary Enrollment",
+    "Teenage Mercenary"
+   ]
+  },
+  {
+   "key": "ranker-s-return",
+   "kind": "manhwa",
+   "series": "Ranker's Return",
+   "title": "Returning Ranker",
+   "emoji": "🔝",
+   "rarity": "rare",
+   "names": [
+    "Ranker's Return"
+   ]
+  },
+  {
+   "key": "remarried-empress",
+   "kind": "manhwa",
+   "series": "The Remarried Empress",
+   "title": "Remarried Empress",
+   "emoji": "👸",
+   "rarity": "epic",
+   "names": [
+    "The Remarried Empress"
+   ]
+  },
+  {
+   "key": "who-made-me-a-princess",
+   "kind": "manhwa",
+   "series": "Who Made Me a Princess",
+   "title": "Beloved Princess",
+   "emoji": "💎",
+   "rarity": "rare",
+   "names": [
+    "Who Made Me a Princess",
+    "Suddenly Became a Princess One Day"
+   ]
+  },
+  {
+   "key": "villains-are-destined-to-die",
+   "kind": "manhwa",
+   "series": "Villains Are Destined to Die",
+   "title": "Death Flag Dodger",
+   "emoji": "🃏",
+   "rarity": "rare",
+   "names": [
+    "Villains Are Destined to Die",
+    "Death Is The Only Ending For The Villainess"
+   ]
+  },
+  {
+   "key": "under-the-oak-tree",
+   "kind": "manhwa",
+   "series": "Under the Oak Tree",
+   "title": "Knight's Lady",
+   "emoji": "🌳",
+   "rarity": "rare",
+   "names": [
+    "Under the Oak Tree"
+   ]
+  },
+  {
+   "key": "your-throne",
+   "kind": "manhwa",
+   "series": "Your Throne",
+   "title": "Throne Claimant",
+   "emoji": "🪑",
+   "rarity": "rare",
+   "names": [
+    "Your Throne"
+   ]
+  },
+  {
+   "key": "doom-breaker",
+   "kind": "manhwa",
+   "series": "Doom Breaker",
+   "title": "Doom Breaker",
+   "emoji": "💥",
+   "rarity": "rare",
+   "names": [
+    "Doom Breaker"
+   ]
+  },
+  {
+   "key": "pick-me-up",
+   "kind": "manhwa",
+   "series": "Pick Me Up",
+   "title": "Pick Me Up Hero",
+   "emoji": "🎲",
+   "rarity": "rare",
+   "names": [
+    "Pick Me Up",
+    "Pick Me Up, Infinite Gacha",
+    "Pick Me Up! Infinite Gacha"
+   ]
+  },
+  {
+   "key": "leveling-with-the-gods",
+   "kind": "manhwa",
+   "series": "Leveling with the Gods",
+   "title": "God Leveler",
+   "emoji": "⚡",
+   "rarity": "rare",
+   "names": [
+    "Leveling with the Gods"
+   ]
+  },
+  {
+   "key": "second-life-ranker",
+   "kind": "manhwa",
+   "series": "Second Life Ranker",
+   "title": "Second Life Ranker",
+   "emoji": "🌘",
+   "rarity": "rare",
+   "names": [
+    "Second Life Ranker"
+   ]
+  },
+  {
+   "key": "overgeared",
+   "kind": "manhwa",
+   "series": "Overgeared",
+   "title": "Overgeared King",
+   "emoji": "🔨",
+   "rarity": "epic",
+   "names": [
+    "Overgeared"
+   ]
+  },
+  {
+   "key": "trash-of-the-count-s-family",
+   "kind": "manhwa",
+   "series": "Trash of the Count's Family",
+   "title": "Count's Heir",
+   "emoji": "🍞",
+   "rarity": "rare",
+   "names": [
+    "Trash of the Count's Family",
+    "Lout of Count's Family",
+    "Lout of the Count's Family"
+   ]
+  },
+  {
+   "key": "max-level-hero-has-returned",
+   "kind": "manhwa",
+   "series": "The Max Level Hero Has Returned",
+   "title": "Max Level Hero",
+   "emoji": "🆙",
+   "rarity": "rare",
+   "names": [
+    "The Max Level Hero Has Returned"
+   ]
+  },
+  {
+   "key": "player-who-can-t-level-up",
+   "kind": "manhwa",
+   "series": "The Player Who Can't Level Up",
+   "title": "Stuck at Level 1",
+   "emoji": "1️⃣",
+   "rarity": "rare",
+   "names": [
+    "The Player Who Can't Level Up"
+   ]
+  },
+  {
+   "key": "return-of-the-disaster-class-hero",
+   "kind": "manhwa",
+   "series": "Return of the Disaster-Class Hero",
+   "title": "Disaster-Class Hero",
+   "emoji": "☄️",
+   "rarity": "rare",
+   "names": [
+    "Return of the Disaster-Class Hero",
+    "The Return of the Disaster-Class Hero"
+   ]
+  },
+  {
+   "key": "murim-login",
+   "kind": "manhwa",
+   "series": "Murim Login",
+   "title": "Murim Login",
+   "emoji": "🖥️",
+   "rarity": "rare",
+   "names": [
+    "Murim Login"
+   ]
+  },
+  {
+   "key": "reaper-of-the-drifting-moon",
+   "kind": "manhwa",
+   "series": "Reaper of the Drifting Moon",
+   "title": "Moon Reaper",
+   "emoji": "🌙",
+   "rarity": "rare",
+   "names": [
+    "Reaper of the Drifting Moon"
+   ]
+  },
+  {
+   "key": "legendary-moonlight-sculptor",
+   "kind": "manhwa",
+   "series": "The Legendary Moonlight Sculptor",
+   "title": "Moonlight Sculptor",
+   "emoji": "🗿",
+   "rarity": "rare",
+   "names": [
+    "The Legendary Moonlight Sculptor"
+   ]
+  },
+  {
+   "key": "infinite-mage",
+   "kind": "manhwa",
+   "series": "Infinite Mage",
+   "title": "Infinite Mage",
+   "emoji": "♾️",
+   "rarity": "rare",
+   "names": [
+    "Infinite Mage"
+   ]
+  },
+  {
+   "key": "academy-s-undercover-professor",
+   "kind": "manhwa",
+   "series": "Academy's Undercover Professor",
+   "title": "Undercover Professor",
+   "emoji": "🎓",
+   "rarity": "rare",
+   "names": [
+    "Academy's Undercover Professor"
+   ]
+  },
+  {
+   "key": "swordmaster-s-youngest-son",
+   "kind": "manhwa",
+   "series": "Swordmaster's Youngest Son",
+   "title": "Youngest Son",
+   "emoji": "🤺",
+   "rarity": "rare",
+   "names": [
+    "Swordmaster's Youngest Son"
+   ]
+  },
+  {
+   "key": "damn-reincarnation",
+   "kind": "manhwa",
+   "series": "Damn Reincarnation",
+   "title": "Hamel Reborn",
+   "emoji": "♨️",
+   "rarity": "rare",
+   "names": [
+    "Damn Reincarnation"
+   ]
+  },
+  {
+   "key": "revenge-of-the-iron-blooded-sword-hound",
+   "kind": "manhwa",
+   "series": "Revenge of the Iron-Blooded Sword Hound",
+   "title": "Iron-Blooded Hound",
+   "emoji": "🐕",
+   "rarity": "rare",
+   "names": [
+    "Revenge of the Iron-Blooded Sword Hound",
+    "Revenge of the Baskerville Bloodhound"
+   ]
+  },
+  {
+   "key": "absolute-sword-sense",
+   "kind": "manhwa",
+   "series": "Absolute Sword Sense",
+   "title": "Sword Sense",
+   "emoji": "👂",
+   "rarity": "rare",
+   "names": [
+    "Absolute Sword Sense"
+   ]
+  },
+  {
+   "key": "sss-class-suicide-hunter",
+   "kind": "manhwa",
+   "series": "SSS-Class Suicide Hunter",
+   "title": "Suicide Hunter",
+   "emoji": "♻️",
+   "rarity": "rare",
+   "names": [
+    "SSS-Class Suicide Hunter",
+    "SSS-Class Revival Hunter"
+   ]
+  },
+  {
+   "key": "light-and-shadow",
+   "kind": "manhwa",
+   "series": "Light and Shadow",
+   "title": "Light and Shadow",
+   "emoji": "🕯️",
+   "rarity": "rare",
+   "names": [
+    "Light and Shadow"
+   ]
+  },
+  {
+   "key": "annarasumanara",
+   "kind": "manhwa",
+   "series": "Annarasumanara",
+   "title": "Magician's Friend",
+   "emoji": "🎩",
+   "rarity": "rare",
+   "names": [
+    "Annarasumanara"
+   ]
+  },
+  {
+   "key": "tomb-raider-king",
+   "kind": "manhwa",
+   "series": "Tomb Raider King",
+   "title": "Tomb Raider King",
+   "emoji": "⚱️",
+   "rarity": "rare",
+   "names": [
+    "Tomb Raider King"
+   ]
+  },
+  {
+   "key": "kill-the-hero",
+   "kind": "manhwa",
+   "series": "Kill the Hero",
+   "title": "Hero Killer",
+   "emoji": "🗡",
+   "rarity": "rare",
+   "names": [
+    "Kill the Hero"
+   ]
+  },
+  {
+   "key": "dungeon-reset",
+   "kind": "manhwa",
+   "series": "Dungeon Reset",
+   "title": "Dungeon Resetter",
+   "emoji": "🔄",
+   "rarity": "rare",
+   "names": [
+    "Dungeon Reset"
+   ]
+  },
+  {
+   "key": "tutorial-is-too-hard",
+   "kind": "manhwa",
+   "series": "The Tutorial Is Too Hard",
+   "title": "Tutorial Survivor",
+   "emoji": "😵",
+   "rarity": "rare",
+   "names": [
+    "The Tutorial Is Too Hard"
+   ]
+  },
+  {
+   "key": "volcanic-age",
+   "kind": "manhwa",
+   "series": "Volcanic Age",
+   "title": "Volcanic Age",
+   "emoji": "🌋",
+   "rarity": "rare",
+   "names": [
+    "Volcanic Age"
+   ]
+  },
+  {
+   "key": "study-group",
+   "kind": "manhwa",
+   "series": "Study Group",
+   "title": "Study Group",
+   "emoji": "📚",
+   "rarity": "rare",
+   "names": [
+    "Study Group"
+   ]
+  },
+  {
+   "key": "get-schooled",
+   "kind": "manhwa",
+   "series": "Get Schooled",
+   "title": "Teacher of the Year",
+   "emoji": "🏫",
+   "rarity": "rare",
+   "names": [
+    "Get Schooled"
+   ]
+  },
+  {
+   "key": "operation-true-love",
+   "kind": "manhwa",
+   "series": "Operation: True Love",
+   "title": "True Love",
+   "emoji": "💌",
+   "rarity": "common",
+   "names": [
+    "Operation: True Love"
+   ]
+  },
+  {
+   "key": "lost-in-the-cloud",
+   "kind": "manhwa",
+   "series": "Lost in the Cloud",
+   "title": "Head in the Clouds",
+   "emoji": "☁️",
+   "rarity": "common",
+   "names": [
+    "Lost in the Cloud"
+   ]
+  },
+  {
+   "key": "let-s-play",
+   "kind": "manhwa",
+   "series": "Let's Play",
+   "title": "Game Dev",
+   "emoji": "🕹️",
+   "rarity": "rare",
+   "names": [
+    "Let's Play"
+   ]
+  },
+  {
+   "key": "seasons-of-blossom",
+   "kind": "manhwa",
+   "series": "Seasons of Blossom",
+   "title": "In Bloom",
+   "emoji": "🌼",
+   "rarity": "common",
+   "names": [
+    "Seasons of Blossom"
+   ]
+  },
+  {
+   "key": "cheese-in-the-trap",
+   "kind": "manhwa",
+   "series": "Cheese in the Trap",
+   "title": "Seol's Friend",
+   "emoji": "🧀",
+   "rarity": "rare",
+   "names": [
+    "Cheese in the Trap"
+   ]
+  },
+  {
+   "key": "yumi-s-cells",
+   "kind": "manhwa",
+   "series": "Yumi's Cells",
+   "title": "Love Cell",
+   "emoji": "🦠",
+   "rarity": "rare",
+   "names": [
+    "Yumi's Cells"
+   ]
+  },
+  {
+   "key": "strangers-from-hell",
+   "kind": "manhwa",
+   "series": "Strangers from Hell",
+   "title": "Eden Tenant",
+   "emoji": "🏢",
+   "rarity": "rare",
+   "names": [
+    "Strangers from Hell"
+   ]
+  },
+  {
+   "key": "distant-sky",
+   "kind": "manhwa",
+   "series": "Distant Sky",
+   "title": "Last One Standing",
+   "emoji": "🌆",
+   "rarity": "rare",
+   "names": [
+    "Distant Sky"
+   ]
+  },
+  {
+   "key": "hellper",
+   "kind": "manhwa",
+   "series": "Hellper",
+   "title": "Hell Helper",
+   "emoji": "😈",
+   "rarity": "rare",
+   "names": [
+    "Hellper"
+   ]
+  },
+  {
+   "key": "girls-of-the-wild-s",
+   "kind": "manhwa",
+   "series": "Girls of the Wild's",
+   "title": "Wild Girl",
+   "emoji": "🥋",
+   "rarity": "rare",
+   "names": [
+    "Girls of the Wild's"
+   ]
+  },
+  {
+   "key": "dice",
+   "kind": "manhwa",
+   "series": "Dice",
+   "title": "Dice Master",
+   "emoji": "🎲",
+   "rarity": "rare",
+   "names": [
+    "Dice",
+    "DICE: The Cube That Changes Everything"
+   ]
+  },
+  {
+   "key": "kubera",
+   "kind": "manhwa",
+   "series": "Kubera",
+   "title": "Sura",
+   "emoji": "🌙",
+   "rarity": "epic",
+   "names": [
+    "Kubera"
+   ]
+  },
+  {
+   "key": "gosu",
+   "kind": "manhwa",
+   "series": "Gosu",
+   "title": "Gosu",
+   "emoji": "🍶",
+   "rarity": "rare",
+   "names": [
+    "Gosu"
+   ]
+  },
+  {
+   "key": "purple-hyacinth",
+   "kind": "manhwa",
+   "series": "Purple Hyacinth",
+   "title": "Truth Seeker",
+   "emoji": "🪻",
+   "rarity": "rare",
+   "names": [
+    "Purple Hyacinth"
+   ]
+  },
+  {
+   "key": "castle-swimmer",
+   "kind": "manhwa",
+   "series": "Castle Swimmer",
+   "title": "Beacon",
+   "emoji": "🐚",
+   "rarity": "rare",
+   "names": [
+    "Castle Swimmer"
+   ]
+  },
+  {
+   "key": "down-to-earth",
+   "kind": "manhwa",
+   "series": "Down to Earth",
+   "title": "Fallen Goddess",
+   "emoji": "🌍",
+   "rarity": "common",
+   "names": [
+    "Down to Earth"
+   ]
+  },
+  {
+   "key": "age-matters",
+   "kind": "manhwa",
+   "series": "Age Matters",
+   "title": "Age Is Just a Number",
+   "emoji": "💍",
+   "rarity": "common",
+   "names": [
+    "Age Matters"
+   ]
+  },
+  {
+   "key": "abandoned-empress",
+   "kind": "manhwa",
+   "series": "The Abandoned Empress",
+   "title": "Abandoned Empress",
+   "emoji": "🥀",
+   "rarity": "rare",
+   "names": [
+    "The Abandoned Empress"
+   ]
+  },
+  {
+   "key": "beware-of-the-villainess",
+   "kind": "manhwa",
+   "series": "Beware of the Villainess!",
+   "title": "Villainess",
+   "emoji": "💅",
+   "rarity": "rare",
+   "names": [
+    "Beware of the Villainess!"
+   ]
+  },
+  {
+   "key": "villainess-turns-the-hourglass",
+   "kind": "manhwa",
+   "series": "The Villainess Turns the Hourglass",
+   "title": "Hourglass Turner",
+   "emoji": "⌛",
+   "rarity": "rare",
+   "names": [
+    "The Villainess Turns the Hourglass"
+   ]
+  },
+  {
+   "key": "positively-yours",
+   "kind": "manhwa",
+   "series": "Positively Yours",
+   "title": "Positively Yours",
+   "emoji": "💕",
+   "rarity": "common",
+   "names": [
+    "Positively Yours"
+   ]
+  },
+  {
+   "key": "a-business-proposal",
+   "kind": "manhwa",
+   "series": "A Business Proposal",
+   "title": "Blind Date Stand-In",
+   "emoji": "💼",
+   "rarity": "rare",
+   "names": [
+    "A Business Proposal"
+   ]
+  },
+  {
+   "key": "marry-my-husband",
+   "kind": "manhwa",
+   "series": "Marry My Husband",
+   "title": "Second Chance Bride",
+   "emoji": "💐",
+   "rarity": "rare",
+   "names": [
+    "Marry My Husband"
+   ]
+  },
+  {
+   "key": "doctor-elise",
+   "kind": "manhwa",
+   "series": "Doctor Elise",
+   "title": "Royal Lady Doctor",
+   "emoji": "🩺",
+   "rarity": "rare",
+   "names": [
+    "Doctor Elise",
+    "Doctor Elise: The Royal Lady with the Lamp"
+   ]
+  },
+  {
+   "key": "solo-max-level-newbie",
+   "kind": "manhwa",
+   "series": "Solo Max-Level Newbie",
+   "title": "Max-Level Newbie",
+   "emoji": "🏆",
+   "rarity": "rare",
+   "names": [
+    "Solo Max-Level Newbie"
+   ]
+  },
+  {
+   "key": "return-of-the-frozen-player",
+   "kind": "manhwa",
+   "series": "Return of the Frozen Player",
+   "title": "Frozen Player",
+   "emoji": "🧊",
+   "rarity": "rare",
+   "names": [
+    "Return of the Frozen Player"
+   ]
+  },
+  {
+   "key": "great-mage-returns-after-4000-years",
+   "kind": "manhwa",
+   "series": "The Great Mage Returns After 4000 Years",
+   "title": "Great Mage",
+   "emoji": "🧙",
+   "rarity": "rare",
+   "names": [
+    "The Great Mage Returns After 4000 Years"
+   ]
+  },
+  {
+   "key": "duke-pendragon",
+   "kind": "manhwa",
+   "series": "Duke Pendragon",
+   "title": "Duke Pendragon",
+   "emoji": "🐲",
+   "rarity": "rare",
+   "names": [
+    "Duke Pendragon"
+   ]
+  },
+  {
+   "key": "survival-story-of-a-sword-king-in-a-fantasy-world",
+   "kind": "manhwa",
+   "series": "Survival Story of a Sword King in a Fantasy World",
+   "title": "Sword King",
+   "emoji": "⚔️",
+   "rarity": "rare",
+   "names": [
+    "Survival Story of a Sword King in a Fantasy World"
+   ]
+  },
+  {
+   "key": "manager-kim",
+   "kind": "manhwa",
+   "series": "Manager Kim",
+   "title": "Manager Kim",
+   "emoji": "👔",
+   "rarity": "rare",
+   "names": [
+    "Manager Kim"
+   ]
+  },
+  {
+   "key": "taming-master",
+   "kind": "manhwa",
+   "series": "Taming Master",
+   "title": "Taming Master",
+   "emoji": "🐾",
+   "rarity": "common",
+   "names": [
+    "Taming Master"
+   ]
+  },
+  {
+   "key": "ultra-alter",
+   "kind": "manhwa",
+   "series": "Ultra Alter",
+   "title": "Alter Ego",
+   "emoji": "🌀",
+   "rarity": "common",
+   "names": [
+    "Ultra Alter"
+   ]
+  },
+  {
+   "key": "reality-quest",
+   "kind": "manhwa",
+   "series": "Reality Quest",
+   "title": "Quest Taker",
+   "emoji": "🗺️",
+   "rarity": "rare",
+   "names": [
+    "Reality Quest"
+   ]
+  },
+  {
+   "key": "black-haze",
+   "kind": "manhwa",
+   "series": "Black Haze",
+   "title": "Black Haze",
+   "emoji": "🌫️",
+   "rarity": "common",
+   "names": [
+    "Black Haze"
+   ]
+  },
+  {
+   "key": "talent-swallowing-magician",
+   "kind": "manhwa",
+   "series": "Talent-Swallowing Magician",
+   "title": "Talent Swallower",
+   "emoji": "🍽️",
+   "rarity": "common",
+   "names": [
+    "Talent-Swallowing Magician"
+   ]
+  },
+  {
+   "key": "world-after-the-fall",
+   "kind": "manhwa",
+   "series": "The World After the Fall",
+   "title": "Sword Saint",
+   "emoji": "🌏",
+   "rarity": "rare",
+   "names": [
+    "The World After the Fall"
+   ]
+  },
+  {
+   "key": "return-of-the-mad-demon",
+   "kind": "manhwa",
+   "series": "Return of the Mad Demon",
+   "title": "Mad Demon",
+   "emoji": "👺",
+   "rarity": "rare",
+   "names": [
+    "Return of the Mad Demon"
+   ]
+  },
+  {
+   "key": "seoul-station-druid",
+   "kind": "manhwa",
+   "series": "Seoul Station Druid",
+   "title": "Station Druid",
+   "emoji": "🌱",
+   "rarity": "rare",
+   "names": [
+    "Seoul Station Druid"
+   ]
+  },
+  {
+   "key": "lone-necromancer",
+   "kind": "manhwa",
+   "series": "The Lone Necromancer",
+   "title": "Lone Necromancer",
+   "emoji": "💀",
+   "rarity": "common",
+   "names": [
+    "The Lone Necromancer"
+   ]
+  },
+  {
+   "key": "chronicles-of-heavenly-demon",
+   "kind": "manhwa",
+   "series": "Chronicles of Heavenly Demon",
+   "title": "Heavenly Demon's Heir",
+   "emoji": "🖤",
+   "rarity": "rare",
+   "names": [
+    "Chronicles of Heavenly Demon"
+   ]
+  },
+  {
+   "key": "sword-sheath-s-child",
+   "kind": "manhwa",
+   "series": "Sword Sheath's Child",
+   "title": "Sheath's Child",
+   "emoji": "🗡️",
+   "rarity": "common",
+   "names": [
+    "Sword Sheath's Child"
+   ]
+  },
+  {
+   "key": "hero-killer",
+   "kind": "manhwa",
+   "series": "Hero Killer",
+   "title": "Hero Killer",
+   "emoji": "🎯",
+   "rarity": "common",
+   "names": [
+    "Hero Killer"
+   ]
+  },
+  {
+   "key": "pigpen",
+   "kind": "manhwa",
+   "series": "Pigpen",
+   "title": "Pigpen Survivor",
+   "emoji": "🐖",
+   "rarity": "rare",
+   "names": [
+    "Pigpen"
+   ]
+  },
+  {
+   "key": "horizon",
+   "kind": "manhwa",
+   "series": "The Horizon",
+   "title": "Horizon Walker",
+   "emoji": "🌅",
+   "rarity": "common",
+   "names": [
+    "The Horizon"
+   ]
+  },
+  {
+   "key": "lookism-universe",
+   "kind": "manhwa",
+   "series": "Lookism Universe",
+   "title": "Gangdong's Finest",
+   "emoji": "🏙️",
+   "rarity": "common",
+   "names": [
+    "Lookism Universe"
+   ]
+  },
+  {
+   "key": "tales-of-demons-and-gods",
+   "kind": "manhua",
+   "series": "Tales of Demons and Gods",
+   "title": "Demon God Reborn",
+   "emoji": "👹",
+   "rarity": "epic",
+   "names": [
+    "Tales of Demons and Gods",
+    "Yao Shen Ji"
+   ]
+  },
+  {
+   "key": "battle-through-the-heavens",
+   "kind": "manhua",
+   "series": "Battle Through the Heavens",
+   "title": "Flame Emperor",
+   "emoji": "🔥",
+   "rarity": "epic",
+   "names": [
+    "Battle Through the Heavens",
+    "Doupo Cangqiong"
+   ]
+  },
+  {
+   "key": "soul-land",
+   "kind": "manhua",
+   "series": "Soul Land",
+   "title": "Soul Master",
+   "emoji": "🔱",
+   "rarity": "epic",
+   "names": [
+    "Soul Land",
+    "Douluo Dalu",
+    "Douluo Continent"
+   ]
+  },
+  {
+   "key": "soul-land-ii-the-unrivaled-tang-sect",
+   "kind": "manhua",
+   "series": "Soul Land II: The Unrivaled Tang Sect",
+   "title": "Tang Sect Heir",
+   "emoji": "🔱",
+   "rarity": "rare",
+   "names": [
+    "Soul Land II: The Unrivaled Tang Sect",
+    "Douluo Dalu 2",
+    "Soul Land 2"
+   ]
+  },
+  {
+   "key": "martial-peak",
+   "kind": "manhua",
+   "series": "Martial Peak",
+   "title": "Peak Martial Artist",
+   "emoji": "⛰️",
+   "rarity": "epic",
+   "names": [
+    "Martial Peak",
+    "Wu Lian Dian Feng"
+   ]
+  },
+  {
+   "key": "king-s-avatar",
+   "kind": "manhua",
+   "series": "The King's Avatar",
+   "title": "Glory God",
+   "emoji": "🎮",
+   "rarity": "epic",
+   "names": [
+    "The King's Avatar",
+    "Quan Zhi Gao Shou"
+   ]
+  },
+  {
+   "key": "feng-shen-ji",
+   "kind": "manhua",
+   "series": "Feng Shen Ji",
+   "title": "Fengshen Rebel",
+   "emoji": "⚡",
+   "rarity": "rare",
+   "names": [
+    "Feng Shen Ji",
+    "Fengshen Ji"
+   ]
+  },
+  {
+   "key": "apotheosis",
+   "kind": "manhua",
+   "series": "Apotheosis",
+   "title": "Apotheosis",
+   "emoji": "☯️",
+   "rarity": "rare",
+   "names": [
+    "Apotheosis",
+    "Bai Lian Cheng Shen"
+   ]
+  },
+  {
+   "key": "magic-emperor",
+   "kind": "manhua",
+   "series": "Magic Emperor",
+   "title": "Magic Emperor",
+   "emoji": "🔮",
+   "rarity": "rare",
+   "names": [
+    "Magic Emperor",
+    "Mo Huang Da Guan Jia"
+   ]
+  },
+  {
+   "key": "versatile-mage",
+   "kind": "manhua",
+   "series": "Versatile Mage",
+   "title": "Versatile Mage",
+   "emoji": "🌈",
+   "rarity": "rare",
+   "names": [
+    "Versatile Mage",
+    "Quanzhi Fashi"
+   ]
+  },
+  {
+   "key": "star-martial-god-technique",
+   "kind": "manhua",
+   "series": "Star Martial God Technique",
+   "title": "Star Martial God",
+   "emoji": "✨",
+   "rarity": "rare",
+   "names": [
+    "Star Martial God Technique"
+   ]
+  },
+  {
+   "key": "against-the-gods",
+   "kind": "manhua",
+   "series": "Against the Gods",
+   "title": "Against the Gods",
+   "emoji": "🌩️",
+   "rarity": "rare",
+   "names": [
+    "Against the Gods",
+    "Ni Tian Xie Shen"
+   ]
+  },
+  {
+   "key": "spirit-sword-sovereign",
+   "kind": "manhua",
+   "series": "Spirit Sword Sovereign",
+   "title": "Sword Sovereign",
+   "emoji": "🗡️",
+   "rarity": "rare",
+   "names": [
+    "Spirit Sword Sovereign"
+   ]
+  },
+  {
+   "key": "heaven-official-s-blessing",
+   "kind": "manhua",
+   "series": "Heaven Official's Blessing",
+   "title": "Flower Crown",
+   "emoji": "🌺",
+   "rarity": "epic",
+   "names": [
+    "Heaven Official's Blessing",
+    "Tian Guan Ci Fu",
+    "TGCF"
+   ]
+  },
+  {
+   "key": "mo-dao-zu-shi",
+   "kind": "manhua",
+   "series": "Mo Dao Zu Shi",
+   "title": "Demonic Grandmaster",
+   "emoji": "🎶",
+   "rarity": "epic",
+   "names": [
+    "Mo Dao Zu Shi",
+    "Grandmaster of Demonic Cultivation",
+    "The Founder of Diabolism",
+    "MDZS"
+   ]
+  },
+  {
+   "key": "scum-villain-s-self-saving-system",
+   "kind": "manhua",
+   "series": "The Scum Villain's Self-Saving System",
+   "title": "Self-Saving System",
+   "emoji": "🪭",
+   "rarity": "rare",
+   "names": [
+    "The Scum Villain's Self-Saving System",
+    "Scum Villain's Self-Saving System",
+    "Ren Zha Fanpai Zijiu Xitong"
+   ]
+  },
+  {
+   "key": "daily-life-of-the-immortal-king",
+   "kind": "manhua",
+   "series": "The Daily Life of the Immortal King",
+   "title": "Immortal King",
+   "emoji": "🏫",
+   "rarity": "rare",
+   "names": [
+    "The Daily Life of the Immortal King",
+    "Xian Wang de Ri Chang Sheng Huo"
+   ]
+  },
+  {
+   "key": "fox-spirit-matchmaker",
+   "kind": "manhua",
+   "series": "Fox Spirit Matchmaker",
+   "title": "Fox Matchmaker",
+   "emoji": "🦊",
+   "rarity": "rare",
+   "names": [
+    "Fox Spirit Matchmaker",
+    "Huyao Xiao Hongniang"
+   ]
+  },
+  {
+   "key": "ze-tian-ji",
+   "kind": "manhua",
+   "series": "Ze Tian Ji",
+   "title": "Heaven's Path",
+   "emoji": "📜",
+   "rarity": "rare",
+   "names": [
+    "Ze Tian Ji",
+    "Way of Choices"
+   ]
+  },
+  {
+   "key": "wu-dong-qian-kun",
+   "kind": "manhua",
+   "series": "Wu Dong Qian Kun",
+   "title": "Martial Universe",
+   "emoji": "🌌",
+   "rarity": "rare",
+   "names": [
+    "Wu Dong Qian Kun",
+    "Martial Universe"
+   ]
+  },
+  {
+   "key": "perfect-world",
+   "kind": "manhua",
+   "series": "Perfect World",
+   "title": "Perfect World",
+   "emoji": "🌏",
+   "rarity": "rare",
+   "names": [
+    "Perfect World",
+    "Wanmei Shijie"
+   ]
+  },
+  {
+   "key": "a-will-eternal",
+   "kind": "manhua",
+   "series": "A Will Eternal",
+   "title": "Eternal Will",
+   "emoji": "🐢",
+   "rarity": "rare",
+   "names": [
+    "A Will Eternal",
+    "Yi Nian Yong Heng"
+   ]
+  },
+  {
+   "key": "i-shall-seal-the-heavens",
+   "kind": "manhua",
+   "series": "I Shall Seal the Heavens",
+   "title": "Heaven Sealer",
+   "emoji": "🔒",
+   "rarity": "rare",
+   "names": [
+    "I Shall Seal the Heavens",
+    "Wo Yu Feng Tian"
+   ]
+  },
+  {
+   "key": "renegade-immortal",
+   "kind": "manhua",
+   "series": "Renegade Immortal",
+   "title": "Renegade Immortal",
+   "emoji": "🌑",
+   "rarity": "rare",
+   "names": [
+    "Renegade Immortal",
+    "Xian Ni"
+   ]
+  },
+  {
+   "key": "great-ruler",
+   "kind": "manhua",
+   "series": "The Great Ruler",
+   "title": "Great Ruler",
+   "emoji": "👑",
+   "rarity": "rare",
+   "names": [
+    "The Great Ruler",
+    "Da Zhu Zai"
+   ]
+  },
+  {
+   "key": "release-that-witch",
+   "kind": "manhua",
+   "series": "Release That Witch",
+   "title": "Witch Liberator",
+   "emoji": "🧙‍♀️",
+   "rarity": "rare",
+   "names": [
+    "Release That Witch"
+   ]
+  },
+  {
+   "key": "rebirth-of-the-urban-immortal-cultivator",
+   "kind": "manhua",
+   "series": "Rebirth of the Urban Immortal Cultivator",
+   "title": "Urban Immortal",
+   "emoji": "🏙️",
+   "rarity": "common",
+   "names": [
+    "Rebirth of the Urban Immortal Cultivator"
+   ]
+  },
+  {
+   "key": "ancient-godly-monarch",
+   "kind": "manhua",
+   "series": "Ancient Godly Monarch",
+   "title": "Godly Monarch",
+   "emoji": "🏯",
+   "rarity": "common",
+   "names": [
+    "Ancient Godly Monarch"
+   ]
+  },
+  {
+   "key": "peerless-battle-spirit",
+   "kind": "manhua",
+   "series": "Peerless Battle Spirit",
+   "title": "Battle Spirit",
+   "emoji": "💥",
+   "rarity": "common",
+   "names": [
+    "Peerless Battle Spirit"
+   ]
+  },
+  {
+   "key": "demon-spirit-seed-manual",
+   "kind": "manhua",
+   "series": "Demon Spirit Seed Manual",
+   "title": "Spirit Seed",
+   "emoji": "🌱",
+   "rarity": "common",
+   "names": [
+    "Demon Spirit Seed Manual"
+   ]
+  },
+  {
+   "key": "god-of-martial-arts",
+   "kind": "manhua",
+   "series": "God of Martial Arts",
+   "title": "God of Martial Arts",
+   "emoji": "🥋",
+   "rarity": "common",
+   "names": [
+    "God of Martial Arts"
+   ]
+  },
+  {
+   "key": "dragon-prince-yuan",
+   "kind": "manhua",
+   "series": "Dragon Prince Yuan",
+   "title": "Dragon Prince",
+   "emoji": "🐲",
+   "rarity": "rare",
+   "names": [
+    "Dragon Prince Yuan",
+    "Yuan Zun"
+   ]
+  },
+  {
+   "key": "lord-of-mysteries",
+   "kind": "manhua",
+   "series": "Lord of Mysteries",
+   "title": "Seer",
+   "emoji": "🃏",
+   "rarity": "epic",
+   "names": [
+    "Lord of Mysteries",
+    "Gui Mi Zhi Zhu"
+   ]
+  },
+  {
+   "key": "ghostly-doctor",
+   "kind": "manhua",
+   "series": "The Ghostly Doctor",
+   "title": "Ghost Doctor",
+   "emoji": "🩺",
+   "rarity": "common",
+   "names": [
+    "The Ghostly Doctor",
+    "Gui Yi Feng Jiu"
+   ]
+  },
+  {
+   "key": "hero-i-quit-a-long-time-ago",
+   "kind": "manhua",
+   "series": "Hero? I Quit a Long Time Ago",
+   "title": "Retired Hero",
+   "emoji": "🍜",
+   "rarity": "common",
+   "names": [
+    "Hero? I Quit a Long Time Ago"
+   ]
+  },
+  {
+   "key": "global-martial-arts",
+   "kind": "manhua",
+   "series": "Global Martial Arts",
+   "title": "Global Martial Arts",
+   "emoji": "🌍",
+   "rarity": "common",
+   "names": [
+    "Global Martial Arts"
+   ]
+  },
+  {
+   "key": "cultivation-chat-group",
+   "kind": "manhua",
+   "series": "Cultivation Chat Group",
+   "title": "Chat Group Member",
+   "emoji": "💬",
+   "rarity": "rare",
+   "names": [
+    "Cultivation Chat Group",
+    "Xiuzhen Liaotian Qun"
+   ]
+  },
+  {
+   "key": "legend-of-qin",
+   "kind": "manhua",
+   "series": "The Legend of Qin",
+   "title": "Qin Swordsman",
+   "emoji": "🗡",
+   "rarity": "common",
+   "names": [
+    "The Legend of Qin",
+    "Qin's Moon",
+    "Qin Shi Ming Yue"
+   ]
+  },
+  {
+   "key": "stellar-transformations",
+   "kind": "manhua",
+   "series": "Stellar Transformations",
+   "title": "Star Transformer",
+   "emoji": "🌠",
+   "rarity": "common",
+   "names": [
+    "Stellar Transformations",
+    "Xing Chen Bian"
+   ]
+  },
+  {
+   "key": "coiling-dragon",
+   "kind": "manhua",
+   "series": "Coiling Dragon",
+   "title": "Coiling Dragon",
+   "emoji": "🐉",
+   "rarity": "rare",
+   "names": [
+    "Coiling Dragon",
+    "Pan Long"
+   ]
+  },
+  {
+   "key": "desolate-era",
+   "kind": "manhua",
+   "series": "Desolate Era",
+   "title": "Desolate Era",
+   "emoji": "🏜️",
+   "rarity": "common",
+   "names": [
+    "Desolate Era",
+    "Mang Huang Ji"
+   ]
+  },
+  {
+   "key": "spare-me-great-lord",
+   "kind": "manhua",
+   "series": "Spare Me, Great Lord!",
+   "title": "Great Lord",
+   "emoji": "🙏",
+   "rarity": "rare",
+   "names": [
+    "Spare Me, Great Lord!",
+    "Da Wang Rao Ming"
+   ]
+  },
+  {
+   "key": "nine-star-hegemon-body-art",
+   "kind": "manhua",
+   "series": "Nine Star Hegemon Body Art",
+   "title": "Nine Star Body",
+   "emoji": "💫",
+   "rarity": "common",
+   "names": [
+    "Nine Star Hegemon Body Art"
+   ]
+  },
+  {
+   "key": "emperor-s-domination",
+   "kind": "manhua",
+   "series": "Emperor's Domination",
+   "title": "Dominating Emperor",
+   "emoji": "🦅",
+   "rarity": "common",
+   "names": [
+    "Emperor's Domination",
+    "Di Ba"
+   ]
+  },
+  {
+   "key": "super-cube",
+   "kind": "manhua",
+   "series": "Super Cube",
+   "title": "Super Cube",
+   "emoji": "🧊",
+   "rarity": "common",
+   "names": [
+    "Super Cube"
+   ]
+  },
+  {
+   "key": "dragon-raja",
+   "kind": "manhua",
+   "series": "Dragon Raja",
+   "title": "Dragon Slayer",
+   "emoji": "🐉",
+   "rarity": "rare",
+   "names": [
+    "Dragon Raja",
+    "Long Zu"
+   ]
+  },
+  {
+   "key": "blades-of-the-guardians",
+   "kind": "manhua",
+   "series": "Blades of the Guardians",
+   "title": "Guardian Blade",
+   "emoji": "🏜",
+   "rarity": "rare",
+   "names": [
+    "Blades of the Guardians",
+    "Biao Ren"
+   ]
+  },
+  {
+   "key": "wan-jie-xian-zong",
+   "kind": "manhua",
+   "series": "Wan Jie Xian Zong",
+   "title": "Immortal Sect Master",
+   "emoji": "⛩️",
+   "rarity": "common",
+   "names": [
+    "Wan Jie Xian Zong"
+   ]
+  },
+  {
+   "key": "swallowed-star",
+   "kind": "manhua",
+   "series": "Swallowed Star",
+   "title": "Star Swallower",
+   "emoji": "🌟",
+   "rarity": "rare",
+   "names": [
+    "Swallowed Star",
+    "Tunshi Xingkong"
+   ]
+  },
+  {
+   "key": "martial-master",
+   "kind": "manhua",
+   "series": "Martial Master",
+   "title": "Martial Master",
+   "emoji": "🥢",
+   "rarity": "common",
+   "names": [
+    "Martial Master"
+   ]
+  },
+  {
+   "key": "silent-reading",
+   "kind": "manhua",
+   "series": "Silent Reading",
+   "title": "Silent Reader",
+   "emoji": "🤫",
+   "rarity": "rare",
+   "names": [
+    "Silent Reading",
+    "Mo Du"
+   ]
+  },
+  {
+   "key": "spirit-pact",
+   "kind": "manhua",
+   "series": "Spirit Pact",
+   "title": "Spirit Pact",
+   "emoji": "📿",
+   "rarity": "rare",
+   "names": [
+    "Spirit Pact",
+    "Ling Qi"
+   ]
+  },
+  {
+   "key": "a-record-of-a-mortal-s-journey-to-immortality",
+   "kind": "manhua",
+   "series": "A Record of a Mortal's Journey to Immortality",
+   "title": "Mortal Cultivator",
+   "emoji": "🧘",
+   "rarity": "rare",
+   "names": [
+    "A Record of a Mortal's Journey to Immortality",
+    "Fanren Xiuxian Zhuan",
+    "Mortal's Cultivation"
+   ]
+  },
+  {
+   "key": "shrouding-the-heavens",
+   "kind": "manhua",
+   "series": "Shrouding the Heavens",
+   "title": "Heaven Shrouder",
+   "emoji": "🌫",
+   "rarity": "rare",
+   "names": [
+    "Shrouding the Heavens",
+    "Zhe Tian"
+   ]
+  },
+  {
+   "key": "ravages-of-time",
+   "kind": "manhua",
+   "series": "The Ravages of Time",
+   "title": "Strategist",
+   "emoji": "♟️",
+   "rarity": "epic",
+   "names": [
+    "The Ravages of Time",
+    "Huo Feng Liao Yuan"
+   ]
+  },
+  {
+   "key": "battle-through-the-heavens-return-of-the-beasts",
+   "kind": "manhua",
+   "series": "Battle Through the Heavens: Return of the Beasts",
+   "title": "Beast Tamer of Heaven",
+   "emoji": "🐾",
+   "rarity": "common",
+   "names": [
+    "Battle Through the Heavens: Return of the Beasts"
+   ]
+  },
+  {
+   "key": "tales-of-herding-gods",
+   "kind": "manhua",
+   "series": "Tales of Herding Gods",
+   "title": "Herding God",
+   "emoji": "🐄",
+   "rarity": "common",
+   "names": [
+    "Tales of Herding Gods",
+    "Mu Shen Ji"
+   ]
+  },
+  {
+   "key": "throne-of-magical-arcana",
+   "kind": "manhua",
+   "series": "Throne of Magical Arcana",
+   "title": "Arcana Throne",
+   "emoji": "📐",
+   "rarity": "common",
+   "names": [
+    "Throne of Magical Arcana"
+   ]
+  },
+  {
+   "key": "grandmaster-of-alchemy",
+   "kind": "manhua",
+   "series": "Grandmaster of Alchemy",
+   "title": "Alchemy Grandmaster",
+   "emoji": "⚗️",
+   "rarity": "common",
+   "names": [
+    "Grandmaster of Alchemy"
+   ]
+  },
+  {
+   "key": "peerless-soul",
+   "kind": "manhua",
+   "series": "Peerless Soul",
+   "title": "Peerless Soul",
+   "emoji": "👤",
+   "rarity": "common",
+   "names": [
+    "Peerless Soul"
+   ]
+  },
+  {
+   "key": "strongest-sect-of-all-times",
+   "kind": "manhua",
+   "series": "The Strongest Sect of All Times",
+   "title": "Strongest Sect Leader",
+   "emoji": "🏛️",
+   "rarity": "common",
+   "names": [
+    "The Strongest Sect of All Times"
+   ]
+  },
+  {
+   "key": "above-ten-thousand-people",
+   "kind": "manhua",
+   "series": "Above Ten Thousand People",
+   "title": "Above Ten Thousand",
+   "emoji": "🔝",
+   "rarity": "common",
+   "names": [
+    "Above Ten Thousand People"
+   ]
+  },
+  {
+   "key": "watchmen",
+   "kind": "western",
+   "series": "Watchmen",
+   "title": "Who Watches",
+   "emoji": "🕰️",
+   "rarity": "legendary",
+   "names": [
+    "Watchmen"
+   ]
+  },
+  {
+   "key": "walking-dead",
+   "kind": "western",
+   "series": "The Walking Dead",
+   "title": "Survivor",
+   "emoji": "🧟",
+   "rarity": "legendary",
+   "names": [
+    "The Walking Dead"
+   ]
+  },
+  {
+   "key": "saga",
+   "kind": "western",
+   "series": "Saga",
+   "title": "Saga Reader",
+   "emoji": "🚀",
+   "rarity": "epic",
+   "names": [
+    "Saga"
+   ]
+  },
+  {
+   "key": "invincible",
+   "kind": "western",
+   "series": "Invincible",
+   "title": "Invincible",
+   "emoji": "🦸",
+   "rarity": "epic",
+   "names": [
+    "Invincible"
+   ]
+  },
+  {
+   "key": "sandman",
+   "kind": "western",
+   "series": "The Sandman",
+   "title": "Dream's Guest",
+   "emoji": "🌙",
+   "rarity": "legendary",
+   "names": [
+    "The Sandman",
+    "Sandman"
+   ]
+  },
+  {
+   "key": "maus",
+   "kind": "western",
+   "series": "Maus",
+   "title": "Witness",
+   "emoji": "🐭",
+   "rarity": "legendary",
+   "names": [
+    "Maus"
+   ]
+  },
+  {
+   "key": "v-for-vendetta",
+   "kind": "western",
+   "series": "V for Vendetta",
+   "title": "Remember the Fifth",
+   "emoji": "🎭",
+   "rarity": "epic",
+   "names": [
+    "V for Vendetta"
+   ]
+  },
+  {
+   "key": "batman-the-dark-knight-returns",
+   "kind": "western",
+   "series": "Batman: The Dark Knight Returns",
+   "title": "Dark Knight",
+   "emoji": "🦇",
+   "rarity": "epic",
+   "names": [
+    "Batman: The Dark Knight Returns",
+    "The Dark Knight Returns"
+   ]
+  },
+  {
+   "key": "batman-year-one",
+   "kind": "western",
+   "series": "Batman: Year One",
+   "title": "Year One",
+   "emoji": "🌃",
+   "rarity": "rare",
+   "names": [
+    "Batman: Year One"
+   ]
+  },
+  {
+   "key": "batman-the-long-halloween",
+   "kind": "western",
+   "series": "Batman: The Long Halloween",
+   "title": "Holiday Hunter",
+   "emoji": "🎃",
+   "rarity": "rare",
+   "names": [
+    "Batman: The Long Halloween",
+    "The Long Halloween"
+   ]
+  },
+  {
+   "key": "batman-the-killing-joke",
+   "kind": "western",
+   "series": "Batman: The Killing Joke",
+   "title": "Just One Bad Day",
+   "emoji": "🃏",
+   "rarity": "rare",
+   "names": [
+    "Batman: The Killing Joke",
+    "The Killing Joke"
+   ]
+  },
+  {
+   "key": "all-star-superman",
+   "kind": "western",
+   "series": "All-Star Superman",
+   "title": "Man of Tomorrow",
+   "emoji": "☀️",
+   "rarity": "epic",
+   "names": [
+    "All-Star Superman"
+   ]
+  },
+  {
+   "key": "kingdom-come",
+   "kind": "western",
+   "series": "Kingdom Come",
+   "title": "Kingdom Come",
+   "emoji": "👑",
+   "rarity": "epic",
+   "names": [
+    "Kingdom Come"
+   ]
+  },
+  {
+   "key": "preacher",
+   "kind": "western",
+   "series": "Preacher",
+   "title": "Preacher",
+   "emoji": "✝️",
+   "rarity": "rare",
+   "names": [
+    "Preacher"
+   ]
+  },
+  {
+   "key": "y-the-last-man",
+   "kind": "western",
+   "series": "Y: The Last Man",
+   "title": "Last Man",
+   "emoji": "🐒",
+   "rarity": "epic",
+   "names": [
+    "Y: The Last Man"
+   ]
+  },
+  {
+   "key": "fables",
+   "kind": "western",
+   "series": "Fables",
+   "title": "Fabletown Resident",
+   "emoji": "📕",
+   "rarity": "rare",
+   "names": [
+    "Fables"
+   ]
+  },
+  {
+   "key": "transmetropolitan",
+   "kind": "western",
+   "series": "Transmetropolitan",
+   "title": "Gonzo Journalist",
+   "emoji": "📰",
+   "rarity": "rare",
+   "names": [
+    "Transmetropolitan"
+   ]
+  },
+  {
+   "key": "hellboy",
+   "kind": "western",
+   "series": "Hellboy",
+   "title": "Right Hand of Doom",
+   "emoji": "👹",
+   "rarity": "epic",
+   "names": [
+    "Hellboy"
+   ]
+  },
+  {
+   "key": "sin-city",
+   "kind": "western",
+   "series": "Sin City",
+   "title": "Basin City Survivor",
+   "emoji": "🌧️",
+   "rarity": "rare",
+   "names": [
+    "Sin City",
+    "Frank Miller's Sin City"
+   ]
+  },
+  {
+   "key": "300",
+   "kind": "western",
+   "series": "300",
+   "title": "Spartan",
+   "emoji": "🛡️",
+   "rarity": "rare",
+   "names": [
+    "300"
+   ]
+  },
+  {
+   "key": "from-hell",
+   "kind": "western",
+   "series": "From Hell",
+   "title": "Ripper Hunter",
+   "emoji": "🔪",
+   "rarity": "rare",
+   "names": [
+    "From Hell"
+   ]
+  },
+  {
+   "key": "league-of-extraordinary-gentlemen",
+   "kind": "western",
+   "series": "The League of Extraordinary Gentlemen",
+   "title": "Extraordinary Gentleman",
+   "emoji": "🎩",
+   "rarity": "rare",
+   "names": [
+    "The League of Extraordinary Gentlemen"
+   ]
+  },
+  {
+   "key": "scott-pilgrim",
+   "kind": "western",
+   "series": "Scott Pilgrim",
+   "title": "Seven Exes Defeated",
+   "emoji": "🎸",
+   "rarity": "epic",
+   "names": [
+    "Scott Pilgrim",
+    "Scott Pilgrim's Precious Little Life",
+    "Scott Pilgrim vs. the World"
+   ]
+  },
+  {
+   "key": "bone",
+   "kind": "western",
+   "series": "Bone",
+   "title": "Boneville Hero",
+   "emoji": "🦴",
+   "rarity": "epic",
+   "names": [
+    "Bone"
+   ]
+  },
+  {
+   "key": "persepolis",
+   "kind": "western",
+   "series": "Persepolis",
+   "title": "Persepolis",
+   "emoji": "🧕",
+   "rarity": "rare",
+   "names": [
+    "Persepolis"
+   ]
+  },
+  {
+   "key": "paper-girls",
+   "kind": "western",
+   "series": "Paper Girls",
+   "title": "Paper Girl",
+   "emoji": "🗞️",
+   "rarity": "rare",
+   "names": [
+    "Paper Girls"
+   ]
+  },
+  {
+   "key": "locke-and-key",
+   "kind": "western",
+   "series": "Locke & Key",
+   "title": "Keyholder",
+   "emoji": "🗝️",
+   "rarity": "epic",
+   "names": [
+    "Locke & Key",
+    "Locke and Key"
+   ]
+  },
+  {
+   "key": "east-of-west",
+   "kind": "western",
+   "series": "East of West",
+   "title": "Horseman",
+   "emoji": "🏇",
+   "rarity": "rare",
+   "names": [
+    "East of West"
+   ]
+  },
+  {
+   "key": "black-hammer",
+   "kind": "western",
+   "series": "Black Hammer",
+   "title": "Hammer Bearer",
+   "emoji": "🔨",
+   "rarity": "rare",
+   "names": [
+    "Black Hammer"
+   ]
+  },
+  {
+   "key": "monstress",
+   "kind": "western",
+   "series": "Monstress",
+   "title": "Monstress",
+   "emoji": "🐺",
+   "rarity": "rare",
+   "names": [
+    "Monstress"
+   ]
+  },
+  {
+   "key": "something-is-killing-the-children",
+   "kind": "western",
+   "series": "Something Is Killing the Children",
+   "title": "Monster Slayer",
+   "emoji": "🩸",
+   "rarity": "rare",
+   "names": [
+    "Something Is Killing the Children"
+   ]
+  },
+  {
+   "key": "umbrella-academy",
+   "kind": "western",
+   "series": "The Umbrella Academy",
+   "title": "Academy Member",
+   "emoji": "☂️",
+   "rarity": "rare",
+   "names": [
+    "The Umbrella Academy"
+   ]
+  },
+  {
+   "key": "sweet-tooth",
+   "kind": "western",
+   "series": "Sweet Tooth",
+   "title": "Hybrid Friend",
+   "emoji": "🦌",
+   "rarity": "rare",
+   "names": [
+    "Sweet Tooth"
+   ]
+  },
+  {
+   "key": "chew",
+   "kind": "western",
+   "series": "Chew",
+   "title": "Cibopath",
+   "emoji": "🍗",
+   "rarity": "rare",
+   "names": [
+    "Chew"
+   ]
+  },
+  {
+   "key": "deadly-class",
+   "kind": "western",
+   "series": "Deadly Class",
+   "title": "King's Dominion Grad",
+   "emoji": "🎒",
+   "rarity": "rare",
+   "names": [
+    "Deadly Class"
+   ]
+  },
+  {
+   "key": "descender",
+   "kind": "western",
+   "series": "Descender",
+   "title": "Robot Ally",
+   "emoji": "🤖",
+   "rarity": "rare",
+   "names": [
+    "Descender"
+   ]
+  },
+  {
+   "key": "ms-marvel",
+   "kind": "western",
+   "series": "Ms. Marvel",
+   "title": "Embiggened",
+   "emoji": "⚡",
+   "rarity": "rare",
+   "names": [
+    "Ms. Marvel"
+   ]
+  },
+  {
+   "key": "hawkeye",
+   "kind": "western",
+   "series": "Hawkeye",
+   "title": "Bro",
+   "emoji": "🏹",
+   "rarity": "rare",
+   "names": [
+    "Hawkeye"
+   ]
+  },
+  {
+   "key": "daredevil-born-again",
+   "kind": "western",
+   "series": "Daredevil: Born Again",
+   "title": "Born Again",
+   "emoji": "😈",
+   "rarity": "epic",
+   "names": [
+    "Daredevil: Born Again"
+   ]
+  },
+  {
+   "key": "infinity-gauntlet",
+   "kind": "western",
+   "series": "The Infinity Gauntlet",
+   "title": "Snap Survivor",
+   "emoji": "💎",
+   "rarity": "epic",
+   "names": [
+    "The Infinity Gauntlet",
+    "Infinity Gauntlet"
+   ]
+  },
+  {
+   "key": "civil-war",
+   "kind": "western",
+   "series": "Civil War",
+   "title": "Pick a Side",
+   "emoji": "⚔️",
+   "rarity": "rare",
+   "names": [
+    "Civil War",
+    "Marvel Civil War"
+   ]
+  },
+  {
+   "key": "house-of-m",
+   "kind": "western",
+   "series": "House of M",
+   "title": "No More Mutants",
+   "emoji": "🏠",
+   "rarity": "rare",
+   "names": [
+    "House of M"
+   ]
+  },
+  {
+   "key": "secret-wars",
+   "kind": "western",
+   "series": "Secret Wars",
+   "title": "Battleworld Survivor",
+   "emoji": "🌐",
+   "rarity": "rare",
+   "names": [
+    "Secret Wars"
+   ]
+  },
+  {
+   "key": "crisis-on-infinite-earths",
+   "kind": "western",
+   "series": "Crisis on Infinite Earths",
+   "title": "Multiverse Survivor",
+   "emoji": "🌌",
+   "rarity": "epic",
+   "names": [
+    "Crisis on Infinite Earths"
+   ]
+  },
+  {
+   "key": "final-crisis",
+   "kind": "western",
+   "series": "Final Crisis",
+   "title": "Final Crisis",
+   "emoji": "💥",
+   "rarity": "rare",
+   "names": [
+    "Final Crisis"
+   ]
+  },
+  {
+   "key": "batman-hush",
+   "kind": "western",
+   "series": "Batman: Hush",
+   "title": "Hush",
+   "emoji": "🤫",
+   "rarity": "rare",
+   "names": [
+    "Batman: Hush"
+   ]
+  },
+  {
+   "key": "superman-red-son",
+   "kind": "western",
+   "series": "Superman: Red Son",
+   "title": "Red Son",
+   "emoji": "🔴",
+   "rarity": "rare",
+   "names": [
+    "Superman: Red Son"
+   ]
+  },
+  {
+   "key": "marvels",
+   "kind": "western",
+   "series": "Marvels",
+   "title": "Marvels Witness",
+   "emoji": "📸",
+   "rarity": "rare",
+   "names": [
+    "Marvels"
+   ]
+  },
+  {
+   "key": "amazing-spider-man",
+   "kind": "western",
+   "series": "The Amazing Spider-Man",
+   "title": "Friendly Neighbour",
+   "emoji": "🕷️",
+   "rarity": "legendary",
+   "names": [
+    "The Amazing Spider-Man",
+    "Amazing Spider-Man"
+   ]
+  },
+  {
+   "key": "ultimate-spider-man",
+   "kind": "western",
+   "series": "Ultimate Spider-Man",
+   "title": "Ultimate Spider",
+   "emoji": "🕸️",
+   "rarity": "rare",
+   "names": [
+    "Ultimate Spider-Man"
+   ]
+  },
+  {
+   "key": "miles-morales-spider-man",
+   "kind": "western",
+   "series": "Miles Morales: Spider-Man",
+   "title": "Spider of Brooklyn",
+   "emoji": "🕷",
+   "rarity": "rare",
+   "names": [
+    "Miles Morales: Spider-Man",
+    "Miles Morales"
+   ]
+  },
+  {
+   "key": "x-men",
+   "kind": "western",
+   "series": "X-Men",
+   "title": "Mutant Ally",
+   "emoji": "❌",
+   "rarity": "epic",
+   "names": [
+    "X-Men",
+    "Uncanny X-Men",
+    "The Uncanny X-Men"
+   ]
+  },
+  {
+   "key": "house-of-x",
+   "kind": "western",
+   "series": "House of X",
+   "title": "Krakoan",
+   "emoji": "🌴",
+   "rarity": "rare",
+   "names": [
+    "House of X",
+    "Powers of X",
+    "House of X / Powers of X"
+   ]
+  },
+  {
+   "key": "batman",
+   "kind": "western",
+   "series": "Batman",
+   "title": "Gotham Knight",
+   "emoji": "🦇",
+   "rarity": "legendary",
+   "names": [
+    "Batman"
+   ]
+  },
+  {
+   "key": "superman",
+   "kind": "western",
+   "series": "Superman",
+   "title": "Man of Steel",
+   "emoji": "🛡",
+   "rarity": "legendary",
+   "names": [
+    "Superman"
+   ]
+  },
+  {
+   "key": "wonder-woman",
+   "kind": "western",
+   "series": "Wonder Woman",
+   "title": "Amazon",
+   "emoji": "🪢",
+   "rarity": "epic",
+   "names": [
+    "Wonder Woman"
+   ]
+  },
+  {
+   "key": "flash",
+   "kind": "western",
+   "series": "The Flash",
+   "title": "Speedster",
+   "emoji": "⚡",
+   "rarity": "rare",
+   "names": [
+    "The Flash",
+    "Flash"
+   ]
+  },
+  {
+   "key": "green-lantern",
+   "kind": "western",
+   "series": "Green Lantern",
+   "title": "Lantern Corps",
+   "emoji": "💚",
+   "rarity": "rare",
+   "names": [
+    "Green Lantern"
+   ]
+  },
+  {
+   "key": "justice-league",
+   "kind": "western",
+   "series": "Justice League",
+   "title": "Justice Leaguer",
+   "emoji": "⚖️",
+   "rarity": "rare",
+   "names": [
+    "Justice League",
+    "JLA"
+   ]
+  },
+  {
+   "key": "teen-titans",
+   "kind": "western",
+   "series": "Teen Titans",
+   "title": "Titan",
+   "emoji": "🛰️",
+   "rarity": "rare",
+   "names": [
+    "Teen Titans",
+    "New Teen Titans"
+   ]
+  },
+  {
+   "key": "nightwing",
+   "kind": "western",
+   "series": "Nightwing",
+   "title": "Bludhaven Guardian",
+   "emoji": "🐦",
+   "rarity": "rare",
+   "names": [
+    "Nightwing"
+   ]
+  },
+  {
+   "key": "harley-quinn",
+   "kind": "western",
+   "series": "Harley Quinn",
+   "title": "Puddin'",
+   "emoji": "🎈",
+   "rarity": "rare",
+   "names": [
+    "Harley Quinn"
+   ]
+  },
+  {
+   "key": "deadpool",
+   "kind": "western",
+   "series": "Deadpool",
+   "title": "Merc with a Mouth",
+   "emoji": "🌮",
+   "rarity": "epic",
+   "names": [
+    "Deadpool"
+   ]
+  },
+  {
+   "key": "venom",
+   "kind": "western",
+   "series": "Venom",
+   "title": "Lethal Protector",
+   "emoji": "🖤",
+   "rarity": "rare",
+   "names": [
+    "Venom"
+   ]
+  },
+  {
+   "key": "thor",
+   "kind": "western",
+   "series": "Thor",
+   "title": "Worthy",
+   "emoji": "🔨",
+   "rarity": "epic",
+   "names": [
+    "Thor",
+    "The Mighty Thor"
+   ]
+  },
+  {
+   "key": "iron-man",
+   "kind": "western",
+   "series": "Iron Man",
+   "title": "Armored Avenger",
+   "emoji": "🦾",
+   "rarity": "rare",
+   "names": [
+    "Iron Man",
+    "Invincible Iron Man"
+   ]
+  },
+  {
+   "key": "captain-america",
+   "kind": "western",
+   "series": "Captain America",
+   "title": "Sentinel of Liberty",
+   "emoji": "🛡️",
+   "rarity": "rare",
+   "names": [
+    "Captain America"
+   ]
+  },
+  {
+   "key": "avengers",
+   "kind": "western",
+   "series": "The Avengers",
+   "title": "Avenger",
+   "emoji": "🅰️",
+   "rarity": "epic",
+   "names": [
+    "The Avengers",
+    "Avengers"
+   ]
+  },
+  {
+   "key": "fantastic-four",
+   "kind": "western",
+   "series": "Fantastic Four",
+   "title": "First Family",
+   "emoji": "4️⃣",
+   "rarity": "rare",
+   "names": [
+    "Fantastic Four"
+   ]
+  },
+  {
+   "key": "guardians-of-the-galaxy",
+   "kind": "western",
+   "series": "Guardians of the Galaxy",
+   "title": "Guardian",
+   "emoji": "🌱",
+   "rarity": "rare",
+   "names": [
+    "Guardians of the Galaxy"
+   ]
+  },
+  {
+   "key": "moon-knight",
+   "kind": "western",
+   "series": "Moon Knight",
+   "title": "Fist of Khonshu",
+   "emoji": "🌗",
+   "rarity": "rare",
+   "names": [
+    "Moon Knight"
+   ]
+  },
+  {
+   "key": "punisher",
+   "kind": "western",
+   "series": "The Punisher",
+   "title": "Punisher",
+   "emoji": "💀",
+   "rarity": "rare",
+   "names": [
+    "The Punisher",
+    "Punisher"
+   ]
+  },
+  {
+   "key": "wolverine",
+   "kind": "western",
+   "series": "Wolverine",
+   "title": "Bub",
+   "emoji": "🐾",
+   "rarity": "rare",
+   "names": [
+    "Wolverine"
+   ]
+  },
+  {
+   "key": "spawn",
+   "kind": "western",
+   "series": "Spawn",
+   "title": "Hellspawn",
+   "emoji": "🔥",
+   "rarity": "epic",
+   "names": [
+    "Spawn"
+   ]
+  },
+  {
+   "key": "boys",
+   "kind": "western",
+   "series": "The Boys",
+   "title": "The Boys",
+   "emoji": "💉",
+   "rarity": "epic",
+   "names": [
+    "The Boys"
+   ]
+  },
+  {
+   "key": "kick-ass",
+   "kind": "western",
+   "series": "Kick-Ass",
+   "title": "Kick-Ass",
+   "emoji": "🥾",
+   "rarity": "rare",
+   "names": [
+    "Kick-Ass"
+   ]
+  },
+  {
+   "key": "hellblazer",
+   "kind": "western",
+   "series": "Hellblazer",
+   "title": "Constantine",
+   "emoji": "🚬",
+   "rarity": "rare",
+   "names": [
+    "Hellblazer",
+    "John Constantine, Hellblazer"
+   ]
+  },
+  {
+   "key": "swamp-thing",
+   "kind": "western",
+   "series": "Swamp Thing",
+   "title": "Green Avatar",
+   "emoji": "🌿",
+   "rarity": "rare",
+   "names": [
+    "Swamp Thing",
+    "Saga of the Swamp Thing"
+   ]
+  },
+  {
+   "key": "doom-patrol",
+   "kind": "western",
+   "series": "Doom Patrol",
+   "title": "Weird Hero",
+   "emoji": "🧠",
+   "rarity": "rare",
+   "names": [
+    "Doom Patrol"
+   ]
+  },
+  {
+   "key": "wicked-the-divine",
+   "kind": "western",
+   "series": "The Wicked + The Divine",
+   "title": "Pantheon",
+   "emoji": "🎤",
+   "rarity": "rare",
+   "names": [
+    "The Wicked + The Divine",
+    "The Wicked and the Divine"
+   ]
+  },
+  {
+   "key": "ice-cream-man",
+   "kind": "western",
+   "series": "Ice Cream Man",
+   "title": "Sprinkled",
+   "emoji": "🍦",
+   "rarity": "rare",
+   "names": [
+    "Ice Cream Man"
+   ]
+  },
+  {
+   "key": "department-of-truth",
+   "kind": "western",
+   "series": "The Department of Truth",
+   "title": "Truth Seeker",
+   "emoji": "👽",
+   "rarity": "rare",
+   "names": [
+    "The Department of Truth",
+    "Department of Truth"
+   ]
+  },
+  {
+   "key": "rat-queens",
+   "kind": "western",
+   "series": "Rat Queens",
+   "title": "Rat Queen",
+   "emoji": "🐀",
+   "rarity": "rare",
+   "names": [
+    "Rat Queens"
+   ]
+  },
+  {
+   "key": "lumberjanes",
+   "kind": "western",
+   "series": "Lumberjanes",
+   "title": "Friendship to the Max",
+   "emoji": "🏕️",
+   "rarity": "rare",
+   "names": [
+    "Lumberjanes"
+   ]
+  },
+  {
+   "key": "nimona",
+   "kind": "western",
+   "series": "Nimona",
+   "title": "Shapeshifter",
+   "emoji": "🦈",
+   "rarity": "rare",
+   "names": [
+    "Nimona"
+   ]
+  },
+  {
+   "key": "heartstopper",
+   "kind": "western",
+   "series": "Heartstopper",
+   "title": "Heartstopper",
+   "emoji": "🍂",
+   "rarity": "epic",
+   "names": [
+    "Heartstopper"
+   ]
+  },
+  {
+   "key": "amulet",
+   "kind": "western",
+   "series": "Amulet",
+   "title": "Stonekeeper",
+   "emoji": "🧿",
+   "rarity": "rare",
+   "names": [
+    "Amulet"
+   ]
+  },
+  {
+   "key": "dog-man",
+   "kind": "western",
+   "series": "Dog Man",
+   "title": "Supa Buddy",
+   "emoji": "🐶",
+   "rarity": "rare",
+   "names": [
+    "Dog Man"
+   ]
+  },
+  {
+   "key": "usagi-yojimbo",
+   "kind": "western",
+   "series": "Usagi Yojimbo",
+   "title": "Ronin Rabbit",
+   "emoji": "🐇",
+   "rarity": "epic",
+   "names": [
+    "Usagi Yojimbo"
+   ]
+  },
+  {
+   "key": "teenage-mutant-ninja-turtles",
+   "kind": "western",
+   "series": "Teenage Mutant Ninja Turtles",
+   "title": "Turtle Power",
+   "emoji": "🐢",
+   "rarity": "epic",
+   "names": [
+    "Teenage Mutant Ninja Turtles",
+    "TMNT"
+   ]
+  },
+  {
+   "key": "calvin-and-hobbes",
+   "kind": "western",
+   "series": "Calvin and Hobbes",
+   "title": "Spaceman Spiff",
+   "emoji": "🐅",
+   "rarity": "epic",
+   "names": [
+    "Calvin and Hobbes"
+   ]
+  },
+  {
+   "key": "old-man-logan",
+   "kind": "western",
+   "series": "Old Man Logan",
+   "title": "Old Man",
+   "emoji": "🤠",
+   "rarity": "rare",
+   "names": [
+    "Old Man Logan"
+   ]
+  },
+  {
+   "key": "planetary",
+   "kind": "western",
+   "series": "Planetary",
+   "title": "Archaeologist of the Impossible",
+   "emoji": "🗺",
+   "rarity": "rare",
+   "names": [
+    "Planetary"
+   ]
+  },
+  {
+   "key": "daytripper",
+   "kind": "western",
+   "series": "Daytripper",
+   "title": "Daytripper",
+   "emoji": "🌅",
+   "rarity": "rare",
+   "names": [
+    "Daytripper"
+   ]
+  },
+  {
+   "key": "blankets",
+   "kind": "western",
+   "series": "Blankets",
+   "title": "Under the Blankets",
+   "emoji": "🛏️",
+   "rarity": "rare",
+   "names": [
+    "Blankets"
+   ]
+  },
+  {
+   "key": "black-science",
+   "kind": "western",
+   "series": "Black Science",
+   "title": "Dimensionaut",
+   "emoji": "🧪",
+   "rarity": "rare",
+   "names": [
+    "Black Science"
+   ]
+  },
+  {
+   "key": "criminal",
+   "kind": "western",
+   "series": "Criminal",
+   "title": "Career Criminal",
+   "emoji": "🕶️",
+   "rarity": "rare",
+   "names": [
+    "Criminal"
+   ]
+  },
+  {
+   "key": "gideon-falls",
+   "kind": "western",
+   "series": "Gideon Falls",
+   "title": "Black Barn Witness",
+   "emoji": "🏚",
+   "rarity": "rare",
+   "names": [
+    "Gideon Falls"
+   ]
+  },
+  {
+   "key": "immortal-hulk",
+   "kind": "western",
+   "series": "Immortal Hulk",
+   "title": "Devil Hulk",
+   "emoji": "💚",
+   "rarity": "epic",
+   "names": [
+    "Immortal Hulk",
+    "The Immortal Hulk"
+   ]
+  },
+  {
+   "key": "mister-miracle",
+   "kind": "western",
+   "series": "Mister Miracle",
+   "title": "Escape Artist",
+   "emoji": "⛓️",
+   "rarity": "rare",
+   "names": [
+    "Mister Miracle"
+   ]
+  },
+  {
+   "key": "vision",
+   "kind": "western",
+   "series": "The Vision",
+   "title": "Synthezoid Neighbor",
+   "emoji": "🏡",
+   "rarity": "rare",
+   "names": [
+    "The Vision",
+    "Vision"
+   ]
+  },
+  {
+   "key": "batman-white-knight",
+   "kind": "western",
+   "series": "Batman: White Knight",
+   "title": "White Knight",
+   "emoji": "♟️",
+   "rarity": "rare",
+   "names": [
+    "Batman: White Knight"
+   ]
+  },
+  {
+   "key": "batman-the-court-of-owls",
+   "kind": "western",
+   "series": "Batman: The Court of Owls",
+   "title": "Talon Survivor",
+   "emoji": "🦉",
+   "rarity": "rare",
+   "names": [
+    "Batman: The Court of Owls",
+    "Court of Owls"
+   ]
+  },
+  {
+   "key": "wytches",
+   "kind": "western",
+   "series": "Wytches",
+   "title": "Pledged",
+   "emoji": "🌲",
+   "rarity": "rare",
+   "names": [
+    "Wytches"
+   ]
+  },
+  {
+   "key": "avatar-the-last-airbender",
+   "kind": "western",
+   "series": "Avatar: The Last Airbender",
+   "title": "Airbender",
+   "emoji": "🌬️",
+   "rarity": "rare",
+   "names": [
+    "Avatar: The Last Airbender",
+    "Avatar: The Last Airbender - The Promise"
+   ]
+  },
+  {
+   "key": "adventure-time",
+   "kind": "western",
+   "series": "Adventure Time",
+   "title": "Adventurer",
+   "emoji": "🍬",
+   "rarity": "common",
+   "names": [
+    "Adventure Time"
+   ]
+  },
+  {
+   "key": "bitter-root",
+   "kind": "western",
+   "series": "Bitter Root",
+   "title": "Rootworker",
+   "emoji": "🌱",
+   "rarity": "rare",
+   "names": [
+    "Bitter Root"
+   ]
+  }
+ ],
+ "genres": [
+  {
+   "key": "action",
+   "emoji": "💥",
+   "name": "Action",
+   "tags": [
+    "action"
+   ],
+   "ranks": [
+    "Brawler",
+    "Fighter",
+    "Champion",
+    "Warlord",
+    "Living Weapon"
+   ]
+  },
+  {
+   "key": "adventure",
+   "emoji": "🧭",
+   "name": "Adventure",
+   "tags": [
+    "adventure"
+   ],
+   "ranks": [
+    "Wanderer",
+    "Explorer",
+    "Pathfinder",
+    "Legendary Voyager",
+    "World Walker"
+   ]
+  },
+  {
+   "key": "comedy",
+   "emoji": "😂",
+   "name": "Comedy",
+   "tags": [
+    "comedy",
+    "gag",
+    "parody"
+   ],
+   "ranks": [
+    "Chuckler",
+    "Class Clown",
+    "Comedy Fan",
+    "Laugh Lord",
+    "Comedy God"
+   ]
+  },
+  {
+   "key": "drama",
+   "emoji": "🎭",
+   "name": "Drama",
+   "tags": [
+    "drama"
+   ],
+   "ranks": [
+    "Tearjerked",
+    "Drama Fan",
+    "Emotional Wreck",
+    "Heartstrings Master",
+    "Drama Royalty"
+   ]
+  },
+  {
+   "key": "romance",
+   "emoji": "💕",
+   "name": "Romance",
+   "tags": [
+    "romance",
+    "love",
+    "romantic comedy",
+    "romcom"
+   ],
+   "ranks": [
+    "Hopeful Heart",
+    "Hopeless Romantic",
+    "Love Expert",
+    "Cupid's Apprentice",
+    "Cupid"
+   ]
+  },
+  {
+   "key": "fantasy",
+   "emoji": "🧙",
+   "name": "Fantasy",
+   "tags": [
+    "fantasy",
+    "magic"
+   ],
+   "ranks": [
+    "Apprentice",
+    "Mage",
+    "Archmage",
+    "Grand Sorcerer",
+    "Arcane Sovereign"
+   ]
+  },
+  {
+   "key": "isekai",
+   "emoji": "🌀",
+   "name": "Isekai",
+   "tags": [
+    "isekai",
+    "reincarnation",
+    "transmigration",
+    "another world",
+    "reincarnated"
+   ],
+   "ranks": [
+    "Isekai Tourist",
+    "Isekai Adventurer",
+    "Isekai Hero",
+    "Isekai Demon Lord",
+    "Isekai God"
+   ]
+  },
+  {
+   "key": "murim",
+   "emoji": "⚔️",
+   "name": "Murim",
+   "tags": [
+    "murim",
+    "martial arts",
+    "wuxia"
+   ],
+   "ranks": [
+    "Outer Disciple",
+    "Inner Disciple",
+    "Sect Elder",
+    "Peerless Master",
+    "Heavenly Demon"
+   ]
+  },
+  {
+   "key": "cultivation",
+   "emoji": "🧘",
+   "name": "Cultivation",
+   "tags": [
+    "cultivation",
+    "xianxia",
+    "xuanhuan"
+   ],
+   "ranks": [
+    "Mortal",
+    "Qi Condenser",
+    "Golden Core",
+    "Nascent Soul",
+    "Immortal Ascendant"
+   ]
+  },
+  {
+   "key": "horror",
+   "emoji": "👻",
+   "name": "Horror",
+   "tags": [
+    "horror"
+   ],
+   "ranks": [
+    "Night Light Owner",
+    "Brave Soul",
+    "Fearless",
+    "Nightmare Walker",
+    "Terror Itself"
+   ]
+  },
+  {
+   "key": "mystery",
+   "emoji": "🔎",
+   "name": "Mystery",
+   "tags": [
+    "mystery",
+    "detective"
+   ],
+   "ranks": [
+    "Curious",
+    "Sleuth",
+    "Detective",
+    "Master Detective",
+    "The Great Detective"
+   ]
+  },
+  {
+   "key": "psychological",
+   "emoji": "🧠",
+   "name": "Psychological",
+   "tags": [
+    "psychological",
+    "thriller"
+   ],
+   "ranks": [
+    "Overthinker",
+    "Mind Reader",
+    "Psychologist",
+    "Mind Breaker",
+    "Mastermind"
+   ]
+  },
+  {
+   "key": "scifi",
+   "emoji": "🚀",
+   "name": "Sci-fi",
+   "tags": [
+    "sci fi",
+    "science fiction",
+    "scifi",
+    "space"
+   ],
+   "ranks": [
+    "Stargazer",
+    "Space Cadet",
+    "Starship Captain",
+    "Galactic Admiral",
+    "Cosmic Entity"
+   ]
+  },
+  {
+   "key": "mecha",
+   "emoji": "🤖",
+   "name": "Mecha",
+   "tags": [
+    "mecha",
+    "robots"
+   ],
+   "ranks": [
+    "Mechanic",
+    "Pilot",
+    "Ace Pilot",
+    "Squadron Leader",
+    "Steel Titan"
+   ]
+  },
+  {
+   "key": "sliceoflife",
+   "emoji": "☕",
+   "name": "Slice of Life",
+   "tags": [
+    "slice of life",
+    "iyashikei"
+   ],
+   "ranks": [
+    "Tea Sipper",
+    "Cozy Reader",
+    "Daily Life Expert",
+    "Comfort Connoisseur",
+    "Master of Vibes"
+   ]
+  },
+  {
+   "key": "sports",
+   "emoji": "🏅",
+   "name": "Sports",
+   "tags": [
+    "sports",
+    "sport"
+   ],
+   "ranks": [
+    "Benchwarmer",
+    "Starter",
+    "Team Captain",
+    "MVP",
+    "Hall of Famer"
+   ]
+  },
+  {
+   "key": "school",
+   "emoji": "🏫",
+   "name": "School Life",
+   "tags": [
+    "school life",
+    "school",
+    "academy"
+   ],
+   "ranks": [
+    "Transfer Student",
+    "Class Rep",
+    "Student Council",
+    "School Legend",
+    "Principal"
+   ]
+  },
+  {
+   "key": "supernatural",
+   "emoji": "🔮",
+   "name": "Supernatural",
+   "tags": [
+    "supernatural",
+    "ghosts",
+    "demons"
+   ],
+   "ranks": [
+    "Ghost Spotter",
+    "Medium",
+    "Exorcist",
+    "Spirit Lord",
+    "Otherworldly"
+   ]
+  },
+  {
+   "key": "historical",
+   "emoji": "🏯",
+   "name": "Historical",
+   "tags": [
+    "historical",
+    "history"
+   ],
+   "ranks": [
+    "History Buff",
+    "Scholar",
+    "Court Historian",
+    "Royal Chronicler",
+    "Keeper of Ages"
+   ]
+  },
+  {
+   "key": "tragedy",
+   "emoji": "🥀",
+   "name": "Tragedy",
+   "tags": [
+    "tragedy"
+   ],
+   "ranks": [
+    "Teary-Eyed",
+    "Heartbroken",
+    "Tragic Soul",
+    "Grief Veteran",
+    "Unbreakable Heart"
+   ]
+  },
+  {
+   "key": "shoujo",
+   "emoji": "🎀",
+   "name": "Shoujo",
+   "tags": [
+    "shoujo",
+    "shojo",
+    "josei"
+   ],
+   "ranks": [
+    "Sparkle Eyes",
+    "Flower Background",
+    "Shoujo Heroine",
+    "Love Triangle Survivor",
+    "Shoujo Royalty"
+   ]
+  },
+  {
+   "key": "seinen",
+   "emoji": "🍷",
+   "name": "Seinen",
+   "tags": [
+    "seinen"
+   ],
+   "ranks": [
+    "Grown Reader",
+    "Seasoned",
+    "Connoisseur",
+    "Seinen Veteran",
+    "Elder Reader"
+   ]
+  },
+  {
+   "key": "shounen",
+   "emoji": "🔥",
+   "name": "Shounen",
+   "tags": [
+    "shounen",
+    "shonen"
+   ],
+   "ranks": [
+    "Rookie",
+    "Rival",
+    "Main Character",
+    "Power of Friendship",
+    "Final Form"
+   ]
+  },
+  {
+   "key": "villainess",
+   "emoji": "👠",
+   "name": "Villainess",
+   "tags": [
+    "villainess"
+   ],
+   "ranks": [
+    "Side Character",
+    "Supporting Lady",
+    "Villainess",
+    "Duchess",
+    "Empress of Villains"
+   ]
+  },
+  {
+   "key": "system",
+   "emoji": "🎮",
+   "name": "Game and System",
+   "tags": [
+    "system",
+    "game",
+    "gamer",
+    "video games",
+    "virtual reality",
+    "dungeons"
+   ],
+   "ranks": [
+    "Level 1",
+    "Grinder",
+    "Raid Leader",
+    "Ranker",
+    "Player One"
+   ]
+  },
+  {
+   "key": "superhero",
+   "emoji": "🦸",
+   "name": "Superhero",
+   "tags": [
+    "superhero",
+    "superheroes",
+    "super power",
+    "superpowers"
+   ],
+   "ranks": [
+    "Sidekick",
+    "Hero",
+    "Super Hero",
+    "Justice Icon",
+    "Living Legend"
+   ]
+  },
+  {
+   "key": "survival",
+   "emoji": "🧟",
+   "name": "Survival",
+   "tags": [
+    "survival",
+    "zombies",
+    "zombie",
+    "apocalypse",
+    "post apocalyptic"
+   ],
+   "ranks": [
+    "Scavenger",
+    "Survivor",
+    "Fortress Builder",
+    "Wasteland Warlord",
+    "Last Human"
+   ]
+  },
+  {
+   "key": "regression",
+   "emoji": "⏪",
+   "name": "Regression",
+   "tags": [
+    "regression",
+    "time travel",
+    "revenge"
+   ],
+   "ranks": [
+    "Second Chance",
+    "Regressor",
+    "Vengeful",
+    "Fate Breaker",
+    "Time Rewinder"
+   ]
+  }
+ ],
+ "feats": [
+  {
+   "key": "speedrun",
+   "needs": "O:speedrun",
+   "emoji": "⚡",
+   "title": "Speedrunner",
+   "rarity": "epic",
+   "secret": false
+  },
+  {
+   "key": "long_haul",
+   "needs": "O:long_haul",
+   "emoji": "🐢",
+   "title": "The Patient One",
+   "rarity": "rare",
+   "secret": false
+  },
+  {
+   "key": "necromancer",
+   "needs": "O:necromancer",
+   "emoji": "🧟",
+   "title": "Necromancer",
+   "rarity": "rare",
+   "secret": false
+  },
+  {
+   "key": "night_owl",
+   "needs": "O:night_shift",
+   "emoji": "🦉",
+   "title": "Night Owl",
+   "rarity": "rare",
+   "secret": false
+  },
+  {
+   "key": "dj",
+   "needs": "O:dj",
+   "emoji": "🎧",
+   "title": "DJ Egg",
+   "rarity": "rare",
+   "secret": false
+  },
+  {
+   "key": "globetrotter",
+   "needs": "O:globetrotter",
+   "emoji": "🌍",
+   "title": "Globetrotter",
+   "rarity": "rare",
+   "secret": false
+  },
+  {
+   "key": "polyglot",
+   "needs": "O:polyglot",
+   "emoji": "🗣️",
+   "title": "Polyglot",
+   "rarity": "epic",
+   "secret": false
+  },
+  {
+   "key": "critic",
+   "needs": "O:harsh_critic",
+   "emoji": "🥀",
+   "title": "Harsh Critic",
+   "rarity": "common",
+   "secret": false
+  },
+  {
+   "key": "marathon",
+   "needs": "O:marathon",
+   "emoji": "🏃",
+   "title": "Marathoner",
+   "rarity": "rare",
+   "secret": false
+  },
+  {
+   "key": "couch",
+   "needs": "O:weekend",
+   "emoji": "🛋️",
+   "title": "Couch Legend",
+   "rarity": "common",
+   "secret": false
+  },
+  {
+   "key": "new_nest",
+   "needs": "O:new_nest",
+   "emoji": "🚚",
+   "title": "Nest Mover",
+   "rarity": "common",
+   "secret": false
+  },
+  {
+   "key": "bookworm",
+   "needs": "L:chapters:half",
+   "emoji": "📖",
+   "title": "Bookworm",
+   "rarity": "epic",
+   "secret": false
+  },
+  {
+   "key": "bookworm_supreme",
+   "needs": "L:chapters:last",
+   "emoji": "📚",
+   "title": "Bookworm Supreme",
+   "rarity": "legendary",
+   "secret": false
+  },
+  {
+   "key": "timeless",
+   "needs": "L:hours:last",
+   "emoji": "⏳",
+   "title": "Timeless",
+   "rarity": "legendary",
+   "secret": false
+  },
+  {
+   "key": "completionist",
+   "needs": "L:finished:last",
+   "emoji": "🏁",
+   "title": "Completionist",
+   "rarity": "legendary",
+   "secret": false
+  },
+  {
+   "key": "unbroken",
+   "needs": "L:streak:last",
+   "emoji": "🔥",
+   "title": "Unbroken",
+   "rarity": "legendary",
+   "secret": false
+  },
+  {
+   "key": "glib_glorb",
+   "needs": "O:liftoff",
+   "emoji": "👽",
+   "title": "Glib Glorb",
+   "rarity": "mythic",
+   "secret": true
+  },
+  {
+   "key": "golden_hunter",
+   "needs": "O:golden_basket",
+   "emoji": "🌟",
+   "title": "Golden Egg Hunter",
+   "rarity": "mythic",
+   "secret": true
+  },
+  {
+   "key": "high_scorer",
+   "needs": "O:arcade",
+   "emoji": "🕹️",
+   "title": "High Scorer",
+   "rarity": "epic",
+   "secret": true
+  },
+  {
+   "key": "always_fresh",
+   "needs": "O:up_to_date",
+   "emoji": "🆙",
+   "title": "Always Fresh",
+   "rarity": "rare",
+   "secret": true
+  },
+  {
+   "key": "sunny",
+   "needs": "O:sunny",
+   "emoji": "🌞",
+   "title": "Sunny Side Up",
+   "rarity": "rare",
+   "secret": true
+  }
+ ]
+}

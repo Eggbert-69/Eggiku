@@ -496,6 +496,7 @@ object EggikuAchievements {
         val facts = facts()
         val avatarBefore = EggikuAvatarProgress.mine()
         val newOnes = checkNew(facts)
+        val newTitles = EggikuTitles.checkNew(context)
         val avatarAfter = EggikuAvatarProgress.mine()
         val newAvatarItems = EggikuAvatarCatalog.get(context).let { catalog ->
             catalog.parts.count { avatarAfter.isUnlocked(catalog, it) && !avatarBefore.isUnlocked(catalog, it) }
@@ -542,6 +543,19 @@ object EggikuAchievements {
                 EggikuCelebrations.Event.RankUp(context.stringResource(KMR.strings.motion_rank_up_line)),
             )
         }
+        // A new title: the best one earned this time gets the moment and a notification
+        newTitles.maxByOrNull { it.rarity }?.let { title ->
+            EggikuCelebrations.celebrate(
+                EggikuCelebrations.Event.Title(title.emoji, title.name, title.rarity.color),
+            )
+            context.notify(ID_TITLE, Notifications.CHANNEL_COMMON) {
+                setSmallIcon(R.drawable.ic_komikku)
+                setColor(ContextCompat.getColor(context, R.color.ic_launcher))
+                setContentTitle(context.stringResource(KMR.strings.titles_notify, "${title.emoji} ${title.name}"))
+                setContentText(title.line)
+                setAutoCancel(true)
+            }
+        }
         // Several tiers of the same ladder at once: only mention the highest
         val shown = newOnes.reversed().distinctBy { it.title }.reversed()
         val first = shown.lastOrNull() ?: return
@@ -574,5 +588,6 @@ object EggikuAchievements {
 
     private const val ID = -1912
     private const val ID_THEME = -1950
+    private const val ID_TITLE = -2300
 }
 // KMK <--

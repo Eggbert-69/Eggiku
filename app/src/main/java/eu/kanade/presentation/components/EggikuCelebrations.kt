@@ -61,6 +61,9 @@ object EggikuCelebrations {
     sealed interface Event {
         data class Badge(val emoji: String, val name: String) : Event
         data class RankUp(val title: String) : Event
+
+        /** A title earned: its emoji, name and rarity colour */
+        data class Title(val emoji: String, val name: String, val color: Long) : Event
     }
 
     private val events = MutableSharedFlow<Event>(extraBufferCapacity = 4)
@@ -119,6 +122,9 @@ fun EggikuCelebration(event: EggikuCelebrations.Event, motion: EggikuMotion, mod
                         EggikuBadgeMotion.SPOTLIGHT -> drawSpotlight(p)
                         EggikuBadgeMotion.STAMP -> drawStampDust(p, accent)
                     }
+                    is EggikuCelebrations.Event.Title -> {
+                        drawConfetti(p, listOf(Color(event.color), accent, second, Color.White))
+                    }
                     is EggikuCelebrations.Event.RankUp -> when (motion.rank) {
                         EggikuRankMotion.BURST -> drawBurst(p, accent, second)
                         EggikuRankMotion.CRACK -> drawCrack(p, accent)
@@ -129,6 +135,9 @@ fun EggikuCelebration(event: EggikuCelebrations.Event, motion: EggikuMotion, mod
         val (emoji, title, line) = when (event) {
             is EggikuCelebrations.Event.Badge -> {
                 Triple(event.emoji, stringResource(KMR.strings.motion_badge_earned), event.name)
+            }
+            is EggikuCelebrations.Event.Title -> {
+                Triple(event.emoji, stringResource(KMR.strings.titles_new), event.name)
             }
             is EggikuCelebrations.Event.RankUp -> {
                 Triple("🐣", stringResource(KMR.strings.motion_rank_up), event.title)
@@ -142,7 +151,7 @@ fun EggikuCelebration(event: EggikuCelebrations.Event, motion: EggikuMotion, mod
             tonalElevation = 6.dp,
             shadowElevation = 12.dp,
             modifier = Modifier
-                .align(if (event is EggikuCelebrations.Event.RankUp) Alignment.Center else Alignment.TopCenter)
+                .align(if (event is EggikuCelebrations.Event.Badge) Alignment.TopCenter else Alignment.Center)
                 .statusBarsPadding()
                 .padding(top = 56.dp, start = 24.dp, end = 24.dp)
                 .widthIn(max = 360.dp)
