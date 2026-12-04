@@ -10,6 +10,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkerParameters
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.achievements.EggikuAchievements
+import eu.kanade.tachiyomi.data.claude.EggikuClaudeSnapshot
 import eu.kanade.tachiyomi.data.cook.EggikuCookTimer
 import eu.kanade.tachiyomi.data.eggikuupdate.EggikuUpdates
 import eu.kanade.tachiyomi.data.notification.EggikuNotify
@@ -75,6 +76,8 @@ class EggikuStatsWorker(context: Context, params: WorkerParameters) : CoroutineW
                 // Offline or GitHub rate limit; try again tomorrow
             }
         }
+        // Share with Claude: refresh the snapshot in Drive once a day
+        runCatching { EggikuClaudeSnapshot.write(applicationContext) }
         // Weekly look for spin-offs, and keep the friend-card picks and seasonal icon current
         try {
             EggikuForYou.refreshMyTopTitles()

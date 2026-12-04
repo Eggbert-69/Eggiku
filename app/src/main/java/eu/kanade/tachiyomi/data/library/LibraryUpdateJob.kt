@@ -24,6 +24,7 @@ import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.domain.track.model.toDbTrack
 import eu.kanade.domain.track.model.toDomainTrack
 import eu.kanade.tachiyomi.data.LibraryUpdateStatus
+import eu.kanade.tachiyomi.data.claude.EggikuClaudeSnapshot
 import eu.kanade.tachiyomi.data.cook.EggikuCookTimer
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.duplicates.EggikuDuplicatesNotifier
@@ -543,6 +544,8 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         // Series that just ended, with the title you'd earn for finishing them
         try {
             EggikuNotify.seriesEnded(context, eggikuEnded.toList())
+            // Share with Claude: the snapshot in Drive picks up the new chapters
+            EggikuClaudeSnapshot.write(context)
         } catch (_: Exception) {
             // Never let this break the update
         }

@@ -146,6 +146,9 @@ object SettingsDataScreen : SearchableSettings {
             getBackupAndRestoreGroup(backupPreferences = backupPreferences),
             getDataGroup(),
             getExportGroup(),
+            // KMK -->
+            eggikuClaudeGroup(),
+            // KMK <--
         ) +
             // SY -->
             getSyncPreferences(syncPreferences = syncPreferences, syncService = syncService)
