@@ -800,13 +800,14 @@ private fun DrawScope.drawDemo(demo: Demo, t: Float, accent: Color, second: Colo
             val left = size.width / 2 - w / 2 + shake
             val top = size.height / 2 - h / 2
             val shell = Color(0xFFF7EEDC).copy(alpha = out)
+            val unit = 1.dp.toPx()
             withTransform({
-                translate(-p * 6.dp.toPx(), -p * 8.dp.toPx())
+                translate(-p * 6 * unit, -p * 8 * unit)
                 rotate(-p * 25f, Offset(size.width / 2, size.height / 2))
             }) {
                 drawArc(shell, 180f, 180f, true, Offset(left, top), Size(w, h))
             }
-            withTransform({ translate(p * 4.dp.toPx(), p * 4.dp.toPx()) }) {
+            withTransform({ translate(p * 4 * unit, p * 4 * unit) }) {
                 drawArc(shell, 0f, 180f, true, Offset(left, top + 2.dp.toPx()), Size(w, h))
             }
         }
