@@ -77,6 +77,9 @@ enum class EggikuEffect {
     DEEP_SEA,
     CLOUD_NINE,
     KITSUNE,
+
+    // Wave seven
+    GILDED_GLASS,
 }
 
 /** The effect for the current theme, or null when there's none or Theme effects is off */

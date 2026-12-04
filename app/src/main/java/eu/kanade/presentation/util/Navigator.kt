@@ -9,7 +9,6 @@ import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.SharedTransitionScope
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -103,37 +102,42 @@ fun DefaultNavigatorScreenTransition(
 }
 
 // KMK -->
-/** Opening and closing screens, as picked under Motion > Screens */
+/**
+ * Opening and closing screens, as picked under Motion > Screens. Smooth easing, no bounce, and the
+ * new screen starts fading in right away so there's never a blank moment
+ */
 private fun eggikuScreenTransform(motion: EggikuMotion, forward: Boolean, slideDistance: Int): ContentTransform {
     if (motion.still) return EnterTransition.None togetherWith ExitTransition.None
-    val fadeIn = fadeIn(motion.tween(220, delay = 60))
-    val fadeOut = fadeOut(motion.tween(140))
+    val fadeIn = fadeIn(motion.tween(SCREEN_IN_MILLIS))
+    val fadeOut = fadeOut(motion.tween(SCREEN_OUT_MILLIS))
     if (motion.reduceMotion) return fadeIn togetherWith fadeOut
     return when (motion.screen) {
-        EggikuScreenMotion.SLIDE -> materialSharedAxisX(forward, slideDistance, motion.ms(300).coerceAtLeast(1))
+        EggikuScreenMotion.SLIDE -> materialSharedAxisX(forward, slideDistance, motion.ms(SCREEN_MILLIS))
         EggikuScreenMotion.FADE_RISE -> if (forward) {
-            (fadeIn + slideInVertically(motion.spring(Spring.StiffnessMediumLow)) { it / 12 }) togetherWith fadeOut
+            (fadeIn + slideInVertically(motion.tween(SCREEN_MILLIS)) { it / 16 }) togetherWith fadeOut
         } else {
-            fadeIn togetherWith (fadeOut + slideOutVertically(motion.tween(200)) { it / 12 })
+            fadeIn togetherWith (fadeOut + slideOutVertically(motion.tween(SCREEN_OUT_MILLIS)) { it / 16 })
         }
         EggikuScreenMotion.ZOOM -> {
             val origin = TransformOrigin(EggikuLastTap.x, EggikuLastTap.y)
             if (forward) {
-                val grow = scaleIn(
-                    animationSpec = motion.spring(Spring.StiffnessMediumLow),
-                    initialScale = 0.8f,
-                    transformOrigin = origin,
-                )
-                (fadeIn + grow) togetherWith (fadeOut + scaleOut(motion.tween(200), targetScale = 1.05f))
+                val grow = scaleIn(motion.tween(SCREEN_MILLIS), initialScale = 0.88f, transformOrigin = origin)
+                (fadeIn + grow) togetherWith (fadeOut + scaleOut(motion.tween(SCREEN_OUT_MILLIS), targetScale = 1.03f))
             } else {
-                (fadeIn + scaleIn(motion.tween(260), initialScale = 1.05f)) togetherWith
-                    (fadeOut + scaleOut(motion.tween(200), targetScale = 0.8f))
+                (fadeIn + scaleIn(motion.tween(SCREEN_MILLIS), initialScale = 1.03f)) togetherWith
+                    (fadeOut + scaleOut(motion.tween(SCREEN_OUT_MILLIS), targetScale = 0.88f))
             }
         }
         // The cover flies on its own; the screens just cross-fade around it
-        EggikuScreenMotion.SHARED -> fadeIn(motion.tween(300)) togetherWith fadeOut(motion.tween(300))
+        EggikuScreenMotion.SHARED -> {
+            fadeIn(motion.tween(SCREEN_MILLIS)) togetherWith fadeOut(motion.tween(SCREEN_MILLIS))
+        }
     }
 }
+
+private const val SCREEN_MILLIS = 320
+private const val SCREEN_IN_MILLIS = 220
+private const val SCREEN_OUT_MILLIS = 150
 
 /** The pieces a shared cover needs to fly between screens; only there with Motion > Screens > Shared cover */
 class EggikuSharedScopes(val shared: SharedTransitionScope, val animated: AnimatedVisibilityScope)

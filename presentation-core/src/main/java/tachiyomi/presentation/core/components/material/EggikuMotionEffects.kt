@@ -19,7 +19,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.drawscope.ContentDrawScope
-import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
@@ -38,53 +37,59 @@ import kotlin.math.max
 // KMK -->
 
 /**
- * Eggiku: how a library cover or list row arrives, from Motion > Library and lists. Cascade covers
- * pop in one after another, Fade fades them in, Squish shrinks them a little while pressed.
+ * Eggiku: library covers and list rows. They fade or cascade in when a list first loads (never
+ * while scrolling), and with Taps > Squish they shrink a little while pressed.
  */
 fun Modifier.eggikuListItem(): Modifier = composed {
     val motion = LocalEggikuMotion.current
-    when {
-        motion.still -> this
-        motion.list == EggikuListMotion.CASCADE || motion.list == EggikuListMotion.FADE -> {
-            val cascade = motion.list == EggikuListMotion.CASCADE && !motion.reduceMotion
-            val wait = remember { if (cascade) CascadeClock.nextDelay() else 0L }
-            val progress = remember { Animatable(0f) }
-            val rise = with(LocalDensity.current) { 24.dp.toPx() }
-            LaunchedEffect(Unit) {
-                delay(wait)
-                progress.animateTo(1f, if (cascade) motion.spring(Spring.StiffnessLow) else motion.tween(260))
-            }
-            graphicsLayer {
-                val p = progress.value
-                alpha = p.coerceIn(0f, 1f)
-                if (cascade) {
-                    translationY = (1f - p) * rise
-                    val s = 0.92f + 0.08f * p
-                    scaleX = s
-                    scaleY = s
-                }
-            }
-        }
-        motion.list == EggikuListMotion.SQUISH && !motion.reduceMotion -> eggikuSquish(motion)
-        else -> this
+    if (motion.still) return@composed this
+    val arriving = motion.list == EggikuListMotion.CASCADE || motion.list == EggikuListMotion.FADE
+    val wait = remember { if (arriving) ListLoad.nextDelay(motion.list == EggikuListMotion.CASCADE) else null }
+    var result: Modifier = this
+    if (wait != null) result = result.eggikuArrive(motion, wait)
+    if (motion.tap == EggikuTapMotion.SPRING && !motion.reduceMotion) result = result.eggikuSquish(motion)
+    result
+}
+
+private fun Modifier.eggikuArrive(motion: EggikuMotion, wait: Long): Modifier = composed {
+    val cascade = motion.list == EggikuListMotion.CASCADE && !motion.reduceMotion
+    val progress = remember { Animatable(0f) }
+    val rise = with(LocalDensity.current) { 16.dp.toPx() }
+    LaunchedEffect(Unit) {
+        delay(wait)
+        progress.animateTo(1f, motion.tween(if (cascade) 300 else 220))
+    }
+    graphicsLayer {
+        val p = progress.value
+        alpha = p
+        if (cascade) translationY = (1f - p) * rise
     }
 }
 
-/** Covers loading together share one clock, so each waits a little longer than the one before */
-private object CascadeClock {
+/**
+ * Items made in one go after a quiet moment are a list loading, so they animate; items made one by
+ * one while scrolling come too soon after the last one, so they just appear
+ */
+private object ListLoad {
     private var last = 0L
+    private var burstStart = 0L
     private var count = 0
 
-    fun nextDelay(): Long {
+    fun nextDelay(cascade: Boolean): Long? {
         val now = SystemClock.uptimeMillis()
-        if (now - last > GAP_MILLIS) count = 0
+        if (now - last > QUIET_MILLIS) {
+            burstStart = now
+            count = 0
+        }
         last = now
-        return minOf(count++, MAX_STEPS) * STEP_MILLIS
+        if (now - burstStart > BURST_MILLIS || count >= MAX_ITEMS) return null
+        return if (cascade) count++ * STEP_MILLIS else 0L.also { count++ }
     }
 
-    private const val GAP_MILLIS = 120L
-    private const val STEP_MILLIS = 35L
-    private const val MAX_STEPS = 10
+    private const val QUIET_MILLIS = 1_000L
+    private const val BURST_MILLIS = 250L
+    private const val STEP_MILLIS = 30L
+    private const val MAX_ITEMS = 24
 }
 
 /** Shrinks a little while a finger is down, then springs back. Doesn't take the tap away */
@@ -94,9 +99,9 @@ private fun Modifier.eggikuSquish(motion: EggikuMotion): Modifier = composed {
         coroutineScope {
             awaitEachGesture {
                 awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                launch { squish.animateTo(SQUISHED, motion.spring(Spring.StiffnessMedium)) }
+                launch { squish.animateTo(SQUISHED, motion.tween(90)) }
                 waitForUpOrCancellation(pass = PointerEventPass.Initial)
-                launch { squish.animateTo(1f, motion.spring(Spring.StiffnessMediumLow)) }
+                launch { squish.animateTo(1f, motion.spring(Spring.StiffnessMedium)) }
             }
         }
     }.graphicsLayer {
@@ -105,7 +110,7 @@ private fun Modifier.eggikuSquish(motion: EggikuMotion): Modifier = composed {
     }
 }
 
-private const val SQUISHED = 0.94f
+private const val SQUISHED = 0.95f
 
 /**
  * Eggiku: dialogs and sheets opening, from Motion > Sheets and dialogs. Pop grows them from the
@@ -115,9 +120,13 @@ fun Modifier.eggikuAppear(): Modifier = composed {
     val motion = LocalEggikuMotion.current
     if (motion.still || motion.sheet == EggikuSheetMotion.SLIDE) return@composed this
     val progress = remember { Animatable(0f) }
-    val drop = with(LocalDensity.current) { 220.dp.toPx() }
+    val drop = with(LocalDensity.current) { 48.dp.toPx() }
     LaunchedEffect(Unit) {
-        progress.animateTo(1f, motion.spring(Spring.StiffnessMediumLow))
+        // The window already fades in; this only adds a small, quick move on top
+        progress.animateTo(
+            1f,
+            if (motion.sheet == EggikuSheetMotion.DROP) motion.spring(Spring.StiffnessMedium) else motion.tween(220),
+        )
     }
     graphicsLayer {
         val p = progress.value
@@ -125,7 +134,7 @@ fun Modifier.eggikuAppear(): Modifier = composed {
         if (motion.reduceMotion) return@graphicsLayer
         when (motion.sheet) {
             EggikuSheetMotion.POP -> {
-                val s = 0.8f + 0.2f * p
+                val s = 0.92f + 0.08f * p
                 scaleX = s
                 scaleY = s
                 transformOrigin = TransformOrigin.Center
@@ -147,51 +156,13 @@ fun rememberEggikuHaptics(): () -> Unit {
 }
 
 /**
- * Eggiku's tap looks for anything tappable that uses the app's default tap effect (most rows and
- * cards). Spring squishes it, Glow lights it up with the accent color where you pressed.
+ * Eggiku's tap look for anything tappable that uses the app's default tap effect: Glow lights it up
+ * with the accent color where you pressed. Squish is done on cards only (see [eggikuListItem]).
  */
 fun eggikuTapIndication(motion: EggikuMotion, accent: Color): IndicationNodeFactory? = when {
     motion.still -> null
-    motion.tap == EggikuTapMotion.SPRING -> SpringIndication(motion)
     motion.tap == EggikuTapMotion.GLOW -> GlowIndication(motion, accent)
     else -> null
-}
-
-private class SpringIndication(private val motion: EggikuMotion) : IndicationNodeFactory {
-    override fun create(interactionSource: InteractionSource): DelegatableNode = SpringNode(interactionSource, motion)
-    override fun equals(other: Any?) = other is SpringIndication && other.motion == motion
-    override fun hashCode() = motion.hashCode()
-}
-
-private class SpringNode(
-    private val source: InteractionSource,
-    private val motion: EggikuMotion,
-) : Modifier.Node(), DrawModifierNode {
-    private val squish = Animatable(1f)
-
-    override fun onAttach() {
-        coroutineScope.launch {
-            source.interactions.collect { interaction ->
-                val target = when (interaction) {
-                    is PressInteraction.Press -> SQUISHED
-                    is PressInteraction.Release, is PressInteraction.Cancel -> 1f
-                    else -> return@collect
-                }
-                launch {
-                    squish.animateTo(target, motion.spring(Spring.StiffnessMedium)) { invalidateDraw() }
-                }
-            }
-        }
-    }
-
-    override fun ContentDrawScope.draw() {
-        val s = squish.value
-        if (s == 1f) {
-            drawContent()
-        } else {
-            scale(s) { this@draw.drawContent() }
-        }
-    }
 }
 
 private class GlowIndication(private val motion: EggikuMotion, private val accent: Color) : IndicationNodeFactory {
@@ -216,14 +187,14 @@ private class GlowNode(
                 when (interaction) {
                     is PressInteraction.Press -> {
                         at = interaction.pressPosition
-                        launch { strength.animateTo(1f, motion.tween(120)) { invalidateDraw() } }
+                        launch { strength.animateTo(1f, motion.tween(90)) { invalidateDraw() } }
                         launch {
                             grow.snapTo(0f)
-                            grow.animateTo(1f, motion.tween(420)) { invalidateDraw() }
+                            grow.animateTo(1f, motion.tween(300)) { invalidateDraw() }
                         }
                     }
                     is PressInteraction.Release, is PressInteraction.Cancel -> launch {
-                        strength.animateTo(0f, motion.tween(380)) { invalidateDraw() }
+                        strength.animateTo(0f, motion.tween(260)) { invalidateDraw() }
                     }
                     else -> Unit
                 }

@@ -1,5 +1,17 @@
 [
   {
+    "build": 60,
+    "date": "2026-12-03",
+    "changes": [
+      "New theme: Gilded Glass. Gold on deep glass with drifting red and blue glows, a slow light sheen and gold glints (under New in the theme list)",
+      "History has a new look: each row glows with its cover's colours, titles are bolder, and each day header shows how many chapters you read and for how long",
+      "The library title shows your manga count in an accent pill with a book icon",
+      "Motion is simpler: pick Smooth, Snappy, Playful or Minimal, each with a live preview. Fine-tune each part underneath with moving previews on every choice",
+      "Animations feel smoother: lists only animate when they first load (not while scrolling), screens glide without bouncing or waiting, dialogs no longer animate twice, and taps are quicker",
+      "Squish now only happens on cards and covers, and celebrations can be turned off"
+    ]
+  },
+  {
     "build": 59,
     "date": "2026-12-03",
     "changes": [

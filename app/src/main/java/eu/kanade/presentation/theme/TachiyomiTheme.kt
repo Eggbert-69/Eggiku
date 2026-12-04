@@ -46,6 +46,7 @@ import eu.kanade.presentation.theme.colorscheme.EggCartonColorScheme
 import eu.kanade.presentation.theme.colorscheme.EspressoColorScheme
 import eu.kanade.presentation.theme.colorscheme.EverforestColorScheme
 import eu.kanade.presentation.theme.colorscheme.FrostbiteColorScheme
+import eu.kanade.presentation.theme.colorscheme.GildedGlassColorScheme
 import eu.kanade.presentation.theme.colorscheme.GlibGlorbColorScheme
 import eu.kanade.presentation.theme.colorscheme.GoldenHourColorScheme
 import eu.kanade.presentation.theme.colorscheme.GraphiteColorScheme
@@ -442,6 +443,7 @@ private val colorSchemes: Map<AppTheme, BaseColorScheme> = mapOf(
     AppTheme.DEEP_SEA to DeepSeaColorScheme,
     AppTheme.CLOUD_NINE to CloudNineColorScheme,
     AppTheme.KITSUNE to KitsuneColorScheme,
+    AppTheme.GILDED_GLASS to GildedGlassColorScheme,
     // KMK <--
 )
 

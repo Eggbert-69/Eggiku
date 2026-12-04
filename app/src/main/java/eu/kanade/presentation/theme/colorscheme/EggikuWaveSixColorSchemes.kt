@@ -237,4 +237,66 @@ internal object KitsuneColorScheme : BaseColorScheme() {
         surfaceContainerHighest = Color(0xFFE0DFDB),
     )
 }
+
+/**
+ * Eggiku, wave seven: gold on smoky glass, with a deep red glow in one corner and a blue one in the
+ * other (made from the mockups' colors)
+ */
+internal object GildedGlassColorScheme : BaseColorScheme() {
+
+    override val darkScheme = darkColorScheme(
+        primary = Color(0xFFF5C33B),
+        onPrimary = Color(0xFF17130A),
+        primaryContainer = Color(0xFF4A3A12),
+        onPrimaryContainer = Color(0xFFFBE7B0),
+        secondary = Color(0xFFFF8FA8),
+        onSecondary = Color(0xFF3A0F18),
+        secondaryContainer = Color(0xFF5A2130),
+        onSecondaryContainer = Color(0xFFFFD9E1),
+        tertiary = Color(0xFF6FC8E6),
+        onTertiary = Color(0xFF0E2430),
+        tertiaryContainer = Color(0xFF1B3A4C),
+        onTertiaryContainer = Color(0xFFD5F1FB),
+        background = Color(0xFF0F0E13),
+        onBackground = Color(0xFFF1EEF4),
+        surface = Color(0xFF0F0E13),
+        onSurface = Color(0xFFF1EEF4),
+        surfaceVariant = Color(0xFF2A2633),
+        onSurfaceVariant = Color(0xFFB9B3C2),
+        outline = Color(0xFF6A6474),
+        outlineVariant = Color(0xFF3A3545),
+        surfaceContainerLowest = Color(0xFF0A090D),
+        surfaceContainerLow = Color(0xFF15131A),
+        surfaceContainer = Color(0xFF1C1A22),
+        surfaceContainerHigh = Color(0xFF24212C),
+        surfaceContainerHighest = Color(0xFF2A2633),
+    )
+
+    override val lightScheme = lightColorScheme(
+        primary = Color(0xFF8A6A0E),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFF7E6B8),
+        onPrimaryContainer = Color(0xFF2A1F04),
+        secondary = Color(0xFFA33A52),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFFADDE4),
+        onSecondaryContainer = Color(0xFF3A0F18),
+        tertiary = Color(0xFF2E6F8A),
+        onTertiary = Color(0xFFFFFFFF),
+        tertiaryContainer = Color(0xFFD7EEF7),
+        onTertiaryContainer = Color(0xFF0E2430),
+        background = Color(0xFFF7F4EE),
+        onBackground = Color(0xFF1D1B22),
+        surface = Color(0xFFF7F4EE),
+        onSurface = Color(0xFF1D1B22),
+        surfaceVariant = Color(0xFFE9E4DA),
+        onSurfaceVariant = Color(0xFF55505E),
+        outline = Color(0xFF8C8696),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFF1EDE5),
+        surfaceContainer = Color(0xFFEBE6DD),
+        surfaceContainerHigh = Color(0xFFE5E0D7),
+        surfaceContainerHighest = Color(0xFFDFDAD0),
+    )
+}
 // KMK <--

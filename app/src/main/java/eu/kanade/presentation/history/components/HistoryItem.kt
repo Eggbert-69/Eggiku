@@ -16,10 +16,15 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -71,10 +76,23 @@ fun HistoryItem(
     // KMK -->
     val haptic = LocalHapticFeedback.current
     val textAlpha = if (history.read) DISABLED_ALPHA else 1f
+    // The card glows with the cover's own color, strongest behind the cover
+    var glow by remember(history.coverData) { mutableStateOf(history.coverData.glowColor()) }
     // KMK <--
     Row(
         modifier = modifier
             // KMK -->
+            .drawBehind {
+                glow?.let {
+                    drawRect(
+                        Brush.horizontalGradient(
+                            0f to it.copy(alpha = 0.55f),
+                            0.45f to it.copy(alpha = 0.16f),
+                            1f to Color.Transparent,
+                        ),
+                    )
+                }
+            }
             .selectedBackground(selected)
             .combinedClickable(
                 onClick = onClick,
@@ -121,6 +139,7 @@ fun HistoryItem(
                     onCoverLoaded = { _, result ->
                         val image = result.result.image
                         coverRatio.floatValue = image.height.toFloat() / image.width
+                        glow = mangaCover.glowColor()
                     },
                     // KMK <--
                 )
@@ -145,6 +164,7 @@ fun HistoryItem(
                     onCoverLoaded = { _, result ->
                         val image = result.result.image
                         coverRatio.floatValue = image.height.toFloat() / image.width
+                        glow = mangaCover.glowColor()
                     },
                     // KMK <--
                 )
@@ -159,11 +179,11 @@ fun HistoryItem(
                 text = history.title,
                 // KMK -->
                 color = LocalContentColor.current.copy(alpha = textAlpha),
-                // KMK <--
-                fontWeight = FontWeight.SemiBold,
+                fontWeight = FontWeight.ExtraBold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.titleMedium,
+                // KMK <--
             )
             val readAt = remember { history.readAt?.toTimestampString() ?: "" }
             // KMK -->
@@ -269,3 +289,9 @@ private fun HistoryItemPreviews(
         }
     }
 }
+
+// KMK -->
+/** The cover's main color once it's been worked out, for the card's glow */
+private fun tachiyomi.domain.manga.model.MangaCover.glowColor(): Color? =
+    (dominantCoverColors?.first ?: vibrantCoverColor)?.let { Color(it) }
+// KMK <--

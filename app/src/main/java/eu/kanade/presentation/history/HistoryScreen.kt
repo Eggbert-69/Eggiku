@@ -1,10 +1,14 @@
 package eu.kanade.presentation.history
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.DeleteSweep
@@ -18,10 +22,15 @@ import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.AppBarTitle
@@ -42,7 +51,6 @@ import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
-import tachiyomi.presentation.core.components.ListGroupHeader
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.eggikuListCard
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -201,19 +209,19 @@ private fun HistoryScreenContent(
                     val totalText = total?.let {
                         val chapters = pluralStringResource(KMR.plurals.history_chapters_that_day, it.chapters, it.chapters)
                         val time = if (it.timeMs >= 1_000) {
-                            "  ·  " + it.timeMs.milliseconds.toDurationString(readTimeContext, "")
+                            " · " + it.timeMs.milliseconds.toDurationString(readTimeContext, "")
                         } else {
                             ""
                         }
-                        "  ·  $chapters$time"
-                    }.orEmpty()
-                    // KMK <--
-                    ListGroupHeader(
+                        "$chapters$time"
+                    }
+                    // A big day heading with the day's totals in a small pill
+                    EggikuHistoryDayHeader(
+                        day = relativeDateText(item.date),
+                        totals = totalText,
                         modifier = Modifier.animateItemFastScroll(),
-                        // KMK -->
-                        text = relativeDateText(item.date) + totalText,
-                        // KMK <--
                     )
+                    // KMK <--
                 }
                 is HistoryUiModel.Item -> {
                     val value = item.item
@@ -364,3 +372,37 @@ internal fun HistoryScreenPreviews(
         )
     }
 }
+
+// KMK -->
+@Composable
+private fun EggikuHistoryDayHeader(day: String, totals: String?, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 16.dp, top = 14.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = day,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.weight(1f),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        totals?.let {
+            Text(
+                text = it,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                modifier = Modifier
+                    .padding(start = 8.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
+                    .padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
+    }
+}
+// KMK <--

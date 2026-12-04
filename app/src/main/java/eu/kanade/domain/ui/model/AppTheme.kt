@@ -88,6 +88,9 @@ enum class AppTheme(val titleRes: StringResource?) {
     CLOUD_NINE(KMR.strings.theme_cloudnine),
     KITSUNE(KMR.strings.theme_kitsune),
 
+    // Eggiku themes, wave seven
+    GILDED_GLASS(KMR.strings.theme_gildedglass),
+
     /** Hidden until unlocked: type "wyatt" in the settings search and launch the rocket */
     GLIB_GLORB(KMR.strings.theme_glibglorb),
 

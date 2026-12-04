@@ -74,6 +74,8 @@ object EggikuCelebrations {
 /** Shows each celebration as it happens, in the look picked under Motion */
 @Composable
 fun EggikuCelebrationHost(modifier: Modifier = Modifier) {
+    // Motion > Celebrations off: badges and rank ups only send their notification
+    if (!LocalEggikuMotion.current.celebrate) return
     var current by remember { mutableStateOf<EggikuCelebrations.Event?>(null) }
     LaunchedEffect(Unit) {
         EggikuCelebrations.flow.collect { event ->

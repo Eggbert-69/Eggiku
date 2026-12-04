@@ -31,11 +31,14 @@ enum class EggikuScreenMotion { SLIDE, FADE_RISE, ZOOM, SHARED }
 /** Switching tabs */
 enum class EggikuTabMotion { INSTANT, CROSSFADE, SLIDE, BOUNCE }
 
-/** Library covers and list rows */
+/** Library covers and list rows arriving when a list loads (SQUISH is old, read as OFF) */
 enum class EggikuListMotion { CASCADE, FADE, SQUISH, OFF }
 
-/** What a tap looks like */
+/** What a tap looks like. SPRING squishes cards and covers; rows keep the ripple */
 enum class EggikuTapMotion { SPRING, RIPPLE, GLOW }
+
+/** The four looks: each sets every choice at once */
+enum class EggikuMotionLook { SMOOTH, SNAPPY, PLAYFUL, MINIMAL }
 
 /** Sheets, menus and dialogs opening */
 enum class EggikuSheetMotion { SLIDE, POP, DROP }
@@ -58,6 +61,8 @@ enum class EggikuRankMotion { BURST, CRACK }
  */
 @Immutable
 data class EggikuMotion(
+    /** The look this started from; the choices below may have been fine-tuned since */
+    val look: EggikuMotionLook = EggikuMotionLook.SMOOTH,
     val speed: EggikuMotionSpeed = EggikuMotionSpeed.NORMAL,
     val bounce: EggikuBounce = EggikuBounce.SPRINGY,
     /** Big movement off, fades kept */
@@ -74,7 +79,26 @@ data class EggikuMotion(
     val rank: EggikuRankMotion = EggikuRankMotion.BURST,
     val egglingIdle: Boolean = true,
     val themeReveal: Boolean = true,
+    /** Badges and rank ups shown on screen */
+    val celebrate: Boolean = true,
 ) {
+    /** How many choices differ from the look this started from */
+    fun changesFromLook(): Int {
+        val base = preset(look)
+        return listOf(
+            screen to base.screen, tab to base.tab, list to base.list, tap to base.tap, sheet to base.sheet,
+            pageTurn to base.pageTurn, readerMenu to base.readerMenu, badge to base.badge, rank to base.rank,
+        ).count { (a, b) -> a != b }
+    }
+
+    /** Picks a look, keeping the on/off extras as they are */
+    fun withLook(next: EggikuMotionLook): EggikuMotion = preset(next).copy(
+        haptics = haptics,
+        egglingIdle = egglingIdle,
+        themeReveal = themeReveal,
+        celebrate = celebrate,
+    )
+
     /** Nothing moves at all */
     val still: Boolean get() = speed == EggikuMotionSpeed.INSTANT
 
@@ -102,6 +126,7 @@ data class EggikuMotion(
     }
 
     fun encode(): String = listOf(
+        "look" to look.name,
         "speed" to speed.name,
         "bounce" to bounce.name,
         "reduce" to reduceMotion.toString(),
@@ -117,16 +142,81 @@ data class EggikuMotion(
         "rank" to rank.name,
         "eggling" to egglingIdle.toString(),
         "reveal" to themeReveal.toString(),
+        "celebrate" to celebrate.toString(),
     ).joinToString(";") { (key, value) -> "$key=$value" }
 
     companion object {
+        /** Everything each look sets */
+        fun preset(look: EggikuMotionLook): EggikuMotion = when (look) {
+            EggikuMotionLook.SMOOTH -> EggikuMotion(
+                look = look,
+                speed = EggikuMotionSpeed.NORMAL,
+                bounce = EggikuBounce.CALM,
+                screen = EggikuScreenMotion.SLIDE,
+                tab = EggikuTabMotion.CROSSFADE,
+                list = EggikuListMotion.FADE,
+                tap = EggikuTapMotion.RIPPLE,
+                sheet = EggikuSheetMotion.SLIDE,
+                pageTurn = EggikuPageTurn.SLIDE,
+                readerMenu = EggikuReaderMenuMotion.FADE,
+                badge = EggikuBadgeMotion.SPOTLIGHT,
+                rank = EggikuRankMotion.BURST,
+            )
+            EggikuMotionLook.SNAPPY -> EggikuMotion(
+                look = look,
+                speed = EggikuMotionSpeed.QUICK,
+                bounce = EggikuBounce.CALM,
+                screen = EggikuScreenMotion.SLIDE,
+                tab = EggikuTabMotion.INSTANT,
+                list = EggikuListMotion.OFF,
+                tap = EggikuTapMotion.RIPPLE,
+                sheet = EggikuSheetMotion.SLIDE,
+                pageTurn = EggikuPageTurn.SLIDE,
+                readerMenu = EggikuReaderMenuMotion.SLIDE,
+                badge = EggikuBadgeMotion.STAMP,
+                rank = EggikuRankMotion.BURST,
+            )
+            EggikuMotionLook.PLAYFUL -> EggikuMotion(
+                look = look,
+                speed = EggikuMotionSpeed.NORMAL,
+                bounce = EggikuBounce.SPRINGY,
+                screen = EggikuScreenMotion.ZOOM,
+                tab = EggikuTabMotion.BOUNCE,
+                list = EggikuListMotion.CASCADE,
+                tap = EggikuTapMotion.SPRING,
+                sheet = EggikuSheetMotion.POP,
+                pageTurn = EggikuPageTurn.SLIDE,
+                readerMenu = EggikuReaderMenuMotion.FLOAT,
+                badge = EggikuBadgeMotion.CONFETTI,
+                rank = EggikuRankMotion.CRACK,
+            )
+            EggikuMotionLook.MINIMAL -> EggikuMotion(
+                look = look,
+                speed = EggikuMotionSpeed.NORMAL,
+                bounce = EggikuBounce.CALM,
+                reduceMotion = true,
+                screen = EggikuScreenMotion.FADE_RISE,
+                tab = EggikuTabMotion.CROSSFADE,
+                list = EggikuListMotion.FADE,
+                tap = EggikuTapMotion.RIPPLE,
+                sheet = EggikuSheetMotion.SLIDE,
+                pageTurn = EggikuPageTurn.FADE,
+                readerMenu = EggikuReaderMenuMotion.FADE,
+                badge = EggikuBadgeMotion.SPOTLIGHT,
+                rank = EggikuRankMotion.BURST,
+            )
+        }
+
         fun decode(raw: String): EggikuMotion {
+            if (raw.isBlank()) return preset(EggikuMotionLook.SMOOTH)
             val map = raw.split(';').mapNotNull { part ->
                 val at = part.indexOf('=')
                 if (at <= 0) null else part.substring(0, at) to part.substring(at + 1)
             }.toMap()
-            val d = EggikuMotion()
+            val look = enumOr(map["look"], EggikuMotionLook.SMOOTH)
+            val d = preset(look)
             return EggikuMotion(
+                look = look,
                 speed = enumOr(map["speed"], d.speed),
                 bounce = enumOr(map["bounce"], d.bounce),
                 reduceMotion = map["reduce"]?.toBooleanStrictOrNull() ?: d.reduceMotion,
@@ -142,6 +232,7 @@ data class EggikuMotion(
                 rank = enumOr(map["rank"], d.rank),
                 egglingIdle = map["eggling"]?.toBooleanStrictOrNull() ?: d.egglingIdle,
                 themeReveal = map["reveal"]?.toBooleanStrictOrNull() ?: d.themeReveal,
+                celebrate = map["celebrate"]?.toBooleanStrictOrNull() ?: d.celebrate,
             )
         }
 

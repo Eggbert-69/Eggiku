@@ -242,7 +242,7 @@ object HomeScreen : Screen() {
                                         EnterTransition.None togetherWith ExitTransition.None
                                     }
                                     motion.tab == EggikuTabMotion.SLIDE && !motion.reduceMotion -> {
-                                        val slide = motion.spring<IntOffset>(Spring.StiffnessMediumLow)
+                                        val slide = motion.tween<IntOffset>(260)
                                         val enter = slideInHorizontally(slide) { width ->
                                             if (forward) width / 3 else -width / 3
                                         }

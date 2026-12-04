@@ -200,6 +200,7 @@ private fun EggikuEffect.baseCount(): Int = when (this) {
     EggikuEffect.CLOUD_NINE -> 16
     EggikuEffect.KITSUNE -> 8
     EggikuEffect.MANGA_INK -> 10
+    EggikuEffect.GILDED_GLASS -> 14
     else -> 8
 }
 
@@ -261,6 +262,7 @@ fun EggikuEffectBackdrop(modifier: Modifier = Modifier) {
             }
             EggikuEffect.CLOUD_NINE -> drawClouds(t, parts, colors, a)
             EggikuEffect.KITSUNE -> drawFoxfire(t, parts, colors, a)
+            EggikuEffect.GILDED_GLASS -> drawGildedGlass(t, parts, colors, a)
             EggikuEffect.SAKURA_DRIFT -> drawFalling(t, parts, colors, a, leaves = false)
             EggikuEffect.AUTUMN_ORCHARD -> drawFalling(t, parts, colors, a, leaves = true)
             EggikuEffect.FROSTBITE -> drawSnow(t, parts, colors, a)
@@ -1008,6 +1010,61 @@ private fun DrawScope.drawClouds(t: Float, parts: List<Particle>, c: FxColors, a
 }
 
 /** Blue fox fire: flickering flames floating in slow circles */
+/**
+ * Gilded Glass: a deep red glow in one corner and a blue one in the other, slowly drifting, a band of
+ * light that sweeps across now and then like a reflection on glass, and a few gold glints
+ */
+private fun DrawScope.drawGildedGlass(t: Float, parts: List<Particle>, c: FxColors, a: Float) {
+    val w = size.width
+    val h = size.height
+    val warm = if (c.dark) Color(0xFF8A1C33) else c.secondary
+    val cool = if (c.dark) Color(0xFF24456E) else c.tertiary
+    val drift = sin(t * 0.07f)
+    val red = Offset(w * (0.05f + 0.08f * drift), h * (0.06f + 0.04f * cos(t * 0.05f)))
+    drawCircle(
+        brush = Brush.radialGradient(listOf(warm.tint(0.55f * a, 0.6f), Color.Transparent), red, w * 1.1f),
+        radius = w * 1.1f,
+        center = red,
+    )
+    val blue = Offset(w * (0.95f - 0.08f * drift), h * (0.38f + 0.05f * sin(t * 0.06f)))
+    drawCircle(
+        brush = Brush.radialGradient(listOf(cool.tint(0.5f * a, 0.55f), Color.Transparent), blue, w * 0.95f),
+        radius = w * 0.95f,
+        center = blue,
+    )
+    // The reflection: a soft diagonal band crossing the screen every few seconds
+    val cycle = (t % SHEEN_SECONDS) / SHEEN_SECONDS
+    if (cycle < SHEEN_PART) {
+        val p = cycle / SHEEN_PART
+        val across = -w + p * (w + h) * 1.4f
+        val band = w * 0.35f
+        val shine = c.light.tint(0.09f * a * sin(p * PI.toFloat()), 0.12f)
+        drawRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Color.Transparent, shine, Color.Transparent),
+                start = Offset(across, 0f),
+                end = Offset(across + band, band),
+            ),
+        )
+    }
+    // Gold glints that twinkle in place
+    parts.forEach { pt ->
+        val twinkle = sin(t * (1.2f + pt.speed) + pt.phase * TAU)
+        if (twinkle < 0.6f) return@forEach
+        val glow = (twinkle - 0.6f) / 0.4f
+        val center = Offset(w * pt.x, h * pt.y)
+        val r = (2f + 3f * pt.size).dp.toPx() * glow
+        val gold = c.primary.tint(0.7f * a * glow, 0.8f)
+        val reach = r * 2.2f
+        drawLine(gold, center - Offset(reach, 0f), center + Offset(reach, 0f), 1.2f)
+        drawLine(gold, center - Offset(0f, reach), center + Offset(0f, reach), 1.2f)
+        drawCircle(Color.White.tint(0.8f * a * glow, 0.9f), r * 0.45f, center)
+    }
+}
+
+private const val SHEEN_SECONDS = 9f
+private const val SHEEN_PART = 0.35f
+
 private fun DrawScope.drawFoxfire(t: Float, parts: List<Particle>, c: FxColors, a: Float) {
     val w = size.width
     val h = size.height

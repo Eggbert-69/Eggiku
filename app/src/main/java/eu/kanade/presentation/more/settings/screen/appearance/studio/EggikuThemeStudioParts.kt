@@ -220,6 +220,7 @@ internal fun EggikuEffect.description(): StringResource = when (this) {
     EggikuEffect.DEEP_SEA -> KMR.strings.theme_studio_fx_deep_sea
     EggikuEffect.CLOUD_NINE -> KMR.strings.theme_studio_fx_cloud_nine
     EggikuEffect.KITSUNE -> KMR.strings.theme_studio_fx_kitsune
+    EggikuEffect.GILDED_GLASS -> KMR.strings.theme_studio_fx_gildedglass
 }
 
 internal fun EggikuEffectStrength.label(): StringResource = when (this) {

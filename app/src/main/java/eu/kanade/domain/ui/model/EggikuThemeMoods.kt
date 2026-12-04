@@ -18,6 +18,7 @@ val NewAppThemes = setOf(
     AppTheme.DEEP_SEA,
     AppTheme.CLOUD_NINE,
     AppTheme.KITSUNE,
+    AppTheme.GILDED_GLASS,
 )
 
 private val cozy = setOf(
@@ -32,7 +33,7 @@ private val bold = setOf(
     AppTheme.POCKET_PIXEL, AppTheme.HOT_SAUCE, AppTheme.MIDNIGHT_ARCADE, AppTheme.GLIB_GLORB, AppTheme.AURORA,
     AppTheme.TAKO, AppTheme.INK_PAPER, AppTheme.YINYANG,
     AppTheme.OLD_ARCADE, AppTheme.DEEP_SPACE_STATION, AppTheme.VOLCANIC, AppTheme.CHERRY_COLA,
-    AppTheme.MANGA_INK, AppTheme.KITSUNE,
+    AppTheme.MANGA_INK, AppTheme.KITSUNE, AppTheme.GILDED_GLASS,
 )
 private val calm = setOf(
     AppTheme.DEFAULT, AppTheme.MONET, AppTheme.NORD, AppTheme.TIDAL_WAVE, AppTheme.TEALTURQUOISE,
