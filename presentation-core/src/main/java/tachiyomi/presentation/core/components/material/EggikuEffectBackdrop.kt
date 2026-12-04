@@ -1009,7 +1009,6 @@ private fun DrawScope.drawClouds(t: Float, parts: List<Particle>, c: FxColors, a
     }
 }
 
-/** Blue fox fire: flickering flames floating in slow circles */
 /**
  * Gilded Glass: a deep red glow in one corner and a blue one in the other, slowly drifting, a band of
  * light that sweeps across now and then like a reflection on glass, and a few gold glints
@@ -1065,6 +1064,7 @@ private fun DrawScope.drawGildedGlass(t: Float, parts: List<Particle>, c: FxColo
 private const val SHEEN_SECONDS = 9f
 private const val SHEEN_PART = 0.35f
 
+/** Blue fox fire: flickering flames floating in slow circles */
 private fun DrawScope.drawFoxfire(t: Float, parts: List<Particle>, c: FxColors, a: Float) {
     val w = size.width
     val h = size.height

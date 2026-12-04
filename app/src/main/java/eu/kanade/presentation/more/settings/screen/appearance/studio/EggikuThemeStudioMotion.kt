@@ -562,8 +562,29 @@ private fun EggikuMotionLook.line(): StringResource = when (this) {
 // ---------- The little looping previews ----------
 
 private enum class Demo {
-    SLIDE, SNAP, PLAYFUL, FADE, ZOOM, COVER, INSTANT, BOUNCE, RIPPLE, GLOW, SQUISH, LIST_OFF, LIST_FADE, CASCADE,
-    CURL, FLIP, FLOAT, DROP, CONFETTI, SPOTLIGHT, STAMP, BURST, CRACK,
+    SLIDE,
+    SNAP,
+    PLAYFUL,
+    FADE,
+    ZOOM,
+    COVER,
+    INSTANT,
+    BOUNCE,
+    RIPPLE,
+    GLOW,
+    SQUISH,
+    LIST_OFF,
+    LIST_FADE,
+    CASCADE,
+    CURL,
+    FLIP,
+    FLOAT,
+    DROP,
+    CONFETTI,
+    SPOTLIGHT,
+    STAMP,
+    BURST,
+    CRACK,
 }
 
 /** A small dark tile with a card moving the way [demo] does, over and over */
