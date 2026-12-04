@@ -56,7 +56,7 @@ fun RelatedMangasCompactGrid(
                                 .fillMaxWidth()
                                 // KMK -->
                                 .background(eggikuHeaderColor()),
-                                // KMK <--
+                            // KMK <--
                         ) {
                             HorizontalDivider()
                             RelatedMangaTitle(
@@ -82,7 +82,7 @@ fun RelatedMangasCompactGrid(
                                 .fillMaxWidth()
                                 // KMK -->
                                 .background(eggikuHeaderColor()),
-                                // KMK <--
+                            // KMK <--
                         ) {
                             HorizontalDivider()
                             RelatedMangaTitle(

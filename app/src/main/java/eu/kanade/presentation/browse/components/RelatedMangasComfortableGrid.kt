@@ -57,7 +57,7 @@ fun RelatedMangasComfortableGrid(
                                 .fillMaxWidth()
                                 // KMK -->
                                 .background(eggikuHeaderColor()),
-                                // KMK <--
+                            // KMK <--
                         ) {
                             HorizontalDivider()
                             RelatedMangaTitle(
@@ -83,7 +83,7 @@ fun RelatedMangasComfortableGrid(
                                 .fillMaxWidth()
                                 // KMK -->
                                 .background(eggikuHeaderColor()),
-                                // KMK <--
+                            // KMK <--
                         ) {
                             HorizontalDivider()
                             RelatedMangaTitle(

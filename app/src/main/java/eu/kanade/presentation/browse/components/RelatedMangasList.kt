@@ -48,7 +48,7 @@ fun RelatedMangasList(
                                 .fillMaxWidth()
                                 // KMK -->
                                 .background(eggikuHeaderColor()),
-                                // KMK <--
+                            // KMK <--
                         ) {
                             HorizontalDivider()
                             RelatedMangaTitle(
@@ -74,7 +74,7 @@ fun RelatedMangasList(
                                 .fillMaxWidth()
                                 // KMK -->
                                 .background(eggikuHeaderColor()),
-                                // KMK <--
+                            // KMK <--
                         ) {
                             HorizontalDivider()
                             RelatedMangaTitle(
