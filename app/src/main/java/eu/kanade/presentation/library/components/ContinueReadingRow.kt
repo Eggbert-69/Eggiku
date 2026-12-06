@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.components.EggikuGlyphText
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.tachiyomi.data.cook.EggikuCookTimer
 import eu.kanade.tachiyomi.ui.library.EggikuContinueReading
@@ -227,9 +228,11 @@ fun CookingRow(
             .fillMaxWidth()
             .padding(top = 4.dp, bottom = 4.dp),
     ) {
-        Text(
-            text = "🍳 " + stringResource(KMR.strings.cooking_row_title),
+        EggikuGlyphText(
+            emoji = "🍳",
+            text = stringResource(KMR.strings.cooking_row_title),
             style = MaterialTheme.typography.titleSmall,
+            iconTint = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
         )
         LazyRow(

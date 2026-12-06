@@ -57,6 +57,8 @@ import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.EggikuGlyph
+import eu.kanade.presentation.components.EggikuGlyphText
 import eu.kanade.presentation.more.stats.EggikuStatsFormat
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.achievements.EggikuAchievements
@@ -164,20 +166,29 @@ class EggikuRecapScreen(private val startMonthOffset: Int = 0) : Screen() {
                 RecapCard(periodLabel, stringResource(KMR.strings.recap_wrapped_title)) {
                     BigNumber(total.chapters.toString(), stringResource(KMR.strings.stats_chapters))
                     val (h, m) = EggikuStatsFormat.hoursAndMinutes(total.seconds)
-                    Line("⏱️ " + stringResource(KMR.strings.recap_wrapped_time, stringResource(KMR.strings.stats_duration, h, m)))
+                    Line(stringResource(KMR.strings.recap_wrapped_time, stringResource(KMR.strings.stats_duration, h, m)), glyph = "⏱")
                     total.series.entries.filter { it.key in titles }.maxByOrNull { it.value }?.let { most ->
-                        Line("📚 " + stringResource(KMR.strings.recap_wrapped_most_read, titles[most.key].orEmpty()))
+                        Line(stringResource(KMR.strings.recap_wrapped_most_read, titles[most.key].orEmpty()), glyph = "📚")
                     }
                     total.series.keys.filter { it in titles && (ratings[it] ?: 0) > 0 }
                         .maxWithOrNull(compareBy<Long> { ratings[it] ?: 0 }.thenBy { total.series[it] ?: 0 })
                         ?.let { fav ->
-                            Line("⭐ " + stringResource(KMR.strings.recap_wrapped_favourite, titles[fav].orEmpty(), "★".repeat(ratings[fav] ?: 0)))
+                            Line(
+                                stringResource(
+                                    KMR.strings.recap_wrapped_favourite,
+                                    titles[fav].orEmpty(),
+                                    "★".repeat(ratings[fav] ?: 0),
+                                ),
+                                glyph = "⭐",
+                            )
                         }
-                    topGenre?.let { Line("🏷️ " + stringResource(KMR.strings.recap_wrapped_genre, it)) }
-                    Line("🔥 " + stringResource(KMR.strings.recap_longest_streak, streak.longest))
-                    Line("👍 " + stringResource(KMR.strings.recap_wrapped_swiped, EggikuStatsFormat.distance(total.swipeMm)))
-                    if (newSeries > 0) Line("🆕 " + pluralStringResource(KMR.plurals.recap_new_series, newSeries, newSeries))
-                    if (badgesEarned > 0) Line("🏅 " + stringResource(KMR.strings.recap_wrapped_badges, badgesEarned))
+                    topGenre?.let { Line(stringResource(KMR.strings.recap_wrapped_genre, it), glyph = "🏷") }
+                    Line(stringResource(KMR.strings.recap_longest_streak, streak.longest), glyph = "🔥")
+                    Line(stringResource(KMR.strings.recap_wrapped_swiped, EggikuStatsFormat.distance(total.swipeMm)), glyph = "👍")
+                    if (newSeries > 0) {
+                        Line(pluralStringResource(KMR.plurals.recap_new_series, newSeries, newSeries), glyph = "🆕")
+                    }
+                    if (badgesEarned > 0) Line(stringResource(KMR.strings.recap_wrapped_badges, badgesEarned), glyph = "🏅")
                 }
             }
             add {
@@ -238,7 +249,7 @@ class EggikuRecapScreen(private val startMonthOffset: Int = 0) : Screen() {
             }
             add {
                 RecapCard(periodLabel, stringResource(KMR.strings.recap_streak_title)) {
-                    BigNumber("🔥 ${streak.current}", stringResource(KMR.strings.stats_streak))
+                    BigNumber("${streak.current}", stringResource(KMR.strings.stats_streak), glyph = "🔥")
                     Line(stringResource(KMR.strings.recap_longest_streak, streak.longest))
                 }
             }
@@ -437,20 +448,39 @@ private fun RecapCard(period: String, title: String, content: @Composable () -> 
 }
 
 @Composable
-private fun BigNumber(value: String, label: String) {
+private fun BigNumber(value: String, label: String, glyph: String? = null) {
     Column {
-        Text(
-            value,
-            fontSize = 44.sp,
-            fontWeight = FontWeight.Black,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (glyph != null) {
+                EggikuGlyph(
+                    emoji = glyph,
+                    size = 44.dp,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.padding(end = 8.dp),
+                )
+            }
+            Text(
+                value,
+                fontSize = 44.sp,
+                fontWeight = FontWeight.Black,
+                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+        }
         Text(label, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onPrimaryContainer)
     }
 }
 
 @Composable
-private fun Line(text: String, small: Boolean = false) {
+private fun Line(text: String, small: Boolean = false, glyph: String? = null) {
+    if (glyph != null) {
+        EggikuGlyphText(
+            emoji = glyph,
+            text = text,
+            style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
+        )
+        return
+    }
     Text(
         text,
         style = if (small) MaterialTheme.typography.bodySmall else MaterialTheme.typography.bodyLarge,

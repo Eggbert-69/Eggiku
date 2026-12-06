@@ -551,7 +551,7 @@ object EggikuAchievements {
             context.notify(ID_TITLE, Notifications.CHANNEL_COMMON) {
                 setSmallIcon(R.drawable.ic_komikku)
                 setColor(EggikuNotify.color(context))
-                setContentTitle(context.stringResource(KMR.strings.titles_notify, "${title.emoji} ${title.name}"))
+                setContentTitle(context.stringResource(KMR.strings.titles_notify, title.name))
                 setContentText(title.line)
                 setAutoCancel(true)
             }
@@ -571,7 +571,7 @@ object EggikuAchievements {
             setColor(EggikuNotify.color(context))
             val name = first.tierName?.let { "${context.stringResource(first.title)}: ${context.stringResource(it)}" }
                 ?: context.stringResource(first.title)
-            setContentTitle(context.stringResource(KMR.strings.ach_unlocked, "${first.emoji} $name"))
+            setContentTitle(context.stringResource(KMR.strings.ach_unlocked, name))
             setContentText(
                 if (shown.size > 1) {
                     context.stringResource(KMR.strings.ach_unlocked_more, shown.size - 1)

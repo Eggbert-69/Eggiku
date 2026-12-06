@@ -48,6 +48,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.components.EggikuGlyphText
 import eu.kanade.presentation.more.stats.EggikuStatsFormat
 import eu.kanade.tachiyomi.data.achievements.EggikuEggHunt
 import eu.kanade.tachiyomi.data.achievements.EggikuHiddenEgg
@@ -152,21 +153,27 @@ fun EggikuChapterEndCard(finished: Chapter?) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             if (seconds > 0) {
                 val (h, m) = EggikuStatsFormat.hoursAndMinutes(seconds)
-                Text(
-                    "⏱️ " + stringResource(KMR.strings.chapter_end_time, stringResource(KMR.strings.stats_duration, h, m)),
+                EggikuGlyphText(
+                    emoji = "⏱",
+                    text = stringResource(KMR.strings.chapter_end_time, stringResource(KMR.strings.stats_duration, h, m)),
                     style = MaterialTheme.typography.bodyMedium,
+                    iconTint = MaterialTheme.colorScheme.primary,
                 )
             }
             if (streak.current > 0) {
-                Text(
-                    "🔥 " + stringResource(KMR.strings.chapter_end_streak, streak.current),
+                EggikuGlyphText(
+                    emoji = "🔥",
+                    text = stringResource(KMR.strings.chapter_end_streak, streak.current),
                     style = MaterialTheme.typography.bodyMedium,
+                    iconTint = MaterialTheme.colorScheme.primary,
                 )
             }
             if (today > 0) {
-                Text(
-                    "📖 " + stringResource(KMR.strings.chapter_end_today, today),
+                EggikuGlyphText(
+                    emoji = "📖",
+                    text = stringResource(KMR.strings.chapter_end_today, today),
                     style = MaterialTheme.typography.bodyMedium,
+                    iconTint = MaterialTheme.colorScheme.primary,
                 )
             }
             // Egg hunt: now and then a golden egg rolls out at the end of a chapter

@@ -133,7 +133,7 @@ object EggikuClaudeSnapshot {
         line("- Nickname: $nickname")
         line("- XP: ${progress.xp} · egg points: ${progress.standing.points}")
         progress.standing.branch?.let { line("- Rank tree branch: ${context.stringResource(it.title)}") }
-        titleSnapshot?.worn?.let { line("- Wearing title: ${it.emoji} ${it.name} (${it.rarity.name.lowercase()})") }
+        titleSnapshot?.worn?.let { line("- Wearing title: ${it.name} (${it.rarity.name.lowercase()})") }
         line("- Badges earned: ${EggikuAchievements.earned().size}")
         line()
 
@@ -153,7 +153,7 @@ object EggikuClaudeSnapshot {
             val earned = titleSnapshot.titles.filter { it.earned }
             line("## Titles (${earned.size} of ${titleSnapshot.titles.size})")
             earned.sortedByDescending { it.rarity }.forEach {
-                line("- ${it.emoji} ${it.name} · ${it.rarity.name.lowercase()} · ${it.line}")
+                line("- ${it.name} · ${it.rarity.name.lowercase()} · ${it.line}")
             }
             titleSnapshot.near.forEach {
                 line("- Close: ${it.title.name} (${it.series}, ${it.read} of ${it.total} read)")

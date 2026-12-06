@@ -292,9 +292,9 @@
     <string name="show_chapters_titles_subtitle">Show the title of the chapter you are reading</string>
     <string name="pref_enable_discord_rpc">Enable Discord Rich Presence</string>
     <string name="pref_discord_status">Discord Status</string>
-    <string name="pref_discord_dnd">⛔ Do Not Disturb</string>
-    <string name="pref_discord_idle">🌙 Idle</string>
-    <string name="pref_discord_online">🟢 Online</string>
+    <string name="pref_discord_dnd">Do Not Disturb</string>
+    <string name="pref_discord_idle">Idle</string>
+    <string name="pref_discord_online">Online</string>
     <string name="pref_category_discord_incognito">RPC Incognito</string>
     <string name="pref_discord_incognito">Discord Incognito mode</string>
     <string name="pref_discord_incognito_summary">Overridden when Incognito Mode is enabled</string>
@@ -329,9 +329,9 @@
     <string name="pref_side_padding_folded">Side padding (folded)</string>
     <string name="pref_side_padding_unfolded">Side padding (unfolded)</string>
     <string name="onboarding_restore_from_drive">Restore from Google Drive or a backup file</string>
-    <string name="backup_health_good">🟢 Healthy</string>
-    <string name="backup_health_warning">🟡 Overdue</string>
-    <string name="backup_health_problem">🔴 Needs attention</string>
+    <string name="backup_health_good">Healthy</string>
+    <string name="backup_health_warning">Overdue</string>
+    <string name="backup_health_problem">Needs attention</string>
     <string name="backup_last_failed">Last backup failed %1$s: %2$s</string>
     <string name="backup_reason_no_access">Eggiku lost access to the backup folder. Pick the folder again in Data and storage.</string>
     <string name="backup_reason_folder_missing">The backup folder or file no longer exists. Pick it again in Data and storage.</string>
@@ -503,7 +503,7 @@
     <string name="cook_dismiss">Dismiss</string>
     <string name="cook_pick_title">Notify me in…</string>
     <string name="cook_pick_hint">When the time\'s up, you\'ll get a notification and this series moves to Continue reading.</string>
-    <string name="cook_done_title">Done cooking 🍳</string>
+    <string name="cook_done_title">Done cooking</string>
     <string name="cook_done_text">%1$s has been cooking long enough. It\'s waiting in Continue reading.</string>
     <string name="ext_treat_as_nsfw">Treat as 18+</string>
     <string name="ext_treat_as_nsfw_repo_yes">The repo rates this 18+. Turn off if it\'s only mature, so the egg button won\'t hide it.</string>
@@ -772,7 +772,7 @@
     <string name="ach_egg_hunter_desc">Unlock every hidden theme</string>
     <string name="ach_up_to_date">Up to date</string>
     <string name="ach_up_to_date_desc">Install an update from the Eggiku updates screen</string>
-    <string name="smart_tab">✨ Smart</string>
+    <string name="smart_tab">Smart</string>
     <string name="smart_binge">Ready to binge</string>
     <string name="smart_nearly">Nearly caught up</string>
     <string name="smart_dropped">Dropped?</string>
@@ -850,7 +850,7 @@
     <string name="eggiku_haptics_medium">Medium</string>
     <string name="eggiku_haptics_strong">Strong</string>
     <string name="eggiku_reading_speed">You read about %1$s pages a minute</string>
-    <string name="stats_monthly_wrap_title">Your %1$s Wrapped is ready 🎁</string>
+    <string name="stats_monthly_wrap_title">Your %1$s Wrapped is ready</string>
     <string name="stats_monthly_wrap_text">%1$d chapters and %2$d hours. Tap to see it and share it.</string>
     <string name="genres_title">What you read most</string>
     <string name="genres_up">%1$s is up %2$d points this year</string>

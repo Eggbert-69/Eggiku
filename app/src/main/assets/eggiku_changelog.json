@@ -1,5 +1,15 @@
 [
   {
+    "build": 65,
+    "date": "2026-12-06",
+    "changes": [
+      "Egglings got a makeover: cute sticker-style creatures with soft outlines, little arms, rosy cheeks and a glossy shine. Each look has its own colour (Spooky purple, Fluffy pink, Spiky orange, Sleepy mint, Magic blue), and only a plain Eggling keeps the sprout",
+      "Clearer Eggling moods: squeezed-shut happy eyes when cheering, a hopeful drool when hungry, angry brows when grumpy",
+      "Outfits and theme extras were redrawn to match: bow, scarf, headphones, wizard hat, crown, beanie, lantern, sunglasses, umbrella, blossom, fox ears, headband and bubbles",
+      "No more emoji: badges, titles, rank branches, stats, recaps, the chapter-end card and the reading widget now use Eggiku's own icon set, tinted to your theme"
+    ]
+  },
+  {
     "build": 64,
     "date": "2026-12-04",
     "changes": [

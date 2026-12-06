@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.ui.model.AppTheme
+import eu.kanade.presentation.components.EggikuGlyphText
 import eu.kanade.presentation.more.settings.screen.EggikuHiddenThemes
 import eu.kanade.tachiyomi.util.system.toast
 import tachiyomi.core.common.i18n.stringResource
@@ -108,9 +109,11 @@ fun EggikuEggHuntCard(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxWidth(),
     ) {
         Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(
-                "🥚 " + stringResource(KMR.strings.egg_hunt_title, found, total),
+            EggikuGlyphText(
+                emoji = "🥚",
+                text = stringResource(KMR.strings.egg_hunt_title, found, total),
                 style = MaterialTheme.typography.titleSmall,
+                iconTint = MaterialTheme.colorScheme.primary,
             )
             Text(
                 stringResource(if (found >= total) KMR.strings.egg_hunt_done else KMR.strings.egg_hunt_rewards),

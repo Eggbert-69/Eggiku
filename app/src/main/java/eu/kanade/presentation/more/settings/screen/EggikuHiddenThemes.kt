@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.app.ActivityCompat
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
+import eu.kanade.presentation.components.EggikuGlyph
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.delay
 import tachiyomi.core.common.i18n.stringResource
@@ -204,17 +205,26 @@ fun EggikuSecretDinoEgg(modifier: Modifier = Modifier) {
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Text(
-                text = when {
-                    hatched -> "🦖"
-                    taps == 2 -> "🥚💥"
-                    else -> "🥚"
-                },
-                fontSize = 96.sp,
+            Box(
                 modifier = Modifier
                     .graphicsLayer { rotationZ = wobble.value * 14f }
                     .clickable(enabled = !hatched) { taps++ },
-            )
+            ) {
+                EggikuGlyph(
+                    emoji = if (hatched) "🦖" else "🥚",
+                    size = 112.dp,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                // About to hatch: a burst at the top of the egg
+                if (!hatched && taps == 2) {
+                    EggikuGlyph(
+                        emoji = "💥",
+                        size = 44.dp,
+                        tint = MaterialTheme.colorScheme.tertiary,
+                        modifier = Modifier.align(Alignment.TopEnd),
+                    )
+                }
+            }
             Text(
                 text = stringResource(if (hatched) KMR.strings.dino_hatched else KMR.strings.dino_hint),
                 style = MaterialTheme.typography.bodyMedium,

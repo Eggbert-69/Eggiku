@@ -29,6 +29,8 @@ import eu.kanade.presentation.avatar.eggikuColor
 import eu.kanade.presentation.avatar.eggikuRankTitle
 import eu.kanade.presentation.avatar.rememberEggikuAvatarCatalog
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.EggikuGlyph
+import eu.kanade.presentation.components.EggikuGlyphText
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.achievements.EggikuAchievements
 import eu.kanade.tachiyomi.data.achievements.EggikuCompare
@@ -94,7 +96,12 @@ class EggikuCompareScreen(private val friend: EggikuCompare.Profile) : Screen() 
                     val b = friend.tiers[ladder.key] ?: 0
                     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text("${ladder.emoji} " + stringResource(ladder.title), style = MaterialTheme.typography.titleSmall)
+                            EggikuGlyphText(
+                                emoji = ladder.emoji,
+                                text = stringResource(ladder.title),
+                                style = MaterialTheme.typography.titleSmall,
+                                iconTint = MaterialTheme.colorScheme.primary,
+                            )
                             Row(modifier = Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                                 Side(ladder, a, leading = a > b, Modifier.weight(1f))
                                 Text("vs", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -149,11 +156,21 @@ class EggikuCompareScreen(private val friend: EggikuCompare.Profile) : Screen() 
                 textAlign = TextAlign.Center,
                 fontSize = 15.sp,
             )
-            Text(
-                text = "$tiers/${ladder.thresholds.size}" + if (leading) "  👑" else "",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = "$tiers/${ladder.thresholds.size}",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (leading) {
+                    EggikuGlyph(
+                        emoji = "👑",
+                        size = 13.dp,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
+                }
+            }
         }
     }
 }

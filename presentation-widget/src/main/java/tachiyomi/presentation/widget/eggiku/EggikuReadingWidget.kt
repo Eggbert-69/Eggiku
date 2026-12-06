@@ -10,8 +10,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.graphics.drawable.toBitmap
+import androidx.glance.ColorFilter
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
+import androidx.glance.Image
 import androidx.glance.ImageProvider
 import androidx.glance.LocalContext
 import androidx.glance.action.clickable
@@ -32,6 +34,7 @@ import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.fillMaxWidth
 import androidx.glance.layout.height
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
 import androidx.glance.layout.width
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
@@ -129,8 +132,17 @@ class EggikuReadingWidget : GlanceAppWidget() {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         Column(modifier = modifier.clickable(actionStartActivity(openApp))) {
             Row(modifier = GlanceModifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                // KMK -->
+                Image(
+                    provider = ImageProvider(R.drawable.ic_eggiku_flame),
+                    contentDescription = null,
+                    modifier = GlanceModifier.size(20.dp),
+                    colorFilter = ColorFilter.tint(foreground),
+                )
+                Spacer(GlanceModifier.width(4.dp))
                 Text(
-                    text = "🔥 $streak",
+                    text = "$streak",
+                    // KMK <--
                     style = TextStyle(color = foreground, fontSize = 20.sp, fontWeight = FontWeight.Bold),
                 )
                 Spacer(GlanceModifier.width(8.dp))

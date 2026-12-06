@@ -64,6 +64,8 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.navigator.LocalNavigator
+import eu.kanade.presentation.components.EggikuGlyph
+import eu.kanade.presentation.components.EggikuGlyphText
 import eu.kanade.presentation.components.drawEggikuHatched
 import eu.kanade.presentation.components.eggikuEggColor
 import eu.kanade.tachiyomi.data.stats.EggikuEggCarton
@@ -267,7 +269,7 @@ private fun StreakCard(data: EggikuReadingData) {
 
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text("🔥", fontSize = 34.sp)
+            EggikuGlyph(emoji = "🔥", size = 36.dp, tint = MaterialTheme.colorScheme.primary)
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -296,7 +298,7 @@ private fun StreakCard(data: EggikuReadingData) {
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 SmallPill(pluralStringResource(KMR.plurals.stats_best_streak, streak.longest, streak.longest))
-                SmallPill("❄️ " + pluralStringResource(KMR.plurals.stats_freezes_saved, streak.freezes, streak.freezes))
+                SmallPill(pluralStringResource(KMR.plurals.stats_freezes_saved, streak.freezes, streak.freezes), glyph = "❄")
             }
         }
 
@@ -333,13 +335,24 @@ private fun StreakCard(data: EggikuReadingData) {
 }
 
 @Composable
-private fun SmallPill(text: String) {
+private fun SmallPill(text: String, glyph: String? = null) {
     Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-        )
+        if (glyph != null) {
+            EggikuGlyphText(
+                emoji = glyph,
+                text = text,
+                style = MaterialTheme.typography.labelMedium,
+                iconTint = MaterialTheme.colorScheme.primary,
+                iconSize = 14.dp,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        } else {
+            Text(
+                text = text,
+                style = MaterialTheme.typography.labelMedium,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+            )
+        }
     }
 }
 

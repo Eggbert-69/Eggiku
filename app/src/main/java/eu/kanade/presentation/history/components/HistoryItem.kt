@@ -33,6 +33,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.components.EggikuGlyphText
 import eu.kanade.presentation.manga.components.DotSeparatorText
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.manga.components.MangaCoverHide
@@ -230,12 +231,14 @@ fun HistoryItem(
                 }
                 if (seriesReadTime != null) {
                     DotSeparatorText()
-                    Text(
-                        text = "⏱ $seriesReadTime",
+                    EggikuGlyphText(
+                        emoji = "⏱",
+                        text = seriesReadTime,
                         maxLines = 1,
                         color = LocalContentColor.current.copy(alpha = textAlpha),
                         style = MaterialTheme.typography.bodySmall,
                         overflow = TextOverflow.Ellipsis,
+                        iconSize = 14.dp,
                     )
                 }
                 // KMK <--

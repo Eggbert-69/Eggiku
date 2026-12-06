@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.LocalNavigator
+import eu.kanade.presentation.components.EggikuGlyphText
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.tachiyomi.data.rating.EggikuRatings
 import eu.kanade.tachiyomi.data.smart.EggikuSmart
@@ -114,9 +115,11 @@ fun EggikuSmartTab(
                             .padding(start = 16.dp, end = 4.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(
-                            text = "✨ " + ruleName(rule) + "  " + list.size,
+                        EggikuGlyphText(
+                            emoji = "✨",
+                            text = ruleName(rule) + "  " + list.size,
                             style = MaterialTheme.typography.titleSmall,
+                            iconTint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.weight(1f),
                         )
                         TextButton(onClick = { expanded[rule.id] = !open }) {

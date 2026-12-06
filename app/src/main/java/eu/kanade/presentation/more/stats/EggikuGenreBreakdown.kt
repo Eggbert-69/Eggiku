@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.components.EggikuGlyphText
 import eu.kanade.tachiyomi.data.stats.EggikuGenres
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.i18n.kmk.KMR
@@ -75,15 +76,17 @@ fun LazyItemScope.EggikuGenreBreakdown() {
                 val up = shift.maxByOrNull { it.second }?.takeIf { it.second >= 3f }
                 val down = shift.minByOrNull { it.second }?.takeIf { it.second <= -3f }
                 if (up != null) {
-                    Text(
-                        "📈 " + stringResource(KMR.strings.genres_up, up.first, up.second.toInt()),
+                    EggikuGlyphText(
+                        emoji = "📈",
+                        text = stringResource(KMR.strings.genres_up, up.first, up.second.toInt()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
                 if (down != null) {
-                    Text(
-                        "📉 " + stringResource(KMR.strings.genres_down, down.first, -down.second.toInt()),
+                    EggikuGlyphText(
+                        emoji = "📉",
+                        text = stringResource(KMR.strings.genres_down, down.first, -down.second.toInt()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxWidth(),

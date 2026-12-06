@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import eu.kanade.presentation.components.EggikuGlyphText
 import eu.kanade.presentation.util.toDurationString
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.history.interactor.GetHistory
@@ -83,9 +84,11 @@ fun EggikuReadTimeCard(mangaId: Long, modifier: Modifier = Modifier) {
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = "⏱ " + stringResource(KMR.strings.eggiku_read_time_title),
+                EggikuGlyphText(
+                    emoji = "⏱",
+                    text = stringResource(KMR.strings.eggiku_read_time_title),
                     style = MaterialTheme.typography.titleSmall,
+                    iconTint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.weight(1f),
                 )
                 Text(

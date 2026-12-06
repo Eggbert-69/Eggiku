@@ -88,7 +88,10 @@ class Anilist(id: Long) : BaseTracker(id, "AniList"), DeletableTracker {
             // 5 stars
             POINT_5 -> IntRange(0, 5).map { "$it ★" }.toImmutableList()
             // Smiley
-            POINT_3 -> persistentListOf("-", "😦", "😐", "😊")
+            // KMK -->
+            // Eggiku shows no emoji: plain text faces instead
+            POINT_3 -> persistentListOf("-", ":(", ":|", ":)")
+            // KMK <--
             // 10 point decimal
             POINT_10_DECIMAL -> IntRange(0, 100).map { (it / 10f).toString() }.toImmutableList()
             else -> throw Exception("Unknown score type")
@@ -133,9 +136,11 @@ class Anilist(id: Long) : BaseTracker(id, "AniList"), DeletableTracker {
 
             POINT_3 -> when {
                 score == 0.0 -> "0"
-                score <= 35 -> "😦"
-                score <= 60 -> "😐"
-                else -> "😊"
+                // KMK -->
+                score <= 35 -> ":("
+                score <= 60 -> ":|"
+                else -> ":)"
+                // KMK <--
             }
 
             else -> track.toApiScore()

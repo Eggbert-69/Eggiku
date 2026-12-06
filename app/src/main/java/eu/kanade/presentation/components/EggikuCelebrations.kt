@@ -199,7 +199,12 @@ fun EggikuCelebration(
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(text = emoji, fontSize = 44.sp)
+                EggikuGlyph(
+                    emoji = emoji,
+                    size = 44.dp,
+                    tint = (event as? EggikuCelebrations.Event.Title)?.let { Color(it.color) }
+                        ?: MaterialTheme.colorScheme.primary,
+                )
                 Text(
                     text = title,
                     style = MaterialTheme.typography.labelLarge,

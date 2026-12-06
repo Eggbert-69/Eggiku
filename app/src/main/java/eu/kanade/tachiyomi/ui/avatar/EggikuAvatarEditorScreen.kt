@@ -78,6 +78,8 @@ import eu.kanade.presentation.avatar.eggikuRankTitle
 import eu.kanade.presentation.avatar.rememberEggikuAvatarCatalog
 import eu.kanade.presentation.avatar.rememberMyEggikuAvatar
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.EggikuGlyph
+import eu.kanade.presentation.components.EggikuGlyphText
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.achievements.EggikuAchievements
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatar
@@ -310,7 +312,8 @@ class EggikuAvatarEditorScreen : Screen() {
                 )
                 EggikuRankProgress(progress)
                 FilledTonalButton(onClick = { navigator.push(EggikuRankTreeScreen()) }) {
-                    Text("🌳 " + stringResource(KMR.strings.tree_title))
+                    EggikuGlyph(emoji = "🌳", size = 18.dp, modifier = Modifier.padding(end = 6.dp))
+                    Text(stringResource(KMR.strings.tree_title))
                 }
                 // KMK <--
             }
@@ -502,7 +505,10 @@ class EggikuAvatarEditorScreen : Screen() {
                 val fromBranch = treeParts.filter { it.unlock.branch == branch.key }
                 if (fromBranch.isNotEmpty()) {
                     item(key = "branch-header-" + branch.key, span = { GridItemSpan(maxLineSpan) }) {
-                        SectionHeader(branch.emoji + " " + stringResource(KMR.strings.avatar_section_branch, stringResource(branch.title)))
+                        SectionHeader(
+                            stringResource(KMR.strings.avatar_section_branch, stringResource(branch.title)),
+                            glyph = branch.emoji,
+                        )
                     }
                     items(fromBranch, key = { it.slot + it.id }) { part ->
                         PartTile(part, avatar, catalog, progress, seen, onPick, onLocked)
@@ -619,7 +625,17 @@ class EggikuAvatarEditorScreen : Screen() {
 
     // KMK -->
     @Composable
-    private fun SectionHeader(text: String) {
+    private fun SectionHeader(text: String, glyph: String? = null) {
+        if (glyph != null) {
+            EggikuGlyphText(
+                emoji = glyph,
+                text = text,
+                style = MaterialTheme.typography.titleSmall,
+                iconTint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 4.dp, top = 8.dp),
+            )
+            return
+        }
         Text(
             text = text,
             style = MaterialTheme.typography.titleSmall,

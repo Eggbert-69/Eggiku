@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
+import eu.kanade.presentation.components.EggikuGlyph
 import eu.kanade.tachiyomi.ui.main.EggikuAppIcons
 import eu.kanade.tachiyomi.util.system.toast
 import tachiyomi.core.common.i18n.stringResource
@@ -150,7 +151,7 @@ private fun IconChoice(icon: EggikuAppIcons.Icon, selected: Boolean, unlocked: B
                         .alpha(if (unlocked) 1f else 0.3f),
                 )
             }
-            if (!unlocked) Text("🔒", fontSize = 20.sp)
+            if (!unlocked) EggikuGlyph(emoji = "🔒", size = 22.dp, tint = MaterialTheme.colorScheme.onSurface)
         }
         Text(
             text = stringResource(icon.title),

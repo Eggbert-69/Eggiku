@@ -29,6 +29,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.components.EggikuGlyph
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.history.interactor.GetHistory
@@ -89,28 +90,33 @@ fun EggikuTimelineCard(mangaId: Long, modifier: Modifier = Modifier) {
             val shown = if (open) moments else listOfNotNull(moments.firstOrNull(), moments.lastOrNull()).distinct()
             shown.forEach { moment ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(10.dp)
-                            .clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
+                    EggikuGlyph(
+                        emoji = when (moment) {
+                            is Moment.Started -> "🥚"
+                            is Moment.Binge -> "🍳"
+                            is Moment.Break -> "💤"
+                            is Moment.CaughtUp -> "🏁"
+                            is Moment.LastRead -> "📖"
+                        },
+                        size = 18.dp,
+                        tint = MaterialTheme.colorScheme.primary,
                     )
                     Column(modifier = Modifier.padding(start = 12.dp)) {
                         Text(
                             text = when (moment) {
-                                is Moment.Started -> "🥚 " + stringResource(KMR.strings.timeline_started)
-                                is Moment.Binge -> "🍳 " + pluralStringResource(
+                                is Moment.Started -> stringResource(KMR.strings.timeline_started)
+                                is Moment.Binge -> pluralStringResource(
                                     KMR.plurals.timeline_binge,
                                     moment.chapters,
                                     moment.chapters,
                                 )
-                                is Moment.Break -> "💤 " + pluralStringResource(
+                                is Moment.Break -> pluralStringResource(
                                     KMR.plurals.timeline_break,
                                     moment.days.toInt(),
                                     moment.days.toInt(),
                                 )
-                                is Moment.CaughtUp -> "🏁 " + stringResource(KMR.strings.timeline_caught_up)
-                                is Moment.LastRead -> "📖 " + stringResource(KMR.strings.timeline_last_read)
+                                is Moment.CaughtUp -> stringResource(KMR.strings.timeline_caught_up)
+                                is Moment.LastRead -> stringResource(KMR.strings.timeline_last_read)
                             },
                             style = MaterialTheme.typography.bodyMedium,
                         )

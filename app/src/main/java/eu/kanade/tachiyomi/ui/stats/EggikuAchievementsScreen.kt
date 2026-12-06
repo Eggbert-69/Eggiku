@@ -72,6 +72,7 @@ import eu.kanade.presentation.avatar.eggikuRankTitle
 import eu.kanade.presentation.avatar.rememberEggikuAvatarCatalog
 import eu.kanade.presentation.avatar.rememberMyEggikuAvatar
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.EggikuGlyph
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.achievements.EggikuAchievements
 import eu.kanade.tachiyomi.data.achievements.EggikuCompare
@@ -198,7 +199,8 @@ class EggikuAchievementsScreen : Screen() {
                             onClick = { navigator.push(EggikuRankTreeScreen()) },
                             modifier = Modifier.weight(1f),
                         ) {
-                            Text("🌳 " + stringResource(KMR.strings.tree_title))
+                            EggikuGlyph(emoji = "🌳", size = 18.dp, modifier = Modifier.padding(end = 6.dp))
+                            Text(stringResource(KMR.strings.tree_title))
                         }
                     }
                     // KMK <--
@@ -477,7 +479,11 @@ class EggikuAchievementsScreen : Screen() {
                             .padding(horizontal = 10.dp, vertical = 6.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(ladder.emoji, fontSize = 14.sp)
+                        EggikuGlyph(
+                            emoji = ladder.emoji,
+                            size = 16.dp,
+                            tint = if (tiers > 0) metal else scheme.onSurfaceVariant,
+                        )
                         Text(
                             text = " " + if (tiers > 0) {
                                 stringResource(ladder.tierName(tiers - 1))
@@ -516,7 +522,12 @@ class EggikuAchievementsScreen : Screen() {
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(ladder.emoji, fontSize = 28.sp, modifier = Modifier.eggikuPop(tiers > 0, peak = 1.2f))
+                    EggikuGlyph(
+                        emoji = ladder.emoji,
+                        size = 30.dp,
+                        tint = if (tiers > 0) ladder.metal(tiers - 1).color else scheme.onSurfaceVariant,
+                        modifier = Modifier.eggikuPop(tiers > 0, peak = 1.2f),
+                    )
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -616,9 +627,14 @@ class EggikuAchievementsScreen : Screen() {
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                Text(
-                    text = if (hidden) "❓" else badge.emoji,
-                    fontSize = 34.sp,
+                EggikuGlyph(
+                    emoji = if (hidden) "❓" else badge.emoji,
+                    size = 36.dp,
+                    tint = if (date != null) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     modifier = Modifier
                         .alpha(if (date != null) 1f else 0.35f)
                         .eggikuPop(date != null, peak = 1.3f),

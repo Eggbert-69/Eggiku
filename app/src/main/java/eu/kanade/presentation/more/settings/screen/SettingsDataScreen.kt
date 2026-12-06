@@ -472,7 +472,7 @@ object SettingsDataScreen : SearchableSettings {
             }
             add(
                 Preference.PreferenceItem.TextPreference(
-                    title = stringResource(KMR.strings.backup_status_title) + "  " + healthText,
+                    title = stringResource(KMR.strings.backup_status_title) + " · " + healthText,
                     subtitle = lastBackupText + "\n" + nextBackupText + errorText,
                 ),
             )

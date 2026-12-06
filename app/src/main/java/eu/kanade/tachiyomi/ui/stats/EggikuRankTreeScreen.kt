@@ -59,6 +59,7 @@ import eu.kanade.presentation.avatar.eggikuRankTitle
 import eu.kanade.presentation.avatar.rememberEggikuAvatarCatalog
 import eu.kanade.presentation.avatar.rememberMyEggikuAvatar
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.EggikuGlyph
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatar
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog
@@ -243,7 +244,7 @@ class EggikuRankTreeScreen : Screen() {
         ) {
             Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(branch.emoji, fontSize = 22.sp)
+                    EggikuGlyph(emoji = branch.emoji, size = 26.dp, tint = accent)
                     Column(
                         modifier = Modifier
                             .weight(1f)

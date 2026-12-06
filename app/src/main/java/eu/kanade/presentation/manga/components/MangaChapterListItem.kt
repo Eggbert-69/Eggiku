@@ -37,6 +37,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.components.EggikuGlyphText
 import eu.kanade.presentation.components.EggikuSpoilerText
 import eu.kanade.tachiyomi.data.download.model.Download
 import me.saket.swipe.SwipeableActionsBox
@@ -180,10 +181,12 @@ fun MangaChapterListItem(
                         }
                         // KMK -->
                         if (readTime != null) {
-                            Text(
-                                text = "⏱ $readTime",
+                            EggikuGlyphText(
+                                emoji = "⏱",
+                                text = readTime,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
+                                iconSize = 13.dp,
                             )
                             if (readProgress != null || scanlator != null || sourceName != null) DotSeparatorText()
                         }

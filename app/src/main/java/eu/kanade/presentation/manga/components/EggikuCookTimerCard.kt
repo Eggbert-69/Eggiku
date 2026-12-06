@@ -22,6 +22,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.components.EggikuGlyph
 import eu.kanade.tachiyomi.data.cook.EggikuCookTimer
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.MR
@@ -116,9 +117,10 @@ fun EggikuCookTimerCard(mangaId: Long, modifier: Modifier = Modifier) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(
-                text = if (isReady) "🍳" else "⏲️",
-                style = MaterialTheme.typography.headlineSmall,
+            EggikuGlyph(
+                emoji = if (isReady) "🍳" else "⏲",
+                size = 28.dp,
+                tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.eggikuPop(Triple(due, goal, isReady), peak = 1.3f),
             )
             Column(modifier = Modifier.weight(1f)) {

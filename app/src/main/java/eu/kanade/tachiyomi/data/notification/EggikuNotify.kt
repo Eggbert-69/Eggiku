@@ -251,7 +251,7 @@ object EggikuNotify {
                 append(context.stringResource(KMR.strings.notify_ended_text, entry.totalChapters, unread))
                 if (title != null) {
                     append(' ')
-                    append(context.stringResource(KMR.strings.notify_ended_title, "${title.emoji} ${title.title}"))
+                    append(context.stringResource(KMR.strings.notify_ended_title, title.title))
                 }
             }
             val id = ID_ENDED_BASE + (manga.id % ID_SPREAD).toInt()
@@ -292,7 +292,7 @@ object EggikuNotify {
             setSmallIcon(R.drawable.ic_komikku)
             setColor(color(context))
             setContentTitle(
-                context.stringResource(KMR.strings.notify_close_title, left, "${best.title.emoji} ${best.title.name}"),
+                context.stringResource(KMR.strings.notify_close_title, left, best.title.name),
             )
             setContentText(context.stringResource(KMR.strings.notify_close_text, best.series, best.read, best.total))
             setProgress(best.total.toInt(), best.read.toInt(), false)

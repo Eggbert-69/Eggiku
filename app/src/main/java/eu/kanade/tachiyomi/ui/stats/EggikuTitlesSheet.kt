@@ -58,6 +58,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.presentation.components.EggikuGlyph
+import eu.kanade.presentation.components.EggikuGlyphText
 import eu.kanade.tachiyomi.data.achievements.EggikuTitles
 import eu.kanade.tachiyomi.data.achievements.EggikuTitles.Group
 import eu.kanade.tachiyomi.data.achievements.EggikuTitles.Rarity
@@ -93,10 +95,12 @@ fun EggikuTitlePill(
                 .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(
-                text = "🏷️ " + stringResource(KMR.strings.titles_pick),
+            EggikuGlyphText(
+                emoji = "🏷",
+                text = stringResource(KMR.strings.titles_pick),
                 style = MaterialTheme.typography.labelLarge,
                 color = contentColor,
+                iconSize = 16.dp,
             )
             Icon(
                 Icons.Outlined.KeyboardArrowDown,
@@ -147,8 +151,14 @@ private fun TitleChip(
             .padding(start = 8.dp, end = if (arrow) 6.dp else 10.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
+        EggikuGlyph(
+            emoji = title.emoji,
+            size = 16.dp,
+            tint = title.rarity.ink(),
+            modifier = Modifier.padding(end = 5.dp),
+        )
         Text(
-            text = "${title.emoji} ${title.name}",
+            text = title.name,
             style = MaterialTheme.typography.labelLarge,
             fontWeight = FontWeight.Bold,
             color = title.rarity.ink(),
@@ -362,7 +372,7 @@ private fun Hint(text: String) {
 private fun TitleRow(title: EggikuTitles.Title, worn: Boolean, onClick: () -> Unit) {
     TitleRow(
         emoji = title.emoji,
-        name = if (title.earned) title.name else "🔒 " + title.name,
+        name = title.name,
         line = title.line,
         rarity = title.rarity,
         earned = title.earned,
@@ -398,7 +408,11 @@ private fun TitleRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text(emoji, fontSize = 22.sp)
+        EggikuGlyph(
+            emoji = emoji,
+            size = 26.dp,
+            tint = if (earned) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Column(Modifier.weight(1f)) {
             Text(
                 text = name,
@@ -420,6 +434,8 @@ private fun TitleRow(
         }
         if (worn) {
             Icon(Icons.Outlined.Check, contentDescription = null, tint = accent)
+        } else if (!earned) {
+            EggikuGlyph(emoji = "🔒", size = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -441,10 +457,12 @@ private fun GenreCard(progress: EggikuTitles.GenreProgress, wornKey: String?, on
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "${progress.genre.emoji} ${progress.genre.name}",
+            EggikuGlyphText(
+                emoji = progress.genre.emoji,
+                text = progress.genre.name,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
+                iconTint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f),
             )
             Text(

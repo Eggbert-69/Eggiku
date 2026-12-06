@@ -35,6 +35,7 @@ import eu.kanade.presentation.avatar.EggikuAvatarImage
 import eu.kanade.presentation.avatar.EggikuRankProgress
 import eu.kanade.presentation.avatar.eggikuBranchColor
 import eu.kanade.presentation.avatar.eggikuRankTitle
+import eu.kanade.presentation.components.EggikuGlyph
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatar
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarProgress
@@ -210,7 +211,8 @@ internal fun EggikuMoreYou(
                     )
                     EggikuMorePill(
                         label = stringResource(KMR.strings.more_stat_streak),
-                        value = "🔥 $streak",
+                        value = "$streak",
+                        glyph = "🔥",
                         onClick = onStats,
                         modifier = Modifier.weight(1f),
                     )
@@ -222,7 +224,13 @@ internal fun EggikuMoreYou(
 
 /** A label on the left and a number on the right, in one rounded strip */
 @Composable
-private fun EggikuMorePill(label: String, value: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun EggikuMorePill(
+    label: String,
+    value: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    glyph: String? = null,
+) {
     Surface(
         onClick = onClick,
         shape = RoundedCornerShape(14.dp),
@@ -241,6 +249,14 @@ private fun EggikuMorePill(label: String, value: String, onClick: () -> Unit, mo
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
+            if (glyph != null) {
+                EggikuGlyph(
+                    emoji = glyph,
+                    size = 16.dp,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(start = 6.dp),
+                )
+            }
             Text(
                 text = value,
                 style = MaterialTheme.typography.labelLarge,

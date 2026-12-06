@@ -22,6 +22,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import eu.kanade.presentation.components.EggikuGlyph
 import eu.kanade.tachiyomi.data.achievements.EggikuAchievements
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -36,22 +37,24 @@ fun EggikuAchievementsMoreCard(onClick: () -> Unit, modifier: Modifier = Modifie
     val total = EggikuAchievements.totalCount
     val count = earned.size.coerceAtMost(total)
     val newest = remember(earned) { earned.maxByOrNull { it.value }?.key }
-    val newestLabel = newest?.let { key ->
+    // The newest badge's icon and name
+    val newestBadge = newest?.let { key ->
         when {
             key.startsWith("O:") -> EggikuAchievements.oneOffs.firstOrNull { it.earnedKey == key }?.let {
-                it.emoji + " " + stringResource(it.title)
+                it.emoji to stringResource(it.title)
             }
             key.startsWith("L:") -> {
                 val ladderKey = key.substringAfter("L:").substringBeforeLast(':')
                 val index = key.substringAfterLast(':').toIntOrNull()
                 EggikuAchievements.ladders.firstOrNull { it.key == ladderKey }?.let { ladder ->
-                    ladder.emoji + " " + stringResource(ladder.title) +
+                    ladder.emoji to stringResource(ladder.title) +
                         (index?.let { ": " + stringResource(ladder.tierName(it)) } ?: "")
                 }
             }
             else -> null
         }
     }
+    val newestLabel = newestBadge?.second
     Surface(
         onClick = onClick,
         shape = MaterialTheme.shapes.extraLarge,
@@ -68,7 +71,7 @@ fun EggikuAchievementsMoreCard(onClick: () -> Unit, modifier: Modifier = Modifie
                     contentColor = MaterialTheme.colorScheme.onPrimary,
                 ) {
                     Box(modifier = Modifier.size(36.dp), contentAlignment = Alignment.Center) {
-                        Text("🏆", fontSize = 18.sp)
+                        EggikuGlyph(emoji = newestBadge?.first ?: "🏆", size = 22.dp)
                     }
                 }
                 Column(
