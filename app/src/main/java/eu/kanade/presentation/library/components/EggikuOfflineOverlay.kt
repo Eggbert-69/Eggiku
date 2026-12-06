@@ -59,7 +59,6 @@ import kotlinx.coroutines.delay
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.i18n.kmk.KMR
-import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
@@ -92,8 +91,7 @@ fun EggikuOfflineOverlay() {
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
-                    .glass(CircleShape)
-                    .background(color.copy(alpha = 0.14f), CircleShape)
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest, CircleShape)
                     .padding(horizontal = 16.dp, vertical = 9.dp),
             ) {
                 Icon(Icons.Outlined.CloudOff, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
@@ -115,7 +113,7 @@ fun EggikuOfflineOverlay() {
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.45f))
+                .background(Color.Black.copy(alpha = 0.62f))
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
                     EggikuOffline.dismissNotice()
                 },
@@ -137,7 +135,8 @@ fun EggikuOfflineOverlay() {
                     .fillMaxWidth()
                     // Taps on the sheet shouldn't reach the scrim behind it
                     .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {}
-                    .glass(shape)
+                    // Solid, not glass: the library showing through made it hard to read
+                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, shape)
                     .padding(horizontal = 22.dp, vertical = 22.dp),
             ) {
                 when (val shown = lastSheet) {
@@ -189,7 +188,7 @@ private fun AskContent() {
             Text(
                 text = stringResource(KMR.strings.offline_ask_text),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
             )
         }
     }
@@ -230,7 +229,7 @@ private fun AskContent() {
             Text(
                 text = stringResource(KMR.strings.offline_auto_next_time),
                 style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
             )
         }
     }
@@ -238,11 +237,14 @@ private fun AskContent() {
 
 @Composable
 private fun Stat(value: String, label: String, modifier: Modifier, accent: Boolean = false) {
-    val tint = if (accent) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+    val tint = if (accent) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = modifier
-            .background(tint.copy(alpha = if (accent) 0.12f else 0.06f), RoundedCornerShape(18.dp))
+            .background(
+                if (accent) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHighest,
+                RoundedCornerShape(18.dp),
+            )
             .padding(vertical = 12.dp, horizontal = 6.dp),
     ) {
         Text(
@@ -256,7 +258,7 @@ private fun Stat(value: String, label: String, modifier: Modifier, accent: Boole
         Text(
             label,
             style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
             textAlign = TextAlign.Center,
         )
     }
@@ -286,7 +288,7 @@ private fun BackOnlineContent(recap: EggikuOffline.Recap) {
         Text(
             text = stringResource(KMR.strings.offline_back_text),
             style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
         )
     }
 
@@ -317,7 +319,7 @@ private fun BackOnlineContent(recap: EggikuOffline.Recap) {
             RecapRow(
                 Icons.Outlined.CheckCircle,
                 stringResource(KMR.strings.offline_back_nothing),
-                MaterialTheme.colorScheme.onSurfaceVariant,
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f),
             )
         }
     }
@@ -343,7 +345,7 @@ private fun RecapRow(icon: ImageVector, text: String, tint: Color) {
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
             .fillMaxWidth()
-            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f), RoundedCornerShape(18.dp))
+            .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(18.dp))
             .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
         Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(20.dp))

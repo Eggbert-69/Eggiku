@@ -91,6 +91,19 @@ enum class AppTheme(val titleRes: StringResource?) {
     // Eggiku themes, wave seven
     GILDED_GLASS(KMR.strings.theme_gildedglass),
 
+    // Eggiku matte themes: solid, flat surfaces with an optional texture, never glass
+    MATTE_GRAPHITE(KMR.strings.theme_matte_graphite),
+    MATTE_CHALKBOARD(KMR.strings.theme_matte_chalkboard),
+    MATTE_TERRACOTTA(KMR.strings.theme_matte_terracotta),
+    MATTE_MOSS(KMR.strings.theme_matte_moss),
+    MATTE_PAPER(KMR.strings.theme_matte_paper),
+    MATTE_BLACK(KMR.strings.theme_matte_black),
+    MATTE_RED(KMR.strings.theme_matte_red),
+    MATTE_CRIMSON(KMR.strings.theme_matte_crimson),
+    MATTE_WHITE(KMR.strings.theme_matte_white),
+    MATTE_NAVY(KMR.strings.theme_matte_navy),
+    MATTE_OLIVE(KMR.strings.theme_matte_olive),
+
     /** Hidden until unlocked: type "wyatt" in the settings search and launch the rocket */
     GLIB_GLORB(KMR.strings.theme_glibglorb),
 
@@ -124,6 +137,23 @@ enum class AppTheme(val titleRes: StringResource?) {
 }
 
 // KMK -->
+/** Eggiku matte themes: the glass look is off for these, and they can have a texture */
+val MatteAppThemes = setOf(
+    AppTheme.MATTE_GRAPHITE,
+    AppTheme.MATTE_CHALKBOARD,
+    AppTheme.MATTE_TERRACOTTA,
+    AppTheme.MATTE_MOSS,
+    AppTheme.MATTE_PAPER,
+    AppTheme.MATTE_BLACK,
+    AppTheme.MATTE_RED,
+    AppTheme.MATTE_CRIMSON,
+    AppTheme.MATTE_WHITE,
+    AppTheme.MATTE_NAVY,
+    AppTheme.MATTE_OLIVE,
+)
+
+val AppTheme.isMatte: Boolean get() = this in MatteAppThemes
+
 /** Eggiku themes that stay out of the theme list until you find them */
 val HiddenAppThemes = setOf(
     AppTheme.GLIB_GLORB,

@@ -40,6 +40,7 @@ import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.EggikuEffectColors
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
 import tachiyomi.presentation.core.components.material.EggikuMotion
+import tachiyomi.presentation.core.components.material.EggikuTextureKind
 import tachiyomi.presentation.core.components.material.EggikuTopBarStyle
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -95,6 +96,10 @@ class EggikuThemeStudioScreenModel(
         val glassGrain: Int,
         val topBar: EggikuTopBarStyle,
         val motion: EggikuMotion,
+        // KMK -->
+        val texture: EggikuTextureKind,
+        val textureStrength: Int,
+        // KMK <--
     ) {
         /** How many choices differ from [other] */
         fun changesFrom(other: StyleDraft): Int = fields().zip(other.fields()).count { (a, b) -> a != b }
@@ -102,7 +107,7 @@ class EggikuThemeStudioScreenModel(
         private fun fields(): List<Any> = listOf(
             corners, glass, glassStrength, flatTabBar, font, compactLists, effects, effectStrength,
             effectColors, backgroundStyle, backgroundImage, backgroundBlur, backgroundDim, textScale, glassTint,
-            glassGrain, topBar, motion,
+            glassGrain, topBar, motion, texture, textureStrength,
         )
 
         val background: EggikuBackground?
@@ -133,6 +138,8 @@ class EggikuThemeStudioScreenModel(
                 glassGrain = prefs.glassGrain().get(),
                 topBar = prefs.topBarStyle().get(),
                 motion = EggikuMotion.decode(prefs.eggikuMotion().get()),
+                texture = prefs.matteTexture().get(),
+                textureStrength = prefs.matteTextureStrength().get(),
             )
         }
     }
@@ -293,6 +300,8 @@ class EggikuThemeStudioScreenModel(
         prefs.glassGrain().set(style.glassGrain)
         prefs.topBarStyle().set(style.topBar)
         prefs.eggikuMotion().set(style.motion.encode())
+        prefs.matteTexture().set(style.texture)
+        prefs.matteTextureStrength().set(style.textureStrength)
         removeUnusedPictures(style.backgroundImage)
         mutableState.update { it.copy(savedStyle = style) }
     }

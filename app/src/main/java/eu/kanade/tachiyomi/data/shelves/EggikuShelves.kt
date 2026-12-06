@@ -200,7 +200,8 @@ object EggikuShelves {
     suspend fun onChapterRead(mangaId: Long) = withIOContext {
         val reread = store().rereads[mangaId]?.takeIf { it.active } ?: return@withIOContext
         val snapshot = reread.snapshot.toSet()
-        val chapters = Injekt.get<GetChaptersByMangaId>().await(mangaId)
+        // Chapters from scanlators you hid don't hold the reread open
+        val chapters = Injekt.get<GetChaptersByMangaId>().await(mangaId, applyFilter = true)
         val stillToRead = chapters.count { it.id in snapshot && !it.read }
         if (stillToRead == 0) endReread(mangaId, finished = true)
     }

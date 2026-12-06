@@ -64,7 +64,7 @@ object EggikuCookTimer {
     }
 
     suspend fun chapterCount(mangaId: Long): Int =
-        Injekt.get<GetChaptersByMangaId>().await(mangaId).size
+        Injekt.get<GetChaptersByMangaId>().await(mangaId, applyFilter = true).size
 
     /** Starts a "until [newChapters] new chapters" timer, replacing any date timer */
     suspend fun startChapters(mangaId: Long, newChapters: Int) {

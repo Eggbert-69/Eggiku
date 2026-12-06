@@ -16,6 +16,7 @@ import tachiyomi.presentation.core.components.material.EggikuBackgroundStyle
 import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuEffectColors
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
+import tachiyomi.presentation.core.components.material.EggikuTextureKind
 import tachiyomi.presentation.core.components.material.EggikuTopBarStyle
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
@@ -166,6 +167,12 @@ class UiPreferences(
 
     /** 0..30: grain in frosted glass, in percent */
     fun glassGrain() = preferenceStore.getInt("eggiku_glass_grain", (DEFAULT_GLASS_GRAIN * 100).toInt())
+
+    /** Texture behind matte themes */
+    fun matteTexture() = preferenceStore.getEnum("eggiku_matte_texture", EggikuTextureKind.FINE_GRAIN)
+
+    /** 0..100: how strong the matte texture is */
+    fun matteTextureStrength() = preferenceStore.getInt("eggiku_matte_texture_strength", 50)
 
     /** Every animation choice from the theme customizer's Motion tab, encoded by EggikuMotion */
     fun eggikuMotion() = preferenceStore.getString("eggiku_motion", "")

@@ -347,5 +347,6 @@ private fun moodLabel(mood: EggikuThemeMood) = when (mood) {
     EggikuThemeMood.BOLD -> KMR.strings.theme_mood_bold
     EggikuThemeMood.CALM -> KMR.strings.theme_mood_calm
     EggikuThemeMood.EGGIKU -> KMR.strings.theme_mood_eggiku
+    EggikuThemeMood.MATTE -> KMR.strings.theme_mood_matte
 }
 // KMK <--

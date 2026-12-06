@@ -24,6 +24,7 @@ import com.materialkolor.DynamicMaterialExpressiveTheme
 import com.materialkolor.PaletteStyle
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
+import eu.kanade.domain.ui.model.isMatte
 import eu.kanade.presentation.theme.colorscheme.AuroraColorScheme
 import eu.kanade.presentation.theme.colorscheme.AutumnOrchardColorScheme
 import eu.kanade.presentation.theme.colorscheme.BaseColorScheme
@@ -63,6 +64,17 @@ import eu.kanade.presentation.theme.colorscheme.LighthouseColorScheme
 import eu.kanade.presentation.theme.colorscheme.MangaInkColorScheme
 import eu.kanade.presentation.theme.colorscheme.MatchaLatteColorScheme
 import eu.kanade.presentation.theme.colorscheme.MatrixColorScheme
+import eu.kanade.presentation.theme.colorscheme.MatteBlackColorScheme
+import eu.kanade.presentation.theme.colorscheme.MatteChalkboardColorScheme
+import eu.kanade.presentation.theme.colorscheme.MatteCrimsonColorScheme
+import eu.kanade.presentation.theme.colorscheme.MatteGraphiteColorScheme
+import eu.kanade.presentation.theme.colorscheme.MatteMossColorScheme
+import eu.kanade.presentation.theme.colorscheme.MatteNavyColorScheme
+import eu.kanade.presentation.theme.colorscheme.MatteOliveColorScheme
+import eu.kanade.presentation.theme.colorscheme.MattePaperColorScheme
+import eu.kanade.presentation.theme.colorscheme.MatteRedColorScheme
+import eu.kanade.presentation.theme.colorscheme.MatteTerracottaColorScheme
+import eu.kanade.presentation.theme.colorscheme.MatteWhiteColorScheme
 import eu.kanade.presentation.theme.colorscheme.MidnightArcadeColorScheme
 import eu.kanade.presentation.theme.colorscheme.MidnightDuskColorScheme
 import eu.kanade.presentation.theme.colorscheme.MidnightVelvetColorScheme
@@ -104,11 +116,14 @@ import tachiyomi.presentation.core.components.material.EggikuBackgroundStyle
 import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuMotion
 import tachiyomi.presentation.core.components.material.EggikuMotionSpeed
+import tachiyomi.presentation.core.components.material.EggikuTexture
 import tachiyomi.presentation.core.components.material.LocalEggikuBackground
 import tachiyomi.presentation.core.components.material.LocalEggikuCompactLists
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.LocalEggikuFlatTabBar
+import tachiyomi.presentation.core.components.material.LocalEggikuMatte
 import tachiyomi.presentation.core.components.material.LocalEggikuMotion
+import tachiyomi.presentation.core.components.material.LocalEggikuTexture
 import tachiyomi.presentation.core.components.material.LocalEggikuTopBar
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
 import tachiyomi.presentation.core.components.material.LocalGlassGrain
@@ -171,7 +186,17 @@ fun TachiyomiTheme(
 @Composable
 private fun GlassProvider(content: @Composable () -> Unit) {
     val uiPreferences = remember { Injekt.get<UiPreferences>() }
-    val glassEnabled = remember { uiPreferences.glassEffect().get() }
+    // Matte themes are solid all the way: no glass, and a texture if you picked one
+    val isDark = isSystemInDarkTheme()
+    val matte = remember(isDark) { uiPreferences.effectiveTheme(isDark).isMatte }
+    val glassEnabled = remember(matte) { uiPreferences.glassEffect().get() && !matte }
+    val texture = remember(matte) {
+        if (matte) {
+            EggikuTexture(uiPreferences.matteTexture().get(), uiPreferences.matteTextureStrength().get() / 100f)
+        } else {
+            null
+        }
+    }
     val largeBadges by remember { Injekt.get<LibraryPreferences>().largeBadges().changes() }
         .collectAsState(initial = Injekt.get<LibraryPreferences>().largeBadges().get())
     // Theme customizer > Style. Read once: the customizer previews changes itself and restarts the screen to
@@ -202,6 +227,8 @@ private fun GlassProvider(content: @Composable () -> Unit) {
         LocalEggikuTopBar provides topBar,
         LocalEggikuBackground provides background,
         LocalEggikuMotion provides motion,
+        LocalEggikuMatte provides matte,
+        LocalEggikuTexture provides texture,
     ) {
         EggikuEffectsProvider { GlassContent(glassEnabled, corners, content) }
     }
@@ -444,6 +471,17 @@ private val colorSchemes: Map<AppTheme, BaseColorScheme> = mapOf(
     AppTheme.CLOUD_NINE to CloudNineColorScheme,
     AppTheme.KITSUNE to KitsuneColorScheme,
     AppTheme.GILDED_GLASS to GildedGlassColorScheme,
+    AppTheme.MATTE_GRAPHITE to MatteGraphiteColorScheme,
+    AppTheme.MATTE_CHALKBOARD to MatteChalkboardColorScheme,
+    AppTheme.MATTE_TERRACOTTA to MatteTerracottaColorScheme,
+    AppTheme.MATTE_MOSS to MatteMossColorScheme,
+    AppTheme.MATTE_PAPER to MattePaperColorScheme,
+    AppTheme.MATTE_BLACK to MatteBlackColorScheme,
+    AppTheme.MATTE_RED to MatteRedColorScheme,
+    AppTheme.MATTE_CRIMSON to MatteCrimsonColorScheme,
+    AppTheme.MATTE_WHITE to MatteWhiteColorScheme,
+    AppTheme.MATTE_NAVY to MatteNavyColorScheme,
+    AppTheme.MATTE_OLIVE to MatteOliveColorScheme,
     // KMK <--
 )
 

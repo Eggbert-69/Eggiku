@@ -1,5 +1,17 @@
 [
   {
+    "build": 67,
+    "date": "2026-12-06",
+    "changes": [
+      "11 new matte themes: Matte Black, Matte Red, Matte Crimson, Matte White, Matte Navy, Matte Olive, Matte Graphite, Matte Paper, Chalkboard, Terracotta and Moss. Find them under the new Matte filter in the theme picker",
+      "Matte themes are solid all the way through: the glass look turns off for them",
+      "Theme customizer → Style → Matte texture: Grain, Brushed, Felt or Stone behind everything, with a strength slider. It's a still picture, so it costs almost nothing while scrolling",
+      "The \"You're offline\" and \"Back online\" panels are solid now, so they're much easier to read",
+      "Chapter counts only include the scanlators you kept: if a series' chapter filter hides other groups, the Offline shelf, reading-time estimates, download top-ups, the series card, the cook timer and the timeline all skip them",
+      "Offline shelf: new sort button with Recently read, Most downloaded, Fewest downloaded, Most left to read and A to Z"
+    ]
+  },
+  {
     "build": 66,
     "date": "2026-12-06",
     "changes": [

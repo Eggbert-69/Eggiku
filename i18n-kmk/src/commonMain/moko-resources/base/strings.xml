@@ -2164,5 +2164,35 @@
     <string name="offline_pref_top_up_summary">Download the next 5 chapters of running-low series you\'ve read in the last month (on Wi-Fi only)</string>
     <string name="offline_pref_open_now">Open the Offline shelf now</string>
     <string name="offline_pref_open_now_summary">See it any time, even while you\'re online</string>
+    <string name="offline_sort">Sort</string>
+    <string name="offline_sort_recent">Recently read</string>
+    <string name="offline_sort_most_downloaded">Most downloaded</string>
+    <string name="offline_sort_fewest_downloaded">Fewest downloaded</string>
+    <string name="offline_sort_most_left">Most left to read</string>
+    <string name="offline_sort_title">A to Z</string>
     <string name="offline_pref_note">Reading progress made offline stays on your phone and syncs to your trackers once you\'re back online.</string>
+    <!-- Matte themes -->
+    <string name="theme_matte_graphite">Matte Graphite</string>
+    <string name="theme_matte_chalkboard">Chalkboard</string>
+    <string name="theme_matte_terracotta">Terracotta</string>
+    <string name="theme_matte_moss">Moss</string>
+    <string name="theme_matte_paper">Matte Paper</string>
+    <string name="theme_matte_black">Matte Black</string>
+    <string name="theme_matte_red">Matte Red</string>
+    <string name="theme_matte_crimson">Matte Crimson</string>
+    <string name="theme_matte_white">Matte White</string>
+    <string name="theme_matte_navy">Matte Navy</string>
+    <string name="theme_matte_olive">Matte Olive</string>
+    <string name="theme_mood_matte">Matte</string>
+    <string name="theme_studio_texture">Matte texture</string>
+    <string name="theme_studio_texture_summary">For matte themes: a still texture behind everything, so text and covers stay sharp</string>
+    <string name="theme_studio_texture_off">Off</string>
+    <string name="theme_studio_texture_grain">Grain</string>
+    <string name="theme_studio_texture_brushed">Brushed</string>
+    <string name="theme_studio_texture_felt">Felt</string>
+    <string name="theme_studio_texture_stone">Stone</string>
+    <string name="theme_studio_texture_strength">Texture strength</string>
+    <string name="theme_studio_texture_faint">Faint</string>
+    <string name="theme_studio_texture_strong">Strong</string>
+    <string name="theme_studio_glass_matte_note">Matte themes never use glass</string>
 </resources>

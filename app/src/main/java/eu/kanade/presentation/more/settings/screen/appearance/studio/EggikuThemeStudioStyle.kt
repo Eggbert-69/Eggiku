@@ -57,6 +57,7 @@ import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.EggikuEffectColors
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
+import tachiyomi.presentation.core.components.material.EggikuTextureKind
 import tachiyomi.presentation.core.components.material.EggikuTopBarStyle
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.i18n.stringResource
@@ -183,6 +184,48 @@ internal fun EggikuStyleSection(
                 )
             }
         }
+
+        // KMK -->
+        // Matte themes: a still texture behind everything
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            StudioLabel(stringResource(KMR.strings.theme_studio_texture))
+            Text(
+                text = stringResource(KMR.strings.theme_studio_texture_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+            StudioSegmented(
+                options = EggikuTextureKind.entries,
+                selected = style.texture,
+                label = {
+                    stringResource(
+                        when (it) {
+                            EggikuTextureKind.OFF -> KMR.strings.theme_studio_texture_off
+                            EggikuTextureKind.FINE_GRAIN -> KMR.strings.theme_studio_texture_grain
+                            EggikuTextureKind.BRUSHED -> KMR.strings.theme_studio_texture_brushed
+                            EggikuTextureKind.FELT -> KMR.strings.theme_studio_texture_felt
+                            EggikuTextureKind.STONE -> KMR.strings.theme_studio_texture_stone
+                        },
+                    )
+                },
+                onSelect = { texture -> onChange { it.copy(texture = texture) } },
+                modifier = Modifier.fillMaxWidth(),
+            )
+            if (style.texture != EggikuTextureKind.OFF) {
+                StudioSlider(
+                    title = stringResource(KMR.strings.theme_studio_texture_strength),
+                    value = style.textureStrength,
+                    range = 10..100,
+                    step = 10,
+                    shown = { "$it%" },
+                    onDone = { strength -> onChange { it.copy(textureStrength = strength) } },
+                    startLabel = stringResource(KMR.strings.theme_studio_texture_faint),
+                    endLabel = stringResource(KMR.strings.theme_studio_texture_strong),
+                )
+            }
+        }
+        // KMK <--
 
         StudioBackgroundPicker(
             style = style,

@@ -153,7 +153,8 @@ private suspend fun buildTimeline(mangaId: Long): List<Moment> {
         if (gap >= BREAK_DAYS) moments += Moment.Break(a, gap)
     }
 
-    val chapters = Injekt.get<GetChaptersByMangaId>().await(mangaId)
+    // Only the scanlators you kept count
+    val chapters = Injekt.get<GetChaptersByMangaId>().await(mangaId, applyFilter = true)
     if (chapters.isNotEmpty() && chapters.all { it.read }) {
         moments += Moment.CaughtUp(reads.last())
     } else if (reads.last() != reads.first()) {

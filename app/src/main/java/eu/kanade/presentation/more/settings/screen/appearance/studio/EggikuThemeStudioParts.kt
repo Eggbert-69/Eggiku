@@ -74,6 +74,7 @@ import tachiyomi.presentation.core.components.material.EggikuBackgroundLayer
 import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.EggikuEffectBackdrop
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
+import tachiyomi.presentation.core.components.material.EggikuTexture
 import tachiyomi.presentation.core.components.material.EggikuTopBarStyle
 import tachiyomi.presentation.core.components.material.GlassDefaults
 import tachiyomi.presentation.core.components.material.LocalEggikuBackground
@@ -84,7 +85,9 @@ import tachiyomi.presentation.core.components.material.LocalEggikuEffectColors
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectMotion
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectStrength
 import tachiyomi.presentation.core.components.material.LocalEggikuFlatTabBar
+import tachiyomi.presentation.core.components.material.LocalEggikuMatte
 import tachiyomi.presentation.core.components.material.LocalEggikuMotion
+import tachiyomi.presentation.core.components.material.LocalEggikuTexture
 import tachiyomi.presentation.core.components.material.LocalEggikuTopBar
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
 import tachiyomi.presentation.core.components.material.LocalGlassGrain
@@ -252,12 +255,17 @@ internal fun EggikuStylePreview(style: EggikuThemeStudioScreenModel.StyleDraft, 
     // The app's text is already at its applied size, so scale from there to the size being tried
     val scale = style.textScale / Injekt.get<UiPreferences>().textScale().get().toFloat()
     val typography = remember(base, family, scale) { base.withFamily(family).eggikuScaled(scale) }
+    // KMK -->
+    val matte = LocalEggikuMatte.current
+    // KMK <--
     CompositionLocalProvider(
         LocalEggikuCorners provides style.corners,
         LocalGlassStrength provides style.glassStrength / 100f,
         LocalEggikuFlatTabBar provides style.flatTabBar,
         LocalEggikuCompactLists provides style.compactLists,
-        LocalGlassEnabled provides style.glass,
+        // Matte themes never use glass, and show the texture being tried
+        LocalGlassEnabled provides (style.glass && !matte),
+        LocalEggikuTexture provides EggikuTexture(style.texture, style.textureStrength / 100f).takeIf { matte },
         LocalEggikuEffectStrength provides style.effectStrength,
         LocalEggikuEffectColors provides style.effectColors,
         LocalGlassTint provides style.glassTint / 100f,

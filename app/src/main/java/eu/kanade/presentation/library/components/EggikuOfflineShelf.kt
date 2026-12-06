@@ -24,13 +24,18 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
+import androidx.compose.material.icons.automirrored.outlined.Sort
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,6 +43,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -92,12 +98,14 @@ fun EggikuOfflineShelf(
         value = withIOContext { ShelfUi(EggikuOffline.loadShelf(library), EggikuShelves.secondsPerChapter()) }
     }
     var picked by rememberSaveable { mutableLongStateOf(ALL) }
+    val sort by EggikuOffline.shelfSort().collectPrefAsState()
 
     Scaffold(
         topBar = {
             AppBar(
                 title = stringResource(KMR.strings.offline_shelf_title),
                 actions = {
+                    SortButton(sort = sort, onPick = { EggikuOffline.shelfSort().set(it) })
                     TextButton(onClick = EggikuOffline::closeShelf) {
                         Text(stringResource(KMR.strings.offline_full_library))
                     }
@@ -117,7 +125,7 @@ fun EggikuOfflineShelf(
         }
         fun inPicked(categoryIds: List<Long>) = picked == ALL ||
             categoryIds.ifEmpty { listOf(0L) }.contains(picked)
-        val shown = data.entries.filter { inPicked(it.item.categories) }
+        val shown = EggikuOffline.sorted(data.entries.filter { inPicked(it.item.categories) }, sort)
         val sleeping = if (showSleeping) {
             library
                 .filter { it.id !in shelfIds && inPicked(it.categories) }
@@ -243,6 +251,38 @@ fun EggikuOfflineShelf(
 }
 
 private const val ALL = -1L
+
+@Composable
+private fun SortButton(sort: EggikuOffline.Sort, onPick: (EggikuOffline.Sort) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }) {
+            Icon(Icons.AutoMirrored.Outlined.Sort, contentDescription = stringResource(KMR.strings.offline_sort))
+        }
+        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+            listOf(
+                EggikuOffline.Sort.RECENT to KMR.strings.offline_sort_recent,
+                EggikuOffline.Sort.MOST_DOWNLOADED to KMR.strings.offline_sort_most_downloaded,
+                EggikuOffline.Sort.FEWEST_DOWNLOADED to KMR.strings.offline_sort_fewest_downloaded,
+                EggikuOffline.Sort.MOST_LEFT to KMR.strings.offline_sort_most_left,
+                EggikuOffline.Sort.TITLE to KMR.strings.offline_sort_title,
+            ).forEach { (option, label) ->
+                DropdownMenuItem(
+                    text = { Text(stringResource(label)) },
+                    trailingIcon = {
+                        if (option == sort) {
+                            Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        }
+                    },
+                    onClick = {
+                        onPick(option)
+                        open = false
+                    },
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun StatusPill(online: Boolean) {

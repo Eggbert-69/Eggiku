@@ -142,7 +142,10 @@ fun Scaffold(
         parentBackdrop.color == containerColor
     // Your background (moving colors or a picture) goes under the effect, drawn by the same Scaffold
     val background = LocalEggikuBackground.current?.takeIf { it.visible }
-    val drawsEffect = eggikuEffectBehind && !sharesBackdrop && (LocalEggikuEffect.current != null || background != null)
+    // A matte theme's texture is drawn the same way, once for the whole screen
+    val texture = LocalEggikuTexture.current?.takeIf { it.visible }
+    val drawsEffect = eggikuEffectBehind && !sharesBackdrop &&
+        (LocalEggikuEffect.current != null || background != null || texture != null)
     val backdropOwner = when {
         sharesBackdrop -> parentBackdrop
         drawsEffect -> remember(view, containerColor) { EggikuBackdropOwner(view, containerColor) }
@@ -177,6 +180,7 @@ fun Scaffold(
                         if (drawsEffect) {
                             background?.let { EggikuBackgroundLayer(it, Modifier.matchParentSize()) }
                             EggikuEffectBackdrop(Modifier.matchParentSize())
+                            texture?.let { EggikuTextureLayer(it, Modifier.matchParentSize()) }
                         }
                         CompositionLocalProvider(
                             LocalScaffoldExtraBottomInset provides 0.dp,

@@ -10,18 +10,14 @@ enum class EggikuThemeMood {
     BOLD,
     CALM,
     EGGIKU,
+    MATTE,
 }
 
-/** Themes added in the latest wave, shown under "New" (wave six) */
-val NewAppThemes = setOf(
-    AppTheme.MANGA_INK,
-    AppTheme.DEEP_SEA,
-    AppTheme.CLOUD_NINE,
-    AppTheme.KITSUNE,
-    AppTheme.GILDED_GLASS,
-)
+/** Themes added in the latest wave, shown under "New" (the matte themes) */
+val NewAppThemes = MatteAppThemes
 
 private val cozy = setOf(
+    AppTheme.MATTE_CHALKBOARD, AppTheme.MATTE_TERRACOTTA, AppTheme.MATTE_OLIVE,
     AppTheme.MOCHA, AppTheme.ESPRESSO, AppTheme.MATCHA_LATTE, AppTheme.RAMEN_NIGHT, AppTheme.CAMPFIRE,
     AppTheme.BUBBLE_TEA, AppTheme.COTTONCANDY, AppTheme.SAKURA_DRIFT, AppTheme.GRUVBOX, AppTheme.EVERFOREST,
     AppTheme.YOTSUBA, AppTheme.STRAWBERRY_DAIQUIRI, AppTheme.GOLDEN_HOUR, AppTheme.CATPPUCCIN, AppTheme.ROSE_PINE,
@@ -29,6 +25,7 @@ private val cozy = setOf(
     AppTheme.CLOUD_NINE,
 )
 private val bold = setOf(
+    AppTheme.MATTE_BLACK, AppTheme.MATTE_RED, AppTheme.MATTE_CRIMSON,
     AppTheme.DOOM, AppTheme.MATRIX, AppTheme.CLOUDFLARE, AppTheme.DRACULA, AppTheme.THUNDERSTORM,
     AppTheme.POCKET_PIXEL, AppTheme.HOT_SAUCE, AppTheme.MIDNIGHT_ARCADE, AppTheme.GLIB_GLORB, AppTheme.AURORA,
     AppTheme.TAKO, AppTheme.INK_PAPER, AppTheme.YINYANG,
@@ -36,6 +33,7 @@ private val bold = setOf(
     AppTheme.MANGA_INK, AppTheme.KITSUNE, AppTheme.GILDED_GLASS,
 )
 private val calm = setOf(
+    AppTheme.MATTE_GRAPHITE, AppTheme.MATTE_MOSS, AppTheme.MATTE_PAPER, AppTheme.MATTE_WHITE, AppTheme.MATTE_NAVY,
     AppTheme.DEFAULT, AppTheme.MONET, AppTheme.NORD, AppTheme.TIDAL_WAVE, AppTheme.TEALTURQUOISE,
     AppTheme.LAVENDER, AppTheme.MIDNIGHT_DUSK, AppTheme.MONOCHROME, AppTheme.SAPPHIRE, AppTheme.TOKYO_NIGHT,
     AppTheme.KANAGAWA, AppTheme.ONE_DARK, AppTheme.SOLARIZED, AppTheme.FROSTBITE, AppTheme.GREEN_APPLE,
@@ -65,5 +63,6 @@ fun AppTheme.inMood(mood: EggikuThemeMood): Boolean = when (mood) {
     EggikuThemeMood.BOLD -> this in bold
     EggikuThemeMood.CALM -> this in calm
     EggikuThemeMood.EGGIKU -> this in eggiku
+    EggikuThemeMood.MATTE -> isMatte
 }
 // KMK <--

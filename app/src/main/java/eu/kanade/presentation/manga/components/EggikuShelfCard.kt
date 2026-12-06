@@ -85,7 +85,7 @@ fun EggikuShelfCard(manga: Manga, modifier: Modifier = Modifier) {
 
     // Unread chapters (refreshed when a reread starts or ends)
     val unread by produceState(-1, manga.id, refresh, store.rereads[manga.id]?.active) {
-        value = withIOContext { Injekt.get<GetChaptersByMangaId>().await(manga.id).count { !it.read } }
+        value = withIOContext { Injekt.get<GetChaptersByMangaId>().await(manga.id, applyFilter = true).count { !it.read } }
     }
     val universeIds = remember(store.links, manga.id) { EggikuShelves.universe(manga.id, store.links) }
     val universe by produceState<List<Manga>>(emptyList(), universeIds) {
@@ -331,7 +331,7 @@ fun EggikuShelfCard(manga: Manga, modifier: Modifier = Modifier) {
             onDrop = { reason, note ->
                 dropDialog = false
                 scope.launch {
-                    val total = withIOContext { Injekt.get<GetChaptersByMangaId>().await(manga.id).size.toLong() }
+                    val total = withIOContext { Injekt.get<GetChaptersByMangaId>().await(manga.id, applyFilter = true).size.toLong() }
                     EggikuShelves.drop(manga.id, reason, note, total, manga.status)
                 }
             },

@@ -45,6 +45,8 @@ object EggikuOffline {
 
     enum class Mode { ASK, SWITCH, NEVER }
 
+    enum class Sort { RECENT, MOST_DOWNLOADED, FEWEST_DOWNLOADED, MOST_LEFT, TITLE }
+
     data class Recap(val chaptersRead: Int, val newChapters: Int, val toppingUp: Int)
 
     sealed interface Notice {
@@ -83,6 +85,22 @@ object EggikuOffline {
     fun showSleeping() = store.getBoolean("eggiku_offline_sleeping", false)
     fun lowWarning() = store.getInt("eggiku_offline_low", 3)
     fun topUpOnReturn() = store.getBoolean("eggiku_offline_top_up", true)
+    fun shelfSort() = store.getEnum("eggiku_offline_sort", Sort.RECENT)
+
+    fun sorted(entries: List<ShelfEntry>, sort: Sort): List<ShelfEntry> = when (sort) {
+        // Loaded this way: anything left to read first, then most recently read
+        Sort.RECENT -> entries
+        Sort.MOST_DOWNLOADED -> entries.sortedWith(
+            compareByDescending<ShelfEntry> { it.downloaded }.thenByDescending { it.item.lastRead },
+        )
+        Sort.FEWEST_DOWNLOADED -> entries.sortedWith(
+            compareBy<ShelfEntry> { it.downloaded }.thenByDescending { it.item.lastRead },
+        )
+        Sort.MOST_LEFT -> entries.sortedWith(
+            compareByDescending<ShelfEntry> { it.unreadDownloaded }.thenByDescending { it.item.lastRead },
+        )
+        Sort.TITLE -> entries.sortedBy { it.item.manga.title.lowercase() }
+    }
 
     private val _online = MutableStateFlow(true)
     val online: StateFlow<Boolean> = _online.asStateFlow()
@@ -230,8 +248,8 @@ object EggikuOffline {
             .toList()
             .mapNotNull { item ->
                 val manga = item.manga
-                // Oldest first: the source lists newest chapters first
-                val chapters = getChapters.await(manga.id).sortedByDescending { it.sourceOrder }
+                // Oldest first: the source lists newest chapters first. Only the scanlators you kept count
+                val chapters = getChapters.await(manga.id, applyFilter = true).sortedByDescending { it.sourceOrder }
                 val isLocal = manga.isLocal()
                 val downloadedIds = chapters
                     .filter { chapter ->
