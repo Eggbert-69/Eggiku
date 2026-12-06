@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -46,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -67,6 +69,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.Role
@@ -87,8 +90,10 @@ import cafe.adriel.voyager.navigator.tab.TabNavigator
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.presentation.library.components.EggikuOfflineOverlay
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.isTabletUi
+import eu.kanade.tachiyomi.data.offline.EggikuOffline
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
 import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
 import eu.kanade.tachiyomi.ui.history.HistoryTab
@@ -161,35 +166,13 @@ object HomeScreen : Screen() {
         ) { tabNavigator ->
             // Provide usable navigator to content screen
             CompositionLocalProvider(LocalNavigator provides navigator) {
-                Scaffold(
-                    startBar = {
-                        if (isTabletUi()) {
-                            NavigationRail(
-                                // KMK -->
-                                modifier = Modifier.eggikuTabSlide(),
-                                // KMK <--
-                            ) {
-                                TABS
-                                    // SY -->
-                                    .fastFilter { it.isEnabled() }
-                                    // SY <--
-                                    .fastForEach {
-                                        NavigationRailItem(it/* SY --> */, alwaysShowLabel/* SY <-- */)
-                                    }
-                            }
-                        }
-                    },
-                    bottomBar = {
-                        if (!isTabletUi()) {
-                            val bottomNavVisible by produceState(initialValue = true) {
-                                showBottomNavEvent.receiveAsFlow().collectLatest { value = it }
-                            }
-                            AnimatedVisibility(
-                                visible = bottomNavVisible,
-                                enter = expandVertically(),
-                                exit = shrinkVertically(),
-                            ) {
-                                NavigationBar(
+                // KMK -->
+                Box(Modifier.fillMaxSize()) {
+                    // KMK <--
+                    Scaffold(
+                        startBar = {
+                            if (isTabletUi()) {
+                                NavigationRail(
                                     // KMK -->
                                     modifier = Modifier.eggikuTabSlide(),
                                     // KMK <--
@@ -199,91 +182,127 @@ object HomeScreen : Screen() {
                                         .fastFilter { it.isEnabled() }
                                         // SY <--
                                         .fastForEach {
-                                            NavigationBarItem(it/* SY --> */, alwaysShowLabel/* SY <-- */)
+                                            NavigationRailItem(it/* SY --> */, alwaysShowLabel/* SY <-- */)
                                         }
                                 }
                             }
-                        }
-                    },
-                    contentWindowInsets = WindowInsets(0),
-                ) { contentPadding ->
-                    // KMK -->
-                    // With glass on, tabs draw behind the floating navigation bar and keep its height clear
-                    val glassEnabled = LocalGlassEnabled.current
-                    val layoutDirection = LocalLayoutDirection.current
-                    val bodyPadding = if (glassEnabled) {
-                        PaddingValues(
-                            start = contentPadding.calculateStartPadding(layoutDirection),
-                            top = contentPadding.calculateTopPadding(),
-                            end = contentPadding.calculateEndPadding(layoutDirection),
-                        )
-                    } else {
-                        contentPadding
-                    }
-                    val extraBottomInset = if (glassEnabled) contentPadding.calculateBottomPadding() else 0.dp
-                    // KMK <--
-                    Box(
-                        modifier = Modifier
-                            .padding(/* KMK --> */bodyPadding/* KMK <-- */)
-                            .consumeWindowInsets(contentPadding),
-                    ) {
-                        // KMK -->
-                        val motion = LocalEggikuMotion.current
-                        // KMK <--
-                        AnimatedContent(
-                            targetState = tabNavigator.current,
-                            transitionSpec = {
-                                // KMK -->
-                                // Motion > Tabs
-                                val forward = TABS.indexOfFirst { it::class == targetState::class } >
-                                    TABS.indexOfFirst { it::class == initialState::class }
-                                when {
-                                    motion.still || motion.tab == EggikuTabMotion.INSTANT -> {
-                                        EnterTransition.None togetherWith ExitTransition.None
-                                    }
-                                    motion.tab == EggikuTabMotion.SLIDE && !motion.reduceMotion -> {
-                                        val slide = motion.tween<IntOffset>(260)
-                                        val enter = slideInHorizontally(slide) { width ->
-                                            if (forward) width / 3 else -width / 3
-                                        }
-                                        val exit = slideOutHorizontally(motion.tween(200)) { width ->
-                                            if (forward) -width / 3 else width / 3
-                                        }
-                                        (enter + fadeIn(motion.tween(200))) togetherWith
-                                            (exit + fadeOut(motion.tween(150)))
-                                    }
-                                    else -> {
-                                        val fade = motion.ms(TabFadeDuration).coerceAtLeast(1)
+                        },
+                        bottomBar = {
+                            if (!isTabletUi()) {
+                                val bottomNavVisible by produceState(initialValue = true) {
+                                    showBottomNavEvent.receiveAsFlow().collectLatest { value = it }
+                                }
+                                AnimatedVisibility(
+                                    visible = bottomNavVisible,
+                                    enter = expandVertically(),
+                                    exit = shrinkVertically(),
+                                ) {
+                                    NavigationBar(
+                                        // KMK -->
+                                        modifier = Modifier.eggikuTabSlide(),
                                         // KMK <--
-                                        materialFadeThroughIn(initialScale = 1f, durationMillis = fade) togetherWith
-                                            materialFadeThroughOut(durationMillis = fade)
+                                    ) {
+                                        TABS
+                                            // SY -->
+                                            .fastFilter { it.isEnabled() }
+                                            // SY <--
+                                            .fastForEach {
+                                                NavigationBarItem(it/* SY --> */, alwaysShowLabel/* SY <-- */)
+                                            }
+                                    }
+                                }
+                            }
+                        },
+                        contentWindowInsets = WindowInsets(0),
+                    ) { contentPadding ->
+                        // KMK -->
+                        // With glass on, tabs draw behind the floating navigation bar and keep its height clear
+                        val glassEnabled = LocalGlassEnabled.current
+                        val layoutDirection = LocalLayoutDirection.current
+                        val bodyPadding = if (glassEnabled) {
+                            PaddingValues(
+                                start = contentPadding.calculateStartPadding(layoutDirection),
+                                top = contentPadding.calculateTopPadding(),
+                                end = contentPadding.calculateEndPadding(layoutDirection),
+                            )
+                        } else {
+                            contentPadding
+                        }
+                        val extraBottomInset = if (glassEnabled) contentPadding.calculateBottomPadding() else 0.dp
+                        // KMK <--
+                        Box(
+                            modifier = Modifier
+                                .padding(/* KMK --> */bodyPadding/* KMK <-- */)
+                                .consumeWindowInsets(contentPadding),
+                        ) {
+                            // KMK -->
+                            val motion = LocalEggikuMotion.current
+                            // KMK <--
+                            AnimatedContent(
+                                targetState = tabNavigator.current,
+                                transitionSpec = {
+                                    // KMK -->
+                                    // Motion > Tabs
+                                    val forward = TABS.indexOfFirst { it::class == targetState::class } >
+                                        TABS.indexOfFirst { it::class == initialState::class }
+                                    when {
+                                        motion.still || motion.tab == EggikuTabMotion.INSTANT -> {
+                                            EnterTransition.None togetherWith ExitTransition.None
+                                        }
+                                        motion.tab == EggikuTabMotion.SLIDE && !motion.reduceMotion -> {
+                                            val slide = motion.tween<IntOffset>(260)
+                                            val enter = slideInHorizontally(slide) { width ->
+                                                if (forward) width / 3 else -width / 3
+                                            }
+                                            val exit = slideOutHorizontally(motion.tween(200)) { width ->
+                                                if (forward) -width / 3 else width / 3
+                                            }
+                                            (enter + fadeIn(motion.tween(200))) togetherWith
+                                                (exit + fadeOut(motion.tween(150)))
+                                        }
+                                        else -> {
+                                            val fade = motion.ms(TabFadeDuration).coerceAtLeast(1)
+                                            // KMK <--
+                                            materialFadeThroughIn(initialScale = 1f, durationMillis = fade) togetherWith
+                                                materialFadeThroughOut(durationMillis = fade)
+                                            // KMK -->
+                                        }
+                                    }
+                                    // KMK <--
+                                },
+                                label = "tabContent",
+                                contentKey = { it.key },
+                            ) {
+                                tabNavigator.saveableState(key = "currentTab", it) {
+                                    // KMK -->
+                                    CompositionLocalProvider(LocalScaffoldExtraBottomInset provides extraBottomInset) {
+                                        // KMK <--
+                                        it.Content()
                                         // KMK -->
                                     }
-                                }
-                                // KMK <--
-                            },
-                            label = "tabContent",
-                            contentKey = { it.key },
-                        ) {
-                            tabNavigator.saveableState(key = "currentTab", it) {
-                                // KMK -->
-                                CompositionLocalProvider(LocalScaffoldExtraBottomInset provides extraBottomInset) {
                                     // KMK <--
-                                    it.Content()
-                                    // KMK -->
                                 }
-                                // KMK <--
                             }
                         }
                     }
+                    // KMK -->
+                    // Eggiku Offline mode: "You're offline", "Back online" and the short pill
+                    EggikuOfflineOverlay()
                 }
+                // KMK <--
             }
 
             val goToLibraryTab = { tabNavigator.current = LibraryTab }
 
             BackHandler(enabled = tabNavigator.current != LibraryTab, onBack = goToLibraryTab)
 
+            // KMK -->
+            val eggikuContext = LocalContext.current
+            // KMK <--
             LaunchedEffect(Unit) {
+                // KMK -->
+                launch { EggikuOffline.watch(eggikuContext) }
+                // KMK <--
                 launch {
                     librarySearchEvent.receiveAsFlow().collectLatest {
                         goToLibraryTab()
@@ -416,8 +435,12 @@ object HomeScreen : Screen() {
         )
         val colors = MaterialTheme.colorScheme
         val contentColor = lerp(colors.onSurfaceVariant, colors.onSecondaryContainer, amount.coerceIn(0f, 1f))
+        // Offline: Updates and Browse need the internet, so they fade back
+        val online by EggikuOffline.online.collectAsState()
+        val needsInternet = !online && (tab is UpdatesTab || tab is BrowseTab)
         Column(
             modifier = modifier
+                .graphicsLayer { alpha = if (needsInternet) 0.38f else 1f }
                 .onGloballyPositioned { slideBounds[slideKey] = it.boundsInRoot() }
                 .eggikuTutorialTarget(EggikuTutorial.tabTarget(tab))
                 .semantics(mergeDescendants = true) {

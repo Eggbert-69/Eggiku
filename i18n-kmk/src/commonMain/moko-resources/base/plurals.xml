@@ -108,4 +108,16 @@
         <item quantity="one">%d chapter</item>
         <item quantity="other">%d chapters</item>
     </plurals>
+    <plurals name="offline_back_read">
+        <item quantity="one">%d chapter read offline · progress syncs now</item>
+        <item quantity="other">%d chapters read offline · progress syncs now</item>
+    </plurals>
+    <plurals name="offline_back_new">
+        <item quantity="one">%d new chapter waiting in Updates</item>
+        <item quantity="other">%d new chapters waiting in Updates</item>
+    </plurals>
+    <plurals name="offline_back_top_up">
+        <item quantity="one">Downloading more for %d running-low series</item>
+        <item quantity="other">Downloading more for %d running-low series</item>
+    </plurals>
 </resources>

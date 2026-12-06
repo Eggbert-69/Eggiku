@@ -35,6 +35,7 @@ import eu.kanade.presentation.library.DeleteLibraryMangaDialog
 import eu.kanade.presentation.library.LibrarySettingsDialog
 import eu.kanade.presentation.library.components.EggikuBulkEdit
 import eu.kanade.presentation.library.components.EggikuBulkEditDialog
+import eu.kanade.presentation.library.components.EggikuOfflineShelf
 import eu.kanade.presentation.library.components.EggikuSelectByRuleDialog
 import eu.kanade.presentation.library.components.LibraryContent
 import eu.kanade.presentation.library.components.LibraryToolbar
@@ -48,6 +49,7 @@ import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.data.download.DownloadCache
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
+import eu.kanade.tachiyomi.data.offline.EggikuOffline
 import eu.kanade.tachiyomi.data.smart.EggikuSmart
 import eu.kanade.tachiyomi.data.stats.EggikuWidgetBridge
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
@@ -104,8 +106,14 @@ data object LibraryTab : Tab {
         get() {
             return TabOptions(
                 index = 0u,
-                title = stringResource(MR.strings.label_library),
                 // KMK -->
+                title = if (EggikuOffline.shelfActive.collectAsState().value) {
+                    stringResource(KMR.strings.offline_tab_shelf)
+                } else {
+                    // KMK <--
+                    stringResource(MR.strings.label_library)
+                    // KMK -->
+                },
                 icon = rememberVectorPainter(
                     if (LocalGlibGlorb.current) EggikuTabIcons.Alien.Library else EggikuTabIcons.Library,
                 ),
@@ -133,6 +141,22 @@ data object LibraryTab : Tab {
         var eggikuSelectByRule by remember { mutableStateOf(false) }
         var eggikuBulkEdit by remember { mutableStateOf(false) }
         val libraryDisplayMode by remember { Injekt.get<LibraryPreferences>().displayMode() }.collectAsState()
+        // KMK <--
+
+        // KMK -->
+        // Offline mode: the Offline shelf takes the library's place
+        val offlineShelf by EggikuOffline.shelfActive.collectAsState()
+        if (offlineShelf && !state.isLoading) {
+            EggikuOfflineShelf(
+                library = state.libraryData.favorites.map { it.libraryManga },
+                categories = state.libraryData.categories,
+                onOpenManga = { navigator.push(MangaScreen(it)) },
+                onRead = { mangaId, chapterId ->
+                    context.startActivity(ReaderActivity.newIntent(context, mangaId, chapterId))
+                },
+            )
+            return
+        }
         // KMK <--
 
         val onClickRefresh: (Category?) -> Boolean = { category ->

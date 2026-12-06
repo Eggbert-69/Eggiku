@@ -1,5 +1,18 @@
 [
   {
+    "build": 66,
+    "date": "2026-12-06",
+    "changes": [
+      "New: Offline mode. When the internet drops, Eggiku asks if you want the Offline shelf (or switches by itself if you tick \"Switch automatically next time\")",
+      "The Offline shelf shows only series with downloaded chapters: a card to pick up where you left off, your categories as pills, and how many downloaded chapters are left on each cover",
+      "Series nearly out of downloads get a \"Running low\" tag, and finished ones fade to the end",
+      "Updates and Browse fade in the tab bar while you're offline, since they need the internet",
+      "Slow internet counts too: if nothing loads within 8 seconds twice in a row, Eggiku treats it as offline",
+      "Back online: a quick recap of what you read, new chapters waiting, and running-low series topped up on Wi-Fi, then the full library returns after 3 seconds (or stay on the shelf)",
+      "Settings → Offline mode: ask, switch automatically or do nothing, show greyed-out series with nothing downloaded, set the running-low number, and open the shelf any time"
+    ]
+  },
+  {
     "build": 65,
     "date": "2026-12-06",
     "changes": [

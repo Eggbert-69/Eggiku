@@ -10,6 +10,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ChromeReaderMode
+import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.CollectionsBookmark
@@ -284,6 +285,12 @@ object SettingsMainScreen : Screen() {
                     formatSubtitle = { EggikuSettingsSummaries.downloads() },
                     icon = Icons.Outlined.GetApp,
                     screen = SettingsDownloadScreen,
+                ),
+                Item(
+                    titleRes = KMR.strings.offline_settings,
+                    subtitleRes = KMR.strings.offline_settings_summary,
+                    icon = Icons.Outlined.CloudOff,
+                    screen = SettingsOfflineScreen,
                 ),
                 Item(
                     titleRes = KMR.strings.settings_backup_sync,
