@@ -1,19 +1,31 @@
 package eu.kanade.tachiyomi.ui.reader.eggiku
 
+import android.content.ComponentName
 import android.content.Context
+import android.content.Intent
+import android.content.ServiceConnection
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.IBinder
+import android.os.Looper
+import android.os.Message
+import android.os.Messenger
+import android.os.RemoteException
 import androidx.annotation.Keep
 import eu.kanade.tachiyomi.data.download.EggikuCoolEgg
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
+import eu.kanade.tachiyomi.util.system.toast
 import exh.log.xLogE
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
@@ -22,16 +34,21 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import tachiyomi.core.common.preference.PreferenceStore
+import tachiyomi.i18n.kmk.KMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.File
 import java.io.InputStream
 import java.util.WeakHashMap
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.coroutines.resume
 import kotlin.math.max
 
 // KMK -->
@@ -67,10 +84,6 @@ object EggikuEnhance {
 
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-    @OptIn(ExperimentalCoroutinesApi::class)
-    private val engineDispatcher = Dispatchers.Default.limitedParallelism(1)
-    private val engineLock = Mutex()
-    private var engine = 0L
 
     private val preferenceStore: PreferenceStore by lazy { Injekt.get() }
 
@@ -100,10 +113,12 @@ object EggikuEnhance {
     private val originals = WeakHashMap<ReaderPage, () -> InputStream>()
     private val enhancedStreams = WeakHashMap<ReaderPage, () -> InputStream>()
 
-    private const val MAX_OUTPUT_PIXELS = 36_000_000L
+    private const val MAX_OUTPUT_PIXELS = 16_000_000L
+    private const val MAX_OUTPUT_SIDE = 8192
     private const val JPEG_QUALITY = 95
 
-    val isSupported: Boolean get() = EggikuEnhanceNative.loaded
+    // The native library is only ever loaded in the enhance process, never in the app itself
+    val isSupported: Boolean get() = Build.SUPPORTED_64_BIT_ABIS.isNotEmpty() || Build.SUPPORTED_ABIS.isNotEmpty()
 
     fun currentChapterId(): Long? = currentChapter?.chapter?.id
 
@@ -111,10 +126,36 @@ object EggikuEnhance {
         mutableSkipped.value = mutableSkipped.value + chapterId
     }
 
+    // Chapters whose enhanced pages are on screen while the reader is open. Written down while the
+    // reader is in front and cleared when it's left normally, so if Eggiku ever closes unexpectedly
+    // while showing them, those chapters' enhanced pages are removed instead of crashing again.
+    private fun showingGuard() = preferenceStore.getStringSet("eggiku_enhance_showing", emptySet())
+    private val showingChapters = mutableSetOf<Long>()
+    private var readerInFront = false
+
+    fun onReaderStart() {
+        readerInFront = true
+        if (showingChapters.isNotEmpty()) showingGuard().set(showingChapters.map { it.toString() }.toSet())
+    }
+
+    fun onReaderStop() {
+        readerInFront = false
+        showingGuard().set(emptySet())
+    }
+
+    private fun checkGuard(context: Context) {
+        val left = showingGuard().get()
+        if (left.isEmpty()) return
+        showingGuard().set(emptySet())
+        left.forEach { id -> File(baseDir(context), id).deleteRecursively() }
+        context.toast(KMR.strings.enhance_crash_cleared)
+    }
+
     /** Called whenever the reader's chapters change: puts saved enhanced pages back in place */
     fun onChapters(context: Context, chapters: ViewerChapters?) {
         val current = chapters?.currChapter ?: return
         val app = context.applicationContext
+        if (currentChapter == null) checkGuard(context)
         currentChapter = current
         val id = current.chapter.id ?: return
         val running = jobs[id]?.isActive == true
@@ -159,7 +200,7 @@ object EggikuEnhance {
     }
 
     fun cancelAll() {
-        jobs.values.forEach { it.cancel() }
+        jobs.values.toList().forEach { it.cancel() }
         jobs.clear()
         watchers.forEach { it.cancel() }
         watchers.clear()
@@ -168,12 +209,9 @@ object EggikuEnhance {
         comparing.value = false
         mutableProgress.value = null
         currentChapter = null
-        scope.launch(engineDispatcher) {
-            engineLock.withLock {
-                if (engine != 0L) EggikuEnhanceNative.destroy(engine)
-                engine = 0L
-            }
-        }
+        showingChapters.clear()
+        showingGuard().set(emptySet())
+        Remote.disconnect()
     }
 
     private fun report(progress: Progress) {
@@ -184,12 +222,14 @@ object EggikuEnhance {
         chapter.stateFlow.first { it is ReaderChapter.State.Loaded || it is ReaderChapter.State.Error }
         val pages = chapter.pages ?: error("The chapter didn't load")
         val total = pages.size
-        val handle = engine(context) ?: error("AI enhance couldn't start on this phone")
+        val (param, model) = modelFiles(context)
         val metrics = context.resources.displayMetrics
         // Pages at least this wide already look sharp on this screen
         val smallBelow = max(max(metrics.widthPixels, metrics.heightPixels) * 0.9f, 1400f)
         val folder = chapterDir(context, id)
+        val work = File(context.cacheDir, "eggiku_enhance_work").apply { mkdirs() }
         var enhanced = 0
+        var crashes = 0
 
         pages.forEachIndexed { i, page ->
             waitWhileHot(context, id, i, total)
@@ -207,66 +247,164 @@ object EggikuEnhance {
             val h = bounds.outHeight
             if (w <= 0 || h <= 0) return@forEachIndexed
             if (w >= smallBelow) return@forEachIndexed
+            // Keep enhanced pages a size every part of the reader can safely show
+            if (w * 2 > MAX_OUTPUT_SIDE || h * 2 > MAX_OUTPUT_SIDE) return@forEachIndexed
             if (4L * w * h > MAX_OUTPUT_PIXELS) return@forEachIndexed
 
+            val input = File(work, "in_$id-${page.index}")
             val file = File(folder, "${page.index}_${w}x$h.jpg")
-            val ok = withContext(engineDispatcher) {
-                engineLock.withLock { upscale(handle, bytes, w, h, file) }
-            }
-            if (ok) {
-                enhanced++
-                apply(page, file)
+            withContext(Dispatchers.IO) { input.writeBytes(bytes) }
+            try {
+                var gpu = !gpuCrashed().get()
+                var code = Remote.enhance(context, input, file, param, model, gpu)
+                if (code == EggikuEnhanceService.ERROR_CRASHED && gpu) {
+                    // The GPU driver didn't like it: from now on use the processor instead
+                    xLogE("AI enhance crashed on the GPU, switching to the CPU")
+                    gpuCrashed().set(true)
+                    gpu = false
+                    code = Remote.enhance(context, input, file, param, model, gpu)
+                }
+                when {
+                    code == 0 && file.exists() -> {
+                        enhanced++
+                        apply(page, file)
+                    }
+                    code == EggikuEnhanceService.ERROR_NO_LIBRARY || code == EggikuEnhanceService.ERROR_MODEL ->
+                        error("AI enhance couldn't start on this phone")
+                    code == EggikuEnhanceService.ERROR_CRASHED -> {
+                        crashes++
+                        xLogE("AI enhance crashed on page ${page.index}")
+                        if (crashes >= 2) error("AI enhance keeps crashing")
+                    }
+                    else -> xLogE("AI enhance: page ${page.index} failed ($code)")
+                }
+            } finally {
+                input.delete()
             }
         }
         return enhanced to total
     }
 
-    private fun upscale(handle: Long, bytes: ByteArray, w: Int, h: Int, file: File): Boolean {
-        val options = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.ARGB_8888 }
-        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options) ?: return false
-        val input = if (decoded.config == Bitmap.Config.ARGB_8888) {
-            decoded
-        } else {
-            decoded.copy(Bitmap.Config.ARGB_8888, false).also { decoded.recycle() }
-        }
-        var output: Bitmap? = null
-        try {
-            output = Bitmap.createBitmap(w * 2, h * 2, Bitmap.Config.ARGB_8888)
-            val result = EggikuEnhanceNative.process(handle, input, output, 1f)
-            if (result != 0) {
-                xLogE("AI enhance: page failed ($result)")
-                return false
+    /** Set once the GPU path has crashed, so the processor is used from then on */
+    private fun gpuCrashed() = preferenceStore.getBoolean("eggiku_enhance_gpu_crashed", false)
+
+    private suspend fun modelFiles(context: Context): Pair<File, File> = withContext(Dispatchers.IO) {
+        val dir = File(context.filesDir, "eggiku_enhance").apply { mkdirs() }
+        val param = File(dir, "up2x-conservative.param")
+        val model = File(dir, "up2x-conservative.bin")
+        listOf(param, model).forEach { f ->
+            if (!f.exists()) {
+                val tmp = File(dir, f.name + ".tmp")
+                context.assets.open("eggiku_enhance/${f.name}").use { input -> tmp.outputStream().use { input.copyTo(it) } }
+                tmp.renameTo(f)
             }
-            val tmp = File(file.parentFile, file.name + ".tmp")
-            tmp.outputStream().buffered().use { output.compress(Bitmap.CompressFormat.JPEG, JPEG_QUALITY, it) }
-            return tmp.renameTo(file)
-        } catch (e: OutOfMemoryError) {
-            xLogE("AI enhance: not enough memory for a ${w}x$h page", e)
-            return false
-        } finally {
-            input.recycle()
-            output?.recycle()
         }
+        param to model
     }
 
-    private suspend fun engine(context: Context): Long? = withContext(engineDispatcher) {
-        engineLock.withLock {
-            if (engine != 0L) return@withLock engine
-            if (!EggikuEnhanceNative.loaded) return@withLock null
-            val dir = File(context.filesDir, "eggiku_enhance").apply { mkdirs() }
-            val param = File(dir, "up2x-conservative.param")
-            val model = File(dir, "up2x-conservative.bin")
-            listOf(param, model).forEach { f ->
-                if (!f.exists()) {
-                    val tmp = File(dir, f.name + ".tmp")
-                    context.assets.open("eggiku_enhance/${f.name}").use { input -> tmp.outputStream().use { input.copyTo(it) } }
-                    tmp.renameTo(f)
+    /** Talks to [EggikuEnhanceService], which does the upscaling in its own process */
+    private object Remote {
+        private var messenger: Messenger? = null
+        private var connection: ServiceConnection? = null
+        private var bound: Context? = null
+        private val pending = ConcurrentHashMap<Int, CompletableDeferred<Int>>()
+        private val ids = AtomicInteger()
+        private val mutex = Mutex()
+
+        private val replies = Messenger(
+            Handler(Looper.getMainLooper()) { msg ->
+                if (msg.what == EggikuEnhanceService.MSG_DONE) pending.remove(msg.arg1)?.complete(msg.arg2)
+                true
+            },
+        )
+
+        private fun failAll() {
+            pending.values.forEach { it.complete(EggikuEnhanceService.ERROR_CRASHED) }
+            pending.clear()
+        }
+
+        private suspend fun connect(context: Context): Messenger? = withContext(Dispatchers.Main) {
+            messenger?.let { return@withContext it }
+            // A binding left over from a process that died: start clean
+            disconnectNow()
+            val app = context.applicationContext
+            withTimeoutOrNull(15_000) {
+                suspendCancellableCoroutine<Messenger?> { cont ->
+                    val conn = object : ServiceConnection {
+                        override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
+                            val m = service?.let { Messenger(it) }
+                            messenger = m
+                            if (cont.isActive) cont.resume(m)
+                        }
+
+                        override fun onServiceDisconnected(name: ComponentName?) {
+                            // The enhance process died: whatever it was doing is lost
+                            messenger = null
+                            failAll()
+                        }
+
+                        override fun onBindingDied(name: ComponentName?) {
+                            messenger = null
+                            failAll()
+                            runCatching { app.unbindService(this) }
+                            if (connection === this) {
+                                connection = null
+                                bound = null
+                            }
+                            if (cont.isActive) cont.resume(null)
+                        }
+                    }
+                    connection = conn
+                    bound = app
+                    val ok = app.bindService(Intent(app, EggikuEnhanceService::class.java), conn, Context.BIND_AUTO_CREATE)
+                    if (!ok && cont.isActive) cont.resume(null)
                 }
             }
-            val gpu = runCatching { EggikuEnhanceNative.hasGpu() }.getOrDefault(false)
-            val threads = Runtime.getRuntime().availableProcessors().coerceIn(1, 4)
-            engine = EggikuEnhanceNative.create(param.absolutePath, model.absolutePath, gpu, threads)
-            engine.takeIf { it != 0L }
+        }
+
+        suspend fun enhance(context: Context, input: File, output: File, param: File, model: File, gpu: Boolean): Int =
+            mutex.withLock {
+                val target = connect(context) ?: return@withLock EggikuEnhanceService.ERROR_CRASHED
+                val id = ids.incrementAndGet()
+                val reply = CompletableDeferred<Int>()
+                pending[id] = reply
+                val msg = Message.obtain(null, EggikuEnhanceService.MSG_ENHANCE, id, 0).apply {
+                    replyTo = replies
+                    data = Bundle().apply {
+                        putString(EggikuEnhanceService.KEY_INPUT, input.absolutePath)
+                        putString(EggikuEnhanceService.KEY_OUTPUT, output.absolutePath)
+                        putString(EggikuEnhanceService.KEY_PARAM, param.absolutePath)
+                        putString(EggikuEnhanceService.KEY_MODEL, model.absolutePath)
+                        putBoolean(EggikuEnhanceService.KEY_GPU, gpu)
+                        putInt(EggikuEnhanceService.KEY_QUALITY, JPEG_QUALITY)
+                    }
+                }
+                try {
+                    target.send(msg)
+                } catch (_: RemoteException) {
+                    pending.remove(id)
+                    messenger = null
+                    return@withLock EggikuEnhanceService.ERROR_CRASHED
+                }
+                val code = withTimeoutOrNull(180_000) { reply.await() }
+                pending.remove(id)
+                if (code == EggikuEnhanceService.ERROR_CRASHED) {
+                    // Start a fresh process next time
+                    disconnectNow()
+                }
+                code ?: EggikuEnhanceService.ERROR_TIMEOUT
+            }
+
+        private fun disconnectNow() {
+            val conn = connection ?: return
+            runCatching { bound?.unbindService(conn) }
+            connection = null
+            bound = null
+            messenger = null
+        }
+
+        fun disconnect() {
+            Handler(Looper.getMainLooper()).post { disconnectNow() }
         }
     }
 
@@ -303,6 +441,11 @@ object EggikuEnhance {
             originals[page] = current
             val enhanced: () -> InputStream = { file.inputStream() }
             enhancedStreams[page] = enhanced
+            page.chapter.chapter.id?.let { chapterId ->
+                if (showingChapters.add(chapterId) && readerInFront) {
+                    showingGuard().set(showingChapters.map { it.toString() }.toSet())
+                }
+            }
             if (!comparing.value) {
                 page.stream = enhanced
                 redraw(page)

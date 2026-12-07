@@ -4,7 +4,9 @@
     "date": "2026-12-07",
     "changes": [
       "Fixed the slight jitter and blur while scrolling with sharpening on. Sharpening now fades off while the page moves (scrolling, flinging, zooming, turning pages) and comes back a moment after it stops",
-      "Sharpening is lighter on the graphics chip, so it keeps up with high refresh rate screens"
+      "Sharpening is lighter on the graphics chip, so it keeps up with high refresh rate screens",
+      "Fixed AI enhance closing Eggiku. The upscaler now runs separately from the app, so if it ever fails only that page is skipped. If the graphics chip causes trouble it switches to the processor by itself",
+      "Enhanced pages are kept to a size the reader can always show, and if Eggiku ever closes while showing them, that chapter's enhanced pages are removed so it opens normally next time"
     ]
   },
   {

@@ -724,6 +724,7 @@ class ReaderActivity : BaseActivity() {
 
     override fun onStop() {
         EggikuReaderMusicSession.onReaderStop(isFinishing = isFinishing)
+        EggikuEnhance.onReaderStop()
         lifecycleScope.launchNonCancellable { EggikuReadingLog.flush() }
         super.onStop()
     }
@@ -749,6 +750,7 @@ class ReaderActivity : BaseActivity() {
         super.onResume()
         // KMK -->
         EggikuRefreshRate.apply(this)
+        EggikuEnhance.onReaderStart()
         // KMK <--
         viewModel.restartReadTimer()
 

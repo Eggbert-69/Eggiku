@@ -1199,6 +1199,7 @@
     <string name="enhance_clear_saved">Clear enhanced pages</string>
     <string name="enhance_clear_saved_summary">Using %1$s</string>
     <string name="enhance_cleared">Enhanced pages cleared</string>
+    <string name="enhance_crash_cleared">Eggiku closed last time while showing AI-enhanced pages, so they were removed for that chapter</string>
     <string name="shelf_finished_one">%1$s finished! About %2$s to read.</string>
     <string name="shelf_second_chance_title">Maybe give these another shot?</string>
     <string name="shelf_time_minutes">%1$d min</string>
