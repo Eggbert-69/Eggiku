@@ -80,9 +80,9 @@ import eu.kanade.presentation.reader.ChapterListDialog
 import eu.kanade.presentation.reader.DisplayRefreshHost
 import eu.kanade.presentation.reader.EggikuAutoScrollIndicator
 import eu.kanade.presentation.reader.EggikuChapterTranslatingScreen
-import eu.kanade.presentation.reader.EggikuEnhancingScreen
 import eu.kanade.presentation.reader.EggikuEdgeGlow
 import eu.kanade.presentation.reader.EggikuEggTimerOverlay
+import eu.kanade.presentation.reader.EggikuEnhancingScreen
 import eu.kanade.presentation.reader.EggikuGlowEdge
 import eu.kanade.presentation.reader.EggikuPeekOverlay
 import eu.kanade.presentation.reader.EggikuTiltIndicator
