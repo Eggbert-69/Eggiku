@@ -120,4 +120,8 @@
         <item quantity="one">Downloading more for %d running-low series</item>
         <item quantity="other">Downloading more for %d running-low series</item>
     </plurals>
+    <plurals name="music_soundtrack_plays">
+        <item quantity="one">%d play</item>
+        <item quantity="other">%d plays</item>
+    </plurals>
 </resources>

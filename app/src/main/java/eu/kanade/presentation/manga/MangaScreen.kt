@@ -92,6 +92,7 @@ import eu.kanade.presentation.manga.components.RelatedMangasRow
 import eu.kanade.presentation.manga.components.SearchMetadataChips
 import eu.kanade.presentation.manga.components.rememberEggikuChapterReadTimes
 import eu.kanade.presentation.music.EggikuReadingPlaylistCard
+import eu.kanade.presentation.music.EggikuSoundtrackCard
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.presentation.util.toDurationString
 import eu.kanade.tachiyomi.data.download.model.Download
@@ -724,6 +725,9 @@ private fun MangaScreenSmallImpl(
                         ) {
                             EggikuReadingPlaylistCard(mangaId = state.manga.id)
                         }
+                        item(key = "eggiku-soundtrack") {
+                            EggikuSoundtrackCard(mangaId = state.manga.id)
+                        }
                         item(key = "eggiku-cook-timer") {
                             EggikuCookTimerCard(mangaId = state.manga.id)
                         }
@@ -1181,6 +1185,7 @@ private fun MangaScreenLargeImpl(
                         // KMK -->
                         if (state.manga.favorite) {
                             EggikuReadingPlaylistCard(mangaId = state.manga.id)
+                            EggikuSoundtrackCard(mangaId = state.manga.id)
                             EggikuCookTimerCard(mangaId = state.manga.id)
                         }
                         EggikuTimelineCard(mangaId = state.manga.id)

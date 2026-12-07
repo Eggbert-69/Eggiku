@@ -8,6 +8,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.media.MediaMetadata
 import android.media.session.MediaController
+import android.media.session.MediaSession
 import android.media.session.MediaSessionManager
 import android.media.session.PlaybackState
 import android.os.Handler
@@ -50,6 +51,12 @@ object EggikuMusic {
         val positionMs: Long,
         val positionUpdatedAt: Long,
         val speed: Float,
+        /** Whether the music app lets other apps jump around in the song */
+        val canSeek: Boolean = false,
+        /** Extra buttons the music app offers, like thumbs up, shuffle or repeat */
+        val customActions: List<CustomAction> = emptyList(),
+        /** What's coming up after this song, when the music app shares its queue */
+        val upNext: List<QueueEntry> = emptyList(),
     ) {
         /** Identifies the song, so the progress bar can snap when it changes */
         val trackKey: String get() = "$packageName|$title|$artist|$durationMs"
@@ -60,6 +67,10 @@ object EggikuMusic {
             return (positionMs + elapsed).coerceIn(0L, durationMs.takeIf { it > 0 } ?: Long.MAX_VALUE)
         }
     }
+
+    data class CustomAction(val action: String, val name: String, val iconRes: Int)
+
+    data class QueueEntry(val id: Long, val title: String, val subtitle: String, val art: Bitmap?)
 
     private val _nowPlaying = MutableStateFlow<NowPlaying?>(null)
 
@@ -83,6 +94,7 @@ object EggikuMusic {
         override fun onPlaybackStateChanged(state: PlaybackState?) = publish()
         override fun onMetadataChanged(metadata: MediaMetadata?) = publish()
         override fun onQueueTitleChanged(title: CharSequence?) = publish()
+        override fun onQueueChanged(queue: MutableList<MediaSession.QueueItem>?) = publish()
         override fun onSessionDestroyed() {
             refreshSessions()
         }
@@ -206,8 +218,34 @@ object EggikuMusic {
             positionMs = state?.position?.coerceAtLeast(0L) ?: 0L,
             positionUpdatedAt = state?.lastPositionUpdateTime?.takeIf { it > 0 } ?: SystemClock.elapsedRealtime(),
             speed = state?.playbackSpeed?.takeIf { it > 0f } ?: 1f,
+            canSeek = state != null && (state.actions and PlaybackState.ACTION_SEEK_TO) != 0L,
+            customActions = state?.customActions.orEmpty().map {
+                CustomAction(it.action, it.name?.toString().orEmpty(), it.icon)
+            },
+            upNext = upNextOf(c, state),
         )
     }
+
+    private fun upNextOf(c: MediaController, state: PlaybackState?): List<QueueEntry> {
+        val queue = try {
+            c.queue
+        } catch (_: Exception) {
+            null
+        } ?: return emptyList()
+        val active = state?.activeQueueItemId ?: MediaSession.QueueItem.UNKNOWN_ID.toLong()
+        val start = queue.indexOfFirst { it.queueId == active }.let { if (it < 0) 0 else it + 1 }
+        return queue.drop(start).take(UP_NEXT_LIMIT).map { item ->
+            val d = item.description
+            QueueEntry(
+                id = item.queueId,
+                title = d.title?.toString().orEmpty(),
+                subtitle = d.subtitle?.toString().orEmpty(),
+                art = d.iconBitmap,
+            )
+        }
+    }
+
+    private const val UP_NEXT_LIMIT = 15
 
     private val labelCache = mutableMapOf<String, String>()
 
@@ -227,6 +265,31 @@ object EggikuMusic {
     fun pause() = transport { pause() }
     fun next() = transport { skipToNext() }
     fun previous() = transport { skipToPrevious() }
+    fun seekTo(positionMs: Long) = transport { seekTo(positionMs.coerceAtLeast(0L)) }
+    fun customAction(action: String) = transport { sendCustomAction(action, null) }
+    fun playFromQueue(id: Long) = transport { skipToQueueItem(id) }
+
+    /** A custom action's icon, which lives in the music app's own resources */
+    fun actionIcon(context: Context, packageName: String, iconRes: Int): android.graphics.drawable.Drawable? = try {
+        context.packageManager.getResourcesForApplication(packageName).getDrawable(iconRes, null)
+    } catch (_: Exception) {
+        null
+    }
+
+    fun maxVolume(context: Context): Int =
+        context.getSystemService<android.media.AudioManager>()
+            ?.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC)
+            ?: 15
+
+    fun setVolume(context: Context, volume: Int) {
+        val audio = context.getSystemService<android.media.AudioManager>() ?: return
+        try {
+            audio.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, volume.coerceAtLeast(0), 0)
+        } catch (_: SecurityException) {
+            // Do Not Disturb can block volume changes
+        }
+    }
+
     fun togglePlayPause() {
         if (_nowPlaying.value?.isPlaying == true) pause() else play()
     }

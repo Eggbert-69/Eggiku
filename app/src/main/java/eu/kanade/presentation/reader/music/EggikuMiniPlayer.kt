@@ -20,7 +20,8 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
@@ -53,15 +54,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.music.rememberMusicTint
 import eu.kanade.tachiyomi.data.music.EggikuMusic
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -71,6 +77,7 @@ import tachiyomi.presentation.core.components.material.Icon
 import tachiyomi.presentation.core.components.material.IconButton
 import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.i18n.stringResource
+import kotlin.math.abs
 
 // KMK -->
 
@@ -136,11 +143,29 @@ fun EggikuMiniPlayer(
     onCollapse: () -> Unit,
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
+    // KMK -->
+    position: String = "BOTTOM_CENTER",
+    tintFallback: Color? = null,
+    onOpenPlayer: () -> Unit = {},
+    onMove: (String) -> Unit = {},
+    // KMK <--
 ) {
     val view = LocalView.current
     val density = LocalDensity.current
     val slideDistance = with(density) { 96.dp.toPx() }
-    val edgeShift = with(density) { 140.dp.toPx() }
+    // KMK -->
+    val atTop = position.startsWith("TOP")
+    val side = position.substringAfter('_', "CENTER")
+    val towardStart = side == "START"
+    val edgeShift = with(density) { 140.dp.toPx() } * if (towardStart) -1f else 1f
+    // Sideways swipes skip songs; a long press opens the big player, or drags it somewhere else
+    val dragX = remember { Animatable(0f) }
+    val moveX = remember { Animatable(0f) }
+    val moveY = remember { Animatable(0f) }
+    var moving by remember { mutableStateOf(false) }
+    var capsuleCenter by remember { mutableStateOf(Offset.Zero) }
+    val tint = rememberMusicTint(nowPlaying?.art, tintFallback)
+    // KMK <--
 
     // 0 = gone, 1 = in place. Springs may briefly overshoot past 1.
     val capsule = remember { Animatable(0f) }
@@ -217,43 +242,136 @@ fun EggikuMiniPlayer(
                 nowPlaying = nowPlaying,
                 playlistName = playlistName,
                 ticking = target == MiniPlayerForm.EXPANDED,
+                // KMK -->
+                tint = tint,
+                // KMK <--
                 modifier = Modifier
-                    .align(Alignment.Center)
-                    .widthIn(max = 520.dp)
+                    // KMK -->
+                    .align(
+                        when (side) {
+                            "START" -> Alignment.CenterStart
+                            "END" -> Alignment.CenterEnd
+                            else -> Alignment.Center
+                        },
+                    )
+                    .widthIn(max = if (side == "CENTER") 520.dp else 420.dp)
+                    .onGloballyPositioned { capsuleCenter = it.boundsInRoot().center }
+                    // KMK <--
                     .graphicsLayer {
                         val p = capsule.value
                         val collapse = towardEdge.value
-                        alpha = p.coerceIn(0f, 1f)
-                        translationY = (1f - p) * slideDistance * (1f - collapse) + drag.value
-                        translationX = collapse * edgeShift
+                        alpha = p.coerceIn(0f, 1f) * (1f - (abs(dragX.value) / size.width.coerceAtLeast(1f)).coerceIn(0f, 0.6f))
+                        val slideIn = (1f - p) * slideDistance * (1f - collapse) * if (atTop) -1f else 1f
+                        translationY = slideIn + drag.value + moveY.value
+                        translationX = collapse * edgeShift + dragX.value + moveX.value
                         val shrink = 1f - collapse * 0.7f
-                        scaleX = capsuleScale.value * shrink
-                        scaleY = capsuleScale.value * shrink
+                        val lift = if (moving) 1.04f else 1f
+                        scaleX = capsuleScale.value * shrink * lift
+                        scaleY = capsuleScale.value * shrink * lift
                     }
-                    .pointerInput(Unit) {
-                        // Swipe down to shrink to the music note
-                        detectVerticalDragGestures(
+                    // KMK -->
+                    .pointerInput(position) {
+                        val skipAt = 72.dp.toPx()
+                        val collapseAt = 48.dp.toPx()
+                        // Toward the screen edge it sits on: down at the bottom, up at the top
+                        val collapseSign = if (atTop) -1f else 1f
+                        var axis = 0
+                        detectDragGestures(
+                            onDragStart = { axis = 0 },
                             onDragEnd = {
-                                if (drag.value > 48.dp.toPx()) {
-                                    onCollapse()
-                                } else {
-                                    scope.launch { drag.animateTo(0f, EnterSpring) }
+                                if (moving) return@detectDragGestures
+                                if (axis == 1) {
+                                    val dx = dragX.value
+                                    scope.launch {
+                                        if (abs(dx) > skipAt) {
+                                            if (dx < 0) EggikuMusic.next() else EggikuMusic.previous()
+                                            view.tick()
+                                            dragX.animateTo(if (dx < 0) -size.width.toFloat() else size.width.toFloat(), tween(110))
+                                            dragX.snapTo(0f)
+                                        } else {
+                                            dragX.animateTo(0f, EnterSpring)
+                                        }
+                                    }
+                                } else if (axis == 2) {
+                                    if (drag.value * collapseSign > collapseAt) {
+                                        onCollapse()
+                                    } else {
+                                        scope.launch { drag.animateTo(0f, EnterSpring) }
+                                    }
                                 }
                             },
-                            onDragCancel = { scope.launch { drag.animateTo(0f, EnterSpring) } },
+                            onDragCancel = {
+                                scope.launch { drag.animateTo(0f, EnterSpring) }
+                                scope.launch { dragX.animateTo(0f, EnterSpring) }
+                            },
+                        ) { change, amount ->
+                            if (moving) return@detectDragGestures
+                            change.consume()
+                            if (axis == 0) axis = if (abs(amount.x) > abs(amount.y)) 1 else 2
+                            if (axis == 1) {
+                                scope.launch { dragX.snapTo(dragX.value + amount.x) }
+                            } else {
+                                val next = drag.value + amount.y
+                                scope.launch { drag.snapTo(if (atTop) next.coerceAtMost(0f) else next.coerceAtLeast(0f)) }
+                            }
+                        }
+                    }
+                    .pointerInput(position) {
+                        var moved = Offset.Zero
+                        detectDragGesturesAfterLongPress(
+                            onDragStart = {
+                                moving = true
+                                moved = Offset.Zero
+                                view.tick()
+                            },
+                            onDragEnd = {
+                                moving = false
+                                if (moved.getDistance() < 24.dp.toPx()) {
+                                    onOpenPlayer()
+                                } else {
+                                    // Snap to the nearest of six spots: top or bottom, then start, centre or end
+                                    val root = view.rootView
+                                    val point = capsuleCenter + moved
+                                    val vertical = if (point.y < root.height / 2f) "TOP" else "BOTTOM"
+                                    val horizontal = when {
+                                        point.x < root.width / 3f -> "START"
+                                        point.x > root.width * 2f / 3f -> "END"
+                                        else -> "CENTER"
+                                    }
+                                    onMove("${vertical}_$horizontal")
+                                    view.tick()
+                                }
+                                scope.launch { moveX.animateTo(0f, EnterSpring) }
+                                scope.launch { moveY.animateTo(0f, EnterSpring) }
+                            },
+                            onDragCancel = {
+                                moving = false
+                                scope.launch { moveX.animateTo(0f, EnterSpring) }
+                                scope.launch { moveY.animateTo(0f, EnterSpring) }
+                            },
                         ) { change, amount ->
                             change.consume()
-                            scope.launch { drag.snapTo((drag.value + amount).coerceAtLeast(0f)) }
+                            moved += amount
+                            scope.launch {
+                                moveX.snapTo(moved.x)
+                                moveY.snapTo(moved.y)
+                            }
                         }
                     },
+                // KMK <--
             )
         }
 
         if (nowPlaying != null && (target == MiniPlayerForm.COLLAPSED || note.isRunning || note.value > 0.001f)) {
             MusicNoteButton(
                 onClick = onExpand,
+                // KMK -->
+                tint = tint,
+                // KMK <--
                 modifier = Modifier
-                    .align(Alignment.CenterEnd)
+                    // KMK -->
+                    .align(if (towardStart) Alignment.CenterStart else Alignment.CenterEnd)
+                    // KMK <--
                     .graphicsLayer {
                         val p = note.value
                         alpha = p.coerceIn(0f, 1f)
@@ -272,8 +390,13 @@ private fun MiniPlayerCapsule(
     playlistName: String?,
     ticking: Boolean,
     modifier: Modifier = Modifier,
+    // KMK -->
+    tint: Color = MaterialTheme.colorScheme.primary,
+    // KMK <--
 ) {
-    val primary = MaterialTheme.colorScheme.primary
+    // KMK -->
+    val primary = tint
+    // KMK <--
     val progress = remember { Animatable(0f) }
 
     // Progress: tween width changes, snap when the song changes, and stop ticking when hidden
@@ -292,7 +415,10 @@ private fun MiniPlayerCapsule(
     Column(
         modifier = modifier
             .glass(shape = GlassDefaults.BarShape)
-            .clip(GlassDefaults.BarShape),
+            .clip(GlassDefaults.BarShape)
+            // KMK -->
+            .background(tint.copy(alpha = 0.16f)),
+        // KMK <--
     ) {
         Row(
             modifier = Modifier.padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 4.dp),
@@ -313,13 +439,13 @@ private fun MiniPlayerCapsule(
                     modifier = Modifier
                         .size(44.dp)
                         .clip(RoundedCornerShape(12.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
+                        .background(tint.copy(alpha = 0.25f)),
                     contentAlignment = Alignment.Center,
                 ) {
                     androidx.compose.material3.Icon(
                         imageVector = Icons.Filled.MusicNote,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        tint = tint,
                     )
                 }
             }
@@ -415,6 +541,9 @@ private fun PressableIconButton(
 private fun MusicNoteButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    // KMK -->
+    tint: Color = MaterialTheme.colorScheme.primary,
+    // KMK <--
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -434,7 +563,7 @@ private fun MusicNoteButton(
             Icon(
                 imageVector = Icons.Filled.MusicNote,
                 contentDescription = stringResource(KMR.strings.music_show_player),
-                tint = MaterialTheme.colorScheme.primary,
+                tint = tint,
             )
         }
     }

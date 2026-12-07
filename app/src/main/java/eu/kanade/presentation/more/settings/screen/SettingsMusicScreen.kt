@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.data.music.EggikuAudioOutput
 import eu.kanade.tachiyomi.data.music.EggikuMusic
 import eu.kanade.tachiyomi.data.music.EggikuMusicPreferences
 import eu.kanade.tachiyomi.util.system.toast
+import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableList
 import tachiyomi.domain.category.interactor.GetCategories
 import tachiyomi.i18n.kmk.KMR
@@ -115,6 +116,40 @@ object SettingsMusicScreen : SearchableSettings {
                     subtitle = stringResource(KMR.strings.pref_music_bounce_summary),
                     enabled = miniPlayer,
                 ),
+                // KMK -->
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = preferences.alwaysShowPlayer(),
+                    title = stringResource(KMR.strings.pref_music_always_show),
+                    subtitle = stringResource(KMR.strings.pref_music_always_show_summary),
+                    enabled = miniPlayer,
+                ),
+                Preference.PreferenceItem.ListPreference(
+                    preference = preferences.capsulePosition(),
+                    entries = persistentMapOf(
+                        "BOTTOM_CENTER" to stringResource(KMR.strings.music_position_bottom_center),
+                        "BOTTOM_START" to stringResource(KMR.strings.music_position_bottom_start),
+                        "BOTTOM_END" to stringResource(KMR.strings.music_position_bottom_end),
+                        "TOP_CENTER" to stringResource(KMR.strings.music_position_top_center),
+                        "TOP_START" to stringResource(KMR.strings.music_position_top_start),
+                        "TOP_END" to stringResource(KMR.strings.music_position_top_end),
+                    ),
+                    title = stringResource(KMR.strings.pref_music_position),
+                    subtitleProvider = { value, entries ->
+                        stringResource(KMR.strings.pref_music_position_summary, entries[value].orEmpty())
+                    },
+                    enabled = miniPlayer,
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = preferences.artTint(),
+                    title = stringResource(KMR.strings.pref_music_art_tint),
+                    subtitle = stringResource(KMR.strings.pref_music_art_tint_summary),
+                ),
+                Preference.PreferenceItem.SwitchPreference(
+                    preference = preferences.tabBar(),
+                    title = stringResource(KMR.strings.pref_music_tab_bar),
+                    subtitle = stringResource(KMR.strings.pref_music_tab_bar_summary),
+                ),
+                // KMK <--
             ).toImmutableList(),
         )
     }

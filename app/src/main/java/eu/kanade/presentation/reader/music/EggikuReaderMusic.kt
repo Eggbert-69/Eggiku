@@ -12,9 +12,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import eu.kanade.presentation.music.EggikuMusicUi
 import eu.kanade.tachiyomi.data.music.EggikuMusic
 import eu.kanade.tachiyomi.data.music.EggikuMusicPreferences
+import eu.kanade.tachiyomi.data.music.EggikuSoundtrack
+import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuPageTint
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -81,10 +85,6 @@ fun EggikuReaderMusic(
 ) {
     val context = LocalContext.current
     val preferences = remember { Injekt.get<EggikuMusicPreferences>() }
-    val miniPlayer by preferences.miniPlayer().collectPrefAsState()
-    val bounce by preferences.bounceWhenSettling().collectPrefAsState()
-    val collapsed by preferences.miniPlayerCollapsed().collectPrefAsState()
-    val nowPlaying by EggikuMusic.nowPlaying.collectAsState()
 
     // Work out the playlist: the series' own wins over its category's
     val seriesLink by remember(mangaId) {
@@ -135,16 +135,47 @@ fun EggikuReaderMusic(
         }
     }
 
-    // After that, follow the reader menu
+    // After that, follow the reader menu (or stay put, if it's kept on screen)
+    val alwaysShow by preferences.alwaysShowPlayer().collectPrefAsState()
     var lastMenu by remember { mutableStateOf(menuVisible) }
-    LaunchedEffect(menuVisible) {
+    LaunchedEffect(menuVisible, alwaysShow) {
+        if (alwaysShow) {
+            state.shown = true
+            return@LaunchedEffect
+        }
         if (menuVisible != lastMenu) {
             lastMenu = menuVisible
             state.shown = menuVisible
         }
     }
 
-    if (!miniPlayer) return
+    // Series soundtracks: count the songs played while this series is open
+    LaunchedEffect(mangaId) {
+        if (mangaId != null) EggikuSoundtrack.track(context, mangaId)
+    }
+
+    EggikuReaderMusicPlayer(state = state, atTop = false, modifier = modifier)
+}
+
+/**
+ * The reader's player itself, drawn in the top or bottom spot depending on where it was placed.
+ * [EggikuReaderMusic] handles when it shows; this only draws it.
+ */
+@Composable
+fun EggikuReaderMusicPlayer(
+    state: EggikuReaderMusicState,
+    atTop: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val preferences = remember { Injekt.get<EggikuMusicPreferences>() }
+    val miniPlayer by preferences.miniPlayer().collectPrefAsState()
+    val bounce by preferences.bounceWhenSettling().collectPrefAsState()
+    val collapsed by preferences.miniPlayerCollapsed().collectPrefAsState()
+    val position by preferences.capsulePosition().collectPrefAsState()
+    val nowPlaying by EggikuMusic.nowPlaying.collectAsState()
+    val pageTint by EggikuPageTint.color.collectAsState()
+
+    if (!miniPlayer || position.startsWith("TOP") != atTop) return
 
     val animation = rememberMiniPlayerAnimationSettings(bounce)
     val form = when {
@@ -160,6 +191,10 @@ fun EggikuReaderMusic(
         onCollapse = { preferences.miniPlayerCollapsed().set(true) },
         onExpand = { preferences.miniPlayerCollapsed().set(false) },
         modifier = modifier,
+        position = position,
+        tintFallback = pageTint?.let { Color(it) },
+        onOpenPlayer = { EggikuMusicUi.bigPlayerOpen.value = true },
+        onMove = { preferences.capsulePosition().set(it) },
     )
 }
 

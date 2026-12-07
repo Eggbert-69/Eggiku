@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -91,6 +92,8 @@ import eu.kanade.core.preference.asState
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.library.components.EggikuOfflineOverlay
+import eu.kanade.presentation.music.EggikuBigPlayerHost
+import eu.kanade.presentation.music.EggikuNowPlayingBar
 import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.data.offline.EggikuOffline
@@ -188,29 +191,44 @@ object HomeScreen : Screen() {
                             }
                         },
                         bottomBar = {
+                            // KMK -->
+                            // Eggiku: the now-playing bar sits just above the tabs while music plays
+                            if (isTabletUi()) {
+                                EggikuNowPlayingBar(modifier = Modifier.navigationBarsPadding())
+                            }
+                            // KMK <--
                             if (!isTabletUi()) {
                                 val bottomNavVisible by produceState(initialValue = true) {
                                     showBottomNavEvent.receiveAsFlow().collectLatest { value = it }
                                 }
-                                AnimatedVisibility(
-                                    visible = bottomNavVisible,
-                                    enter = expandVertically(),
-                                    exit = shrinkVertically(),
-                                ) {
-                                    NavigationBar(
-                                        // KMK -->
-                                        modifier = Modifier.eggikuTabSlide(),
-                                        // KMK <--
+                                // KMK -->
+                                Column {
+                                    EggikuNowPlayingBar(
+                                        modifier = if (bottomNavVisible) Modifier else Modifier.navigationBarsPadding(),
+                                    )
+                                    // KMK <--
+                                    AnimatedVisibility(
+                                        visible = bottomNavVisible,
+                                        enter = expandVertically(),
+                                        exit = shrinkVertically(),
                                     ) {
-                                        TABS
-                                            // SY -->
-                                            .fastFilter { it.isEnabled() }
-                                            // SY <--
-                                            .fastForEach {
-                                                NavigationBarItem(it/* SY --> */, alwaysShowLabel/* SY <-- */)
-                                            }
+                                        NavigationBar(
+                                            // KMK -->
+                                            modifier = Modifier.eggikuTabSlide(),
+                                            // KMK <--
+                                        ) {
+                                            TABS
+                                                // SY -->
+                                                .fastFilter { it.isEnabled() }
+                                                // SY <--
+                                                .fastForEach {
+                                                    NavigationBarItem(it/* SY --> */, alwaysShowLabel/* SY <-- */)
+                                                }
+                                        }
                                     }
+                                    // KMK -->
                                 }
+                                // KMK <--
                             }
                         },
                         contentWindowInsets = WindowInsets(0),
@@ -288,6 +306,7 @@ object HomeScreen : Screen() {
                     // KMK -->
                     // Eggiku Offline mode: "You're offline", "Back online" and the short pill
                     EggikuOfflineOverlay()
+                    EggikuBigPlayerHost()
                 }
                 // KMK <--
             }

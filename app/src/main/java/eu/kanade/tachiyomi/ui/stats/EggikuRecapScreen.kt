@@ -62,6 +62,7 @@ import eu.kanade.presentation.components.EggikuGlyphText
 import eu.kanade.presentation.more.stats.EggikuStatsFormat
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.achievements.EggikuAchievements
+import eu.kanade.tachiyomi.data.music.EggikuSoundtrack
 import eu.kanade.tachiyomi.data.rating.EggikuRatings
 import eu.kanade.tachiyomi.data.stats.EggikuGenres
 import eu.kanade.tachiyomi.data.stats.EggikuReadingLog
@@ -157,6 +158,10 @@ class EggikuRecapScreen(private val startMonthOffset: Int = 0) : Screen() {
                 }
             }
         }
+        val soundtrackVersion by EggikuSoundtrack.version.collectAsState()
+        val topSongs by produceState(emptyList<EggikuSoundtrack.Song>(), from, to, soundtrackVersion) {
+            value = withIOContext { EggikuSoundtrack.topBetween(context, from, to) }
+        }
         val badgesEarned = remember(from, to, version) {
             EggikuAchievements.earned().values.count { !it.isBefore(from) && !it.isAfter(to) }
         }
@@ -189,6 +194,9 @@ class EggikuRecapScreen(private val startMonthOffset: Int = 0) : Screen() {
                         Line(pluralStringResource(KMR.plurals.recap_new_series, newSeries, newSeries), glyph = "🆕")
                     }
                     if (badgesEarned > 0) Line(stringResource(KMR.strings.recap_wrapped_badges, badgesEarned), glyph = "🏅")
+                    topSongs.firstOrNull()?.let { song ->
+                        Line(stringResource(KMR.strings.recap_wrapped_song, song.title), glyph = "🎶")
+                    }
                 }
             }
             add {
@@ -244,6 +252,17 @@ class EggikuRecapScreen(private val startMonthOffset: Int = 0) : Screen() {
                     Line(stringResource(KMR.strings.recap_zooms, total.zooms, EggikuStatsFormat.distance(total.panMm)))
                     total.seriesZooms.filterKeys { it in titles }.maxByOrNull { it.value }?.let { most ->
                         titles[most.key]?.takeIf { it.isNotBlank() }?.let { Line(stringResource(KMR.strings.recap_most_zoomed, it)) }
+                    }
+                }
+            }
+            if (topSongs.isNotEmpty()) {
+                add {
+                    RecapCard(periodLabel, stringResource(KMR.strings.recap_soundtrack_title)) {
+                        topSongs.forEachIndexed { index, song ->
+                            Line("${index + 1}. ${song.title}")
+                            val plays = pluralStringResource(KMR.plurals.music_soundtrack_plays, song.plays, song.plays)
+                            Line(if (song.artist.isBlank()) plays else "${song.artist} · $plays", small = true)
+                        }
                     }
                 }
             }

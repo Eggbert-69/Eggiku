@@ -1,5 +1,18 @@
 [
   {
+    "build": 72,
+    "date": "2026-12-07",
+    "changes": [
+      "Music player: swipe the reader's player left or right to skip songs, and down to shrink it to the note (up, if it sits at the top)",
+      "Hold the player to open the new big player: large album art, drag to seek, play controls, YouTube Music's own buttons like thumbs up when it shares them, a volume slider, audio output and Up next",
+      "Hold and drag the player to move it: top or bottom, left, centre or right. It stays where you leave it. You can also pick a spot in Settings, Music",
+      "The players take their colour from the album art, fading as songs change, and fall back to the page tint",
+      "New option to keep the player on screen while you read, not only with the menu",
+      "A slim now-playing bar above the main tabs while music plays. Tap it for the big player, swipe it to skip",
+      "Series soundtracks: songs that play for 30 seconds while you read count towards that series. Your top songs show on the series page, and recaps and Wrapped get a soundtrack"
+    ]
+  },
+  {
     "build": 71,
     "date": "2026-12-07",
     "changes": [

@@ -27,6 +27,18 @@ class EggikuMusicPreferences(
         false,
     )
 
+    /** Where the reader's player sits: TOP or BOTTOM, then START, CENTER or END, e.g. "BOTTOM_CENTER" */
+    fun capsulePosition() = preferenceStore.getString("eggiku_music_position", "BOTTOM_CENTER")
+
+    /** Keep the reader's player on screen while reading, not only with the menu */
+    fun alwaysShowPlayer() = preferenceStore.getBoolean("eggiku_music_always_show", false)
+
+    /** Colour the players from the album art */
+    fun artTint() = preferenceStore.getBoolean("eggiku_music_art_tint", true)
+
+    /** The now-playing bar above the tabs */
+    fun tabBar() = preferenceStore.getBoolean("eggiku_music_tab_bar", true)
+
     /** Entries look like "categoryName\tplaylistUrl" */
     fun categoryPlaylists() = preferenceStore.getStringSet("eggiku_music_category_playlists", emptySet())
 

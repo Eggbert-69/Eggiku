@@ -41,6 +41,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.reader.components.ChapterNavigator
 import eu.kanade.presentation.reader.music.EggikuReaderMusic
+import eu.kanade.presentation.reader.music.EggikuReaderMusicPlayer
 import eu.kanade.presentation.reader.music.rememberEggikuReaderMusicState
 import eu.kanade.tachiyomi.data.music.EggikuAudioOutput
 import eu.kanade.tachiyomi.data.music.EggikuMusicPreferences
@@ -283,6 +284,10 @@ fun ReaderAppBars(
                 .weight(1f)
                 .fillMaxWidth(),
         ) {
+            // KMK -->
+            // The music player, when it's been moved to the top
+            EggikuReaderMusicPlayer(state = musicState, atTop = true, modifier = Modifier.align(Alignment.TopCenter))
+            // KMK <--
             when (effectiveNavBarType) {
                 NavBarType.VerticalLeft -> {
                     androidx.compose.animation.AnimatedVisibility(

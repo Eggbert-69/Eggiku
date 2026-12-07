@@ -76,6 +76,7 @@ import eu.kanade.domain.manga.model.readingMode
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.components.EggikuCelebrationHost
 import eu.kanade.presentation.eggling.EgglingCameo
+import eu.kanade.presentation.music.EggikuBigPlayerHost
 import eu.kanade.presentation.reader.ChapterListDialog
 import eu.kanade.presentation.reader.DisplayRefreshHost
 import eu.kanade.presentation.reader.EggikuAutoScrollIndicator
@@ -925,6 +926,7 @@ class ReaderActivity : BaseActivity() {
         EggikuPeekOverlay()
         EggikuTranslateOverlay()
         EggikuChapterTranslatingScreen()
+        EggikuBigPlayerHost()
         // KMK <--
     }
 
