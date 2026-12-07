@@ -329,6 +329,20 @@ class EggikuThemeStudioScreenModel(
         }
     }
 
+    /**
+     * Simple mode's one color: it becomes the accent for dark and light, and everything else goes
+     * back to Automatic so it all matches
+     */
+    fun setSimpleAccent(color: Int) {
+        change { theme ->
+            theme.copy(dark = EggikuThemeRoles(accent = color), light = EggikuThemeRoles(accent = color))
+                .withSeedFromAccent()
+        }
+        mutableState.update { state ->
+            state.copy(recent = (listOf(color) + state.recent.filterNot { it == color }).take(RECENT_LIMIT))
+        }
+    }
+
     /** All colors back to automatic, made from the accent */
     fun resetColors() = change { it.copy(dark = EggikuThemeRoles(), light = EggikuThemeRoles()) }
 

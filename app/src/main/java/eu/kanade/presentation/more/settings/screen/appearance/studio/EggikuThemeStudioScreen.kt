@@ -97,6 +97,8 @@ class EggikuThemeStudioScreen(private val importCode: String? = null) : Screen()
         val state by screenModel.state.collectFlowAsState()
         val prefs = remember { Injekt.get<UiPreferences>() }
         val favorites by remember { prefs.favoriteThemes() }.collectAsState()
+        val advancedPref = remember { eggikuThemeStudioAdvanced() }
+        val advanced by advancedPref.collectAsState()
         val scheme = remember(state.draft, state.editingDark) { eggikuCustomScheme(state.draft, state.editingDark) }
         val defaultName = stringResource(KMR.strings.theme_studio_default_name, state.saved.size + 1)
         val shownName = state.draft.name.trim().ifBlank { defaultName }
@@ -171,6 +173,10 @@ class EggikuThemeStudioScreen(private val importCode: String? = null) : Screen()
                 )
             }
         }
+        // The simple page (one color, the look, the effect) unless Advanced is switched on
+        val controls: @Composable () -> Unit = {
+            EggikuSimpleSection(state = state, scheme = scheme, screenModel = screenModel, prefs = prefs)
+        }
         val tabs: @Composable (Modifier) -> Unit = { modifier ->
             StudioSegmented(
                 options = Section.entries,
@@ -202,6 +208,11 @@ class EggikuThemeStudioScreen(private val importCode: String? = null) : Screen()
                             title = stringResource(KMR.strings.theme_studio_title),
                             navigateUp = leave,
                             actions = {
+                                StudioAdvancedSwitch(
+                                    checked = advanced,
+                                    onChange = { advancedPref.set(it) },
+                                )
+                                Spacer(Modifier.width(if (wide) 10.dp else 8.dp))
                                 if (wide) {
                                     StudioEditingChip(
                                         name = shownName,
@@ -273,12 +284,20 @@ class EggikuThemeStudioScreen(private val importCode: String? = null) : Screen()
                                         .weight(0.55f)
                                         .fillMaxHeight(),
                                 ) {
-                                    tabs(
-                                        Modifier
-                                            .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp)
-                                            .fillMaxWidth(),
-                                    )
-                                    Box(Modifier.weight(1f)) { sections() }
+                                    if (advanced) {
+                                        tabs(
+                                            Modifier
+                                                .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 10.dp)
+                                                .fillMaxWidth(),
+                                        )
+                                        Box(Modifier.weight(1f)) { sections() }
+                                    } else {
+                                        Box(
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .padding(top = 8.dp),
+                                        ) { controls() }
+                                    }
                                 }
                             }
                         } else {
@@ -299,7 +318,7 @@ class EggikuThemeStudioScreen(private val importCode: String? = null) : Screen()
                                     )
                                     modeToggle(Modifier.width(150.dp))
                                 }
-                                if (state.section != Section.SHARE) {
+                                if (!advanced || state.section != Section.SHARE) {
                                     EggikuThemePreviewCard(
                                         scheme = scheme,
                                         effect = state.draft.eggikuEffect.takeIf { state.style.effects },
@@ -307,12 +326,20 @@ class EggikuThemeStudioScreen(private val importCode: String? = null) : Screen()
                                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
                                     )
                                 }
-                                tabs(
-                                    Modifier
-                                        .padding(horizontal = 16.dp, vertical = 8.dp)
-                                        .fillMaxWidth(),
-                                )
-                                Box(Modifier.weight(1f)) { sections() }
+                                if (advanced) {
+                                    tabs(
+                                        Modifier
+                                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                                            .fillMaxWidth(),
+                                    )
+                                    Box(Modifier.weight(1f)) { sections() }
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .padding(top = 8.dp),
+                                    ) { controls() }
+                                }
                             }
                         }
                     }

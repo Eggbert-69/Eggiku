@@ -20,9 +20,15 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 
 @Composable
-internal fun ColorFilterPage(screenModel: ReaderSettingsScreenModel) {
+internal fun ColorFilterPage(
+    screenModel: ReaderSettingsScreenModel,
+    // KMK -->
+    onEnhanceStarted: () -> Unit = {},
+    // KMK <--
+) {
     // KMK -->
     EggikuSharpnessSection(screenModel)
+    EggikuEnhanceSection(onStarted = onEnhanceStarted)
     // KMK <--
 
     val customBrightness by screenModel.preferences.customBrightness().collectAsState()

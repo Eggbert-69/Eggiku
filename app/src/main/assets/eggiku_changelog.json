@@ -1,5 +1,18 @@
 [
   {
+    "build": 69,
+    "date": "2026-12-07",
+    "changes": [
+      "New: AI enhance. In the reader, open the Custom filter tab and tap Enhance this chapter. Pages smaller than your screen are redrawn at twice the size by an anime and manga upscaler running on your phone, no internet needed",
+      "It's careful with screentones: dot patterns and hatching are kept close to the original scan, while line art and lettering get sharper",
+      "It works like the translator: a spinning egg and a page counter while it works, or tap Skip to start reading and let pages switch over as they finish. It pauses if your phone gets hot",
+      "Enhanced pages are saved, so that chapter opens with them straight away next time. Hold to see the original from the same tab",
+      "Settings, Reader, AI enhance: choose how much space saved pages can use (2 GB to start) and clear them any time",
+      "The theme customizer now opens on a simple page: pick your color (or take one from a cover), choose Solid, Glass or Matte, and pick an effect. Everything else matches your color",
+      "Switch on Advanced at the top for the full editor with every color, style, effect, motion and sharing option. It remembers which one you like"
+    ]
+  },
+  {
     "build": 68,
     "date": "2026-12-07",
     "changes": [

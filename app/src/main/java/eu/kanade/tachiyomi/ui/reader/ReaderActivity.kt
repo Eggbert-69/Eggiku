@@ -80,6 +80,7 @@ import eu.kanade.presentation.reader.ChapterListDialog
 import eu.kanade.presentation.reader.DisplayRefreshHost
 import eu.kanade.presentation.reader.EggikuAutoScrollIndicator
 import eu.kanade.presentation.reader.EggikuChapterTranslatingScreen
+import eu.kanade.presentation.reader.EggikuEnhancingScreen
 import eu.kanade.presentation.reader.EggikuEdgeGlow
 import eu.kanade.presentation.reader.EggikuEggTimerOverlay
 import eu.kanade.presentation.reader.EggikuGlowEdge
@@ -117,6 +118,7 @@ import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuAutoScroll
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuAutoScroller
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuChapterTranslator
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuEggTimer
+import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuEnhance
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuGuided
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuHaptics
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuPageTint
@@ -706,6 +708,7 @@ class ReaderActivity : BaseActivity() {
         EggikuAutoScroll.off()
         EggikuChapterTranslator.cancelAll()
         EggikuTranslate.release()
+        if (!isChangingConfigurations) EggikuEnhance.cancelAll()
         // KMK <--
         viewModel.state.value.viewer?.destroy()
         config = null
@@ -915,6 +918,7 @@ class ReaderActivity : BaseActivity() {
         EggikuPeekOverlay()
         EggikuTranslateOverlay()
         EggikuChapterTranslatingScreen()
+        EggikuEnhancingScreen()
         // KMK <--
     }
 
@@ -1418,6 +1422,7 @@ class ReaderActivity : BaseActivity() {
         // KMK -->
         EggikuChapterTranslator.seriesTitle = viewModel.manga?.title
         EggikuChapterTranslator.onChapters(this, viewerChapters)
+        EggikuEnhance.onChapters(this, viewerChapters)
         // KMK <--
         // SY -->
         val state = viewModel.state.value

@@ -63,7 +63,9 @@ fun ReaderSettingsDialog(
                 when (page) {
                     0 -> ReadingModePage(screenModel)
                     1 -> GeneralPage(screenModel)
-                    2 -> ColorFilterPage(screenModel)
+                    // KMK -->
+                    2 -> ColorFilterPage(screenModel, onEnhanceStarted = onDismissRequest)
+                    // KMK <--
                 }
             }
         }
