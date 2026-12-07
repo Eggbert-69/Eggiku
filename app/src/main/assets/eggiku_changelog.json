@@ -1,5 +1,13 @@
 [
   {
+    "build": 70,
+    "date": "2026-12-07",
+    "changes": [
+      "Fixed the slight jitter and blur while scrolling with sharpening on. Sharpening now fades off while the page moves (scrolling, flinging, zooming, turning pages) and comes back a moment after it stops",
+      "Sharpening is lighter on the graphics chip, so it keeps up with high refresh rate screens"
+    ]
+  },
+  {
     "build": 69,
     "date": "2026-12-07",
     "changes": [

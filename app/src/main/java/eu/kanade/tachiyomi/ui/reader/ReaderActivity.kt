@@ -824,6 +824,7 @@ class ReaderActivity : BaseActivity() {
     // Remembers where a finger went down (for panel peek) and closes the peek when it lifts
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         EggikuReadClock.ping()
+        EggikuSharpen.onTouch(ev)
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
                 EggikuPanelPeek.lastDownX = ev.x

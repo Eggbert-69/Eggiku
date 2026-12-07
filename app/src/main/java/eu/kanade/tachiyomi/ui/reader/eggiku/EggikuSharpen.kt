@@ -1,9 +1,12 @@
 package eu.kanade.tachiyomi.ui.reader.eggiku
 
+import android.animation.ValueAnimator
 import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.os.Build
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.LifecycleCoroutineScope
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
@@ -15,6 +18,8 @@ import logcat.LogPriority
 import tachiyomi.core.common.util.system.logcat
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.lang.ref.WeakReference
+import kotlin.math.hypot
 
 // KMK -->
 /**
@@ -109,7 +114,7 @@ object EggikuSharpen {
 
             float mask = 1.0;
             if (textOnly > 0.5) {
-                float3 s = (survey(c, nearR, 0.0) + survey(c, farR, 0.5)) / 16.0;
+                float3 s = survey(c, (nearR + farR) * 0.5, 0.5) / 8.0;
                 float paper = smoothstep(0.45, 0.7, s.x);
                 float noTones = 1.0 - smoothstep(0.15, 0.35, s.y);
                 float noColour = 1.0 - smoothstep(0.08, 0.2, s.z);
@@ -157,11 +162,88 @@ object EggikuSharpen {
 
     private data class Settings(val strength: Int, val textOnly: Boolean, val ink: Boolean)
 
+    // While the page moves (scrolling, flinging, zooming, turning pages) sharpening fades off, then
+    // fades back once it has been still for a moment. A moving page sits between whole pixels, so
+    // the sharpened edges shift from frame to frame and shimmer; a still page has nothing to shimmer.
+    private const val SETTLE_MS = 150L
+    private const val FADE_MS = 120L
+
+    private var target: WeakReference<View>? = null
+    private var current = Settings(0, textOnly = true, ink = true)
+    private var fade = 1f
+    private var fadeAnimator: ValueAnimator? = null
+    private var moving = false
+    private var fingerDown = false
+    private var downX = 0f
+    private var downY = 0f
+    private var touchSlop = 0
+    private val settle = Runnable {
+        moving = false
+        fadeTo(1f)
+    }
+
+    /** From the reader's touch handling: a drag, pinch or swipe counts as moving */
+    fun onTouch(ev: MotionEvent) {
+        if (!isSupported || current.strength <= 0) return
+        when (ev.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                fingerDown = true
+                downX = ev.x
+                downY = ev.y
+            }
+            MotionEvent.ACTION_POINTER_DOWN -> startMoving()
+            MotionEvent.ACTION_MOVE -> {
+                if (ev.pointerCount > 1 || hypot(ev.x - downX, ev.y - downY) > touchSlop) startMoving()
+            }
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                fingerDown = false
+                if (moving) scheduleSettle()
+            }
+        }
+    }
+
+    private fun startMoving() {
+        val view = target?.get() ?: return
+        view.removeCallbacks(settle)
+        if (!moving) {
+            moving = true
+            fadeTo(0f)
+        }
+        if (!fingerDown) scheduleSettle()
+    }
+
+    private fun scheduleSettle() {
+        val view = target?.get() ?: return
+        view.removeCallbacks(settle)
+        view.postDelayed(settle, SETTLE_MS)
+    }
+
+    private fun fadeTo(to: Float) {
+        val view = target?.get() ?: return
+        fadeAnimator?.cancel()
+        if (fade == to) return
+        fadeAnimator = ValueAnimator.ofFloat(fade, to).apply {
+            duration = FADE_MS
+            addUpdateListener {
+                fade = it.animatedValue as Float
+                apply(view, current)
+            }
+            start()
+        }
+    }
+
     fun attach(view: View, scope: LifecycleCoroutineScope) {
         if (!isSupported) return
         val preferences = Injekt.get<ReaderPreferences>()
-        var current = Settings(0, textOnly = true, ink = true)
+        target = WeakReference(view)
+        touchSlop = ViewConfiguration.get(view.context).scaledTouchSlop
+        fade = 1f
+        moving = false
         view.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> apply(v, current) }
+        // Long-strip scrolling, flings, page turns and auto-scroll all report as scrolls
+        view.viewTreeObserver.addOnScrollChangedListener {
+            if (current.strength > 0) startMoving()
+        }
         combine(
             preferences.eggikuSharpen().changes(),
             preferences.eggikuSharpenTextOnly().changes(),
@@ -184,10 +266,14 @@ object EggikuSharpen {
     private var shaderIsBasic = false
     private var shaderBroken = false
 
+    // One compiled shader, reused: the fade changes its strength every frame
+    private var cachedShader: RuntimeShader? = null
+
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun createShader(): RuntimeShader? {
         if (shaderBroken) return null
-        shaderSource?.let { return RuntimeShader(it) }
+        cachedShader?.let { return it }
+        shaderSource?.let { return RuntimeShader(it).also { shader -> cachedShader = shader } }
         val candidates = listOf(SHADER to false, BASIC_SHADER to true).flatMap { (source, basic) ->
             listOf(source to basic, source.replace("content.eval(", "sample(content, ") to basic)
         }
@@ -196,6 +282,7 @@ object EggikuSharpen {
                 return RuntimeShader(source).also {
                     shaderSource = source
                     shaderIsBasic = basic
+                    cachedShader = it
                 }
             } catch (e: IllegalArgumentException) {
                 logcat(LogPriority.WARN, e) { "Eggiku sharpen shader didn't compile" }
@@ -212,8 +299,8 @@ object EggikuSharpen {
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun applyEffect(view: View, settings: Settings) {
-        val strength = settings.strength
-        if (strength <= 0 || view.width == 0 || view.height == 0) {
+        val strength = settings.strength * fade
+        if (strength <= 0.5f || view.width == 0 || view.height == 0) {
             view.setRenderEffect(null)
             return
         }
