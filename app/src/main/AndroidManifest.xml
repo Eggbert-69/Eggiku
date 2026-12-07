@@ -670,14 +670,6 @@
         </service>
         <!-- KMK -->
 
-        <!-- KMK -->
-        <!-- Eggiku AI enhance: the upscaler runs in its own process so a GPU crash can't close the app -->
-        <service
-            android:name=".ui.reader.eggiku.EggikuEnhanceService"
-            android:exported="false"
-            android:process=":eggiku_enhance" />
-        <!-- KMK -->
-
         <service
             android:name=".extension.util.ExtensionInstallService"
             android:exported="false"

@@ -116,7 +116,7 @@ fun EggikuChapterTranslatingScreen() {
 
 /** An egg that spins, then settles with a little wobble */
 @Composable
-internal fun SpinningEgg() {
+private fun SpinningEgg() {
     val transition = rememberInfiniteTransition(label = "egg")
     val rotation by transition.animateFloat(
         initialValue = 0f,

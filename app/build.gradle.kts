@@ -116,15 +116,6 @@ android {
         }
     }
 
-    // KMK -->
-    // Eggiku AI enhance: Real-CUGAN on the phone's GPU (ncnn + Vulkan)
-    externalNativeBuild {
-        cmake {
-            path = file("src/main/cpp/CMakeLists.txt")
-        }
-    }
-    // KMK <--
-
     packaging {
         jniLibs {
             keepDebugSymbols += listOf(

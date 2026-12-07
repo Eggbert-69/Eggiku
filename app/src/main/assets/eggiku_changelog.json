@@ -1,5 +1,13 @@
 [
   {
+    "build": 71,
+    "date": "2026-12-07",
+    "changes": [
+      "AI enhance has been removed. It was too slow and unreliable to be worth it. Any enhanced pages it saved are cleared from your phone the next time you close the reader",
+      "Text-aware sharpening in the Custom filter tab is still the way to clean up blurry lettering"
+    ]
+  },
+  {
     "build": 70,
     "date": "2026-12-07",
     "changes": [

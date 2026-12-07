@@ -82,7 +82,6 @@ import eu.kanade.presentation.reader.EggikuAutoScrollIndicator
 import eu.kanade.presentation.reader.EggikuChapterTranslatingScreen
 import eu.kanade.presentation.reader.EggikuEdgeGlow
 import eu.kanade.presentation.reader.EggikuEggTimerOverlay
-import eu.kanade.presentation.reader.EggikuEnhancingScreen
 import eu.kanade.presentation.reader.EggikuGlowEdge
 import eu.kanade.presentation.reader.EggikuPeekOverlay
 import eu.kanade.presentation.reader.EggikuTiltIndicator
@@ -118,7 +117,6 @@ import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuAutoScroll
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuAutoScroller
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuChapterTranslator
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuEggTimer
-import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuEnhance
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuGuided
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuHaptics
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuPageTint
@@ -708,7 +706,15 @@ class ReaderActivity : BaseActivity() {
         EggikuAutoScroll.off()
         EggikuChapterTranslator.cancelAll()
         EggikuTranslate.release()
-        if (!isChangingConfigurations) EggikuEnhance.cancelAll()
+        // AI enhance was removed: clear out anything it left on the phone
+        if (!isChangingConfigurations) {
+            val leftovers = listOf(
+                java.io.File(cacheDir, "eggiku_enhanced"),
+                java.io.File(cacheDir, "eggiku_enhance_work"),
+                java.io.File(filesDir, "eggiku_enhance"),
+            )
+            Thread { leftovers.forEach { it.deleteRecursively() } }.start()
+        }
         // KMK <--
         viewModel.state.value.viewer?.destroy()
         config = null
@@ -724,7 +730,6 @@ class ReaderActivity : BaseActivity() {
 
     override fun onStop() {
         EggikuReaderMusicSession.onReaderStop(isFinishing = isFinishing)
-        EggikuEnhance.onReaderStop()
         lifecycleScope.launchNonCancellable { EggikuReadingLog.flush() }
         super.onStop()
     }
@@ -750,7 +755,6 @@ class ReaderActivity : BaseActivity() {
         super.onResume()
         // KMK -->
         EggikuRefreshRate.apply(this)
-        EggikuEnhance.onReaderStart()
         // KMK <--
         viewModel.restartReadTimer()
 
@@ -921,7 +925,6 @@ class ReaderActivity : BaseActivity() {
         EggikuPeekOverlay()
         EggikuTranslateOverlay()
         EggikuChapterTranslatingScreen()
-        EggikuEnhancingScreen()
         // KMK <--
     }
 
@@ -1425,7 +1428,6 @@ class ReaderActivity : BaseActivity() {
         // KMK -->
         EggikuChapterTranslator.seriesTitle = viewModel.manga?.title
         EggikuChapterTranslator.onChapters(this, viewerChapters)
-        EggikuEnhance.onChapters(this, viewerChapters)
         // KMK <--
         // SY -->
         val state = viewModel.state.value
