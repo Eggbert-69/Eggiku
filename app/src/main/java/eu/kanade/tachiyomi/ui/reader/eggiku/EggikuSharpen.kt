@@ -18,9 +18,15 @@ import uy.kohesive.injekt.api.get
 
 // KMK -->
 /**
- * Eggiku live sharpening. A small GPU shader (an unsharp mask) runs over the whole reader area,
- * after zoom, so edges of line art look crisper at any zoom level. Needs Android 13 or newer;
- * older phones simply don't get it. Strength is saved separately for folded and unfolded.
+ * Eggiku live sharpening. A small GPU shader runs over the whole reader area, after zoom, so
+ * lettering looks crisper at any zoom level. Needs Android 13 or newer; older phones simply
+ * don't get it. Strength is saved separately for folded and unfolded.
+ *
+ * "Text only" (the default) looks around each pixel for the look of a speech bubble or caption:
+ * mostly white, little colour, few mid-greys. Only there does it sharpen fully; shaded, toned and
+ * coloured artwork gets little or nothing. In every mode it sharpens brightness only (no colour
+ * fringes) and never pushes a pixel past its neighbours (no white outlines). "Ink boost" darkens
+ * near-black strokes inside text areas so small lettering reads bolder.
  */
 object EggikuSharpen {
 
@@ -35,9 +41,93 @@ object EggikuSharpen {
     private const val MAX_AMOUNT = 2.5f
     private const val RADIUS_PX = 2f
 
-    // Unsharp mask: blur the page a little, then push every pixel away from its blurred self.
-    // Tiny differences (scan grain) are left alone so noise doesn't get louder.
+    // How far (in screen pixels) it looks around each pixel to decide whether it's in a text area
+    private const val TEXT_NEAR_PX = 8f
+    private const val TEXT_FAR_PX = 16f
+
     private const val SHADER = """
+        uniform shader content;
+        uniform float amount;
+        uniform float radius;
+        uniform float2 size;
+        uniform float textOnly;
+        uniform float ink;
+        uniform float nearR;
+        uniform float farR;
+
+        float3 at(float2 p) {
+            return float3(content.eval(clamp(p, float2(0.5), size - float2(0.5))).rgb);
+        }
+
+        float lum(float3 c) {
+            return dot(c, float3(0.299, 0.587, 0.114));
+        }
+
+        // Average brightness of 8 points on a circle, also tracking the darkest and brightest
+        float ring(float2 c, float r, inout float lo, inout float hi) {
+            float sum = 0.0;
+            for (int i = 0; i < 8; i++) {
+                float a = float(i) * 0.7853982;
+                float y = lum(at(c + float2(cos(a), sin(a)) * r));
+                lo = min(lo, y);
+                hi = max(hi, y);
+                sum += y;
+            }
+            return sum / 8.0;
+        }
+
+        // Counts how much of a circle is paper-white, mid-grey (or screentone), and how colourful it is
+        float3 survey(float2 c, float r, float offset) {
+            float3 acc = float3(0.0);
+            for (int i = 0; i < 8; i++) {
+                float a = (float(i) + offset) * 0.7853982;
+                // Two points a dot-width apart, averaged: screentone dots blend into mid-grey here
+                // while white bubble paper stays white, which is how tones are told apart from text
+                float2 q = c + float2(cos(a), sin(a)) * r;
+                float3 p = (at(q - float2(1.5)) + at(q + float2(1.5))) * 0.5;
+                float y = lum(p);
+                acc.x += step(0.78, y);
+                acc.y += step(0.3, y) * (1.0 - step(0.72, y));
+                acc.z += max(p.r, max(p.g, p.b)) - min(p.r, min(p.g, p.b));
+            }
+            return acc;
+        }
+
+        half4 main(float2 c) {
+            float4 o = float4(content.eval(c));
+            float y = lum(o.rgb);
+
+            float lo = y;
+            float hi = y;
+            float nearAvg = ring(c, radius, lo, hi);
+            float lo2 = y;
+            float hi2 = y;
+            float farAvg = ring(c, radius * 2.0, lo2, hi2);
+            float blur = y * 0.25 + nearAvg * 0.5 + farAvg * 0.25;
+            float detail = y - blur;
+            float grain = smoothstep(0.004, 0.03, abs(detail));
+
+            float mask = 1.0;
+            if (textOnly > 0.5) {
+                float3 s = (survey(c, nearR, 0.0) + survey(c, farR, 0.5)) / 16.0;
+                float paper = smoothstep(0.45, 0.7, s.x);
+                float noTones = 1.0 - smoothstep(0.15, 0.35, s.y);
+                float noColour = 1.0 - smoothstep(0.08, 0.2, s.z);
+                mask = paper * noTones * noColour;
+            }
+
+            float sharp = y + detail * grain * amount * mask;
+            sharp = clamp(sharp, lo - 0.02, hi + 0.02);
+            float dark = 1.0 - smoothstep(0.15, 0.55, sharp);
+            sharp -= ink * mask * dark * sharp * 0.6;
+
+            float3 rgb = o.rgb + (sharp - y);
+            return half4(clamp(rgb, float3(0.0), float3(o.a)), o.a);
+        }
+    """
+
+    // The older, simpler filter, used only if the phone can't compile the one above
+    private const val BASIC_SHADER = """
         uniform shader content;
         uniform float amount;
         uniform float radius;
@@ -65,13 +155,20 @@ object EggikuSharpen {
         }
     """
 
+    private data class Settings(val strength: Int, val textOnly: Boolean, val ink: Boolean)
+
     fun attach(view: View, scope: LifecycleCoroutineScope) {
         if (!isSupported) return
         val preferences = Injekt.get<ReaderPreferences>()
-        var current = 0
+        var current = Settings(0, textOnly = true, ink = true)
         view.addOnLayoutChangeListener { v, _, _, _, _, _, _, _, _ -> apply(v, current) }
-        combine(preferences.eggikuSharpen().changes(), comparing) { strength, compare ->
-            if (compare) 0 else strength
+        combine(
+            preferences.eggikuSharpen().changes(),
+            preferences.eggikuSharpenTextOnly().changes(),
+            preferences.eggikuInkBoost().changes(),
+            comparing,
+        ) { strength, textOnly, ink, compare ->
+            Settings(if (compare) 0 else strength, textOnly, ink)
         }
             .onEach {
                 current = it
@@ -81,18 +178,25 @@ object EggikuSharpen {
     }
 
     // Some Android versions only understand the older "sample(shader, point)" spelling. Remember
-    // which one works; if neither does, sharpening quietly turns itself off instead of crashing.
+    // which one works; if the full filter won't compile, fall back to the basic one, and if
+    // nothing does, sharpening quietly turns itself off instead of crashing.
     private var shaderSource: String? = null
+    private var shaderIsBasic = false
     private var shaderBroken = false
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
     private fun createShader(): RuntimeShader? {
         if (shaderBroken) return null
         shaderSource?.let { return RuntimeShader(it) }
-        val legacy = SHADER.replace("content.eval(", "sample(content, ")
-        for (source in listOf(SHADER, legacy)) {
+        val candidates = listOf(SHADER to false, BASIC_SHADER to true).flatMap { (source, basic) ->
+            listOf(source to basic, source.replace("content.eval(", "sample(content, ") to basic)
+        }
+        for ((source, basic) in candidates) {
             try {
-                return RuntimeShader(source).also { shaderSource = source }
+                return RuntimeShader(source).also {
+                    shaderSource = source
+                    shaderIsBasic = basic
+                }
             } catch (e: IllegalArgumentException) {
                 logcat(LogPriority.WARN, e) { "Eggiku sharpen shader didn't compile" }
             }
@@ -101,13 +205,14 @@ object EggikuSharpen {
         return null
     }
 
-    private fun apply(view: View, strength: Int) {
+    private fun apply(view: View, settings: Settings) {
         if (!isSupported) return
-        applyEffect(view, strength)
+        applyEffect(view, settings)
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-    private fun applyEffect(view: View, strength: Int) {
+    private fun applyEffect(view: View, settings: Settings) {
+        val strength = settings.strength
         if (strength <= 0 || view.width == 0 || view.height == 0) {
             view.setRenderEffect(null)
             return
@@ -116,12 +221,24 @@ object EggikuSharpen {
             view.setRenderEffect(null)
             return
         }
-        shader.apply {
-            setFloatUniform("amount", strength / 100f * MAX_AMOUNT)
-            setFloatUniform("radius", RADIUS_PX)
-            setFloatUniform("size", view.width.toFloat(), view.height.toFloat())
+        try {
+            shader.apply {
+                setFloatUniform("amount", strength / 100f * MAX_AMOUNT)
+                setFloatUniform("radius", RADIUS_PX)
+                setFloatUniform("size", view.width.toFloat(), view.height.toFloat())
+                if (!shaderIsBasic) {
+                    setFloatUniform("textOnly", if (settings.textOnly) 1f else 0f)
+                    setFloatUniform("ink", if (settings.textOnly && settings.ink) strength / 100f else 0f)
+                    setFloatUniform("nearR", TEXT_NEAR_PX)
+                    setFloatUniform("farR", TEXT_FAR_PX)
+                }
+            }
+            view.setRenderEffect(RenderEffect.createRuntimeShaderEffect(shader, "content"))
+        } catch (e: IllegalArgumentException) {
+            logcat(LogPriority.WARN, e) { "Eggiku sharpen shader couldn't be applied" }
+            shaderBroken = true
+            view.setRenderEffect(null)
         }
-        view.setRenderEffect(RenderEffect.createRuntimeShaderEffect(shader, "content"))
     }
 }
 // KMK <--

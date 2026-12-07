@@ -1,5 +1,16 @@
 [
   {
+    "build": 68,
+    "date": "2026-12-07",
+    "changes": [
+      "Sharpening is now text-aware: with the new \"Text only\" option (on by default) it sharpens speech bubbles and captions and leaves the artwork alone",
+      "No more white outlines or colour fringes: sharpening never pushes a pixel past its neighbours and only touches brightness, in both modes",
+      "Screentones and shaded or coloured areas are skipped in Text only mode, so they don't shimmer when you zoom",
+      "New Ink boost option darkens the lettering a little so small text reads bolder. It follows the sharpening slider",
+      "Turn off Text only to sharpen the whole page like before. Find it all in reader settings, Custom filter tab"
+    ]
+  },
+  {
     "build": 67,
     "date": "2026-12-06",
     "changes": [

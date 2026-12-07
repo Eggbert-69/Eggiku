@@ -114,6 +114,12 @@ class ReaderPreferences(
 
     fun eggikuSharpenUnfolded() = preferenceStore.getInt("eggiku_sharpen_unfolded", 0)
 
+    // Sharpen only text areas (speech bubbles, captions) and leave artwork alone; on by default
+    fun eggikuSharpenTextOnly() = preferenceStore.getBoolean("eggiku_sharpen_text_only", true)
+
+    // Darkens near-black strokes in text areas so small lettering reads bolder
+    fun eggikuInkBoost() = preferenceStore.getBoolean("eggiku_ink_boost", true)
+
     // Long strip pages kept at full resolution so pinch-zoom stays sharp. On by default unfolded,
     // where pages are most often zoomed; costs more memory on very long strips.
     fun eggikuFullResPages() = if (EggikuFoldState.isUnfolded()) eggikuFullResUnfolded() else eggikuFullResFolded()

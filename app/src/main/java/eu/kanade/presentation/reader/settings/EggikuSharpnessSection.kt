@@ -60,6 +60,18 @@ internal fun EggikuSharpnessSection(screenModel: ReaderSettingsScreenModel) {
     )
 
     if (sharpen > 0) {
+        val textOnly by prefs.eggikuSharpenTextOnly().collectAsState()
+        CheckboxItem(
+            label = stringResource(KMR.strings.eggiku_sharpen_text_only),
+            pref = prefs.eggikuSharpenTextOnly(),
+        )
+        if (textOnly) {
+            CheckboxItem(
+                label = stringResource(KMR.strings.eggiku_ink_boost),
+                pref = prefs.eggikuInkBoost(),
+            )
+        }
+
         DisposableEffect(Unit) { onDispose { EggikuSharpen.comparing.value = false } }
         OutlinedCard(
             modifier = Modifier

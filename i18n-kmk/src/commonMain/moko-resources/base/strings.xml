@@ -597,6 +597,8 @@
     <string name="eggiku_off">Off</string>
     <string name="eggiku_hold_to_compare">Hold to compare</string>
     <string name="eggiku_sharpen_unsupported">Live sharpening needs Android 13 or newer.</string>
+    <string name="eggiku_sharpen_text_only">Text only (leave the artwork alone)</string>
+    <string name="eggiku_ink_boost">Ink boost (bolder lettering in text areas)</string>
     <string name="eggiku_one_hand_mode">One-hand mode (all controls at the bottom)</string>
     <string name="eggiku_skip_warning">Warn when I skip a chapter</string>
     <string name="eggiku_skipped_title">You skipped a chapter</string>
