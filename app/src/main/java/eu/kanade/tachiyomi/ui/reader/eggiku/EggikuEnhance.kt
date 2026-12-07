@@ -84,7 +84,6 @@ object EggikuEnhance {
 
     val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
 
-
     private val preferenceStore: PreferenceStore by lazy { Injekt.get() }
 
     /** Most space saved enhanced pages may take, in MB */
