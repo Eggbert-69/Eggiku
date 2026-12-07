@@ -1178,6 +1178,27 @@
     <string name="translate_chapter_offline">Translating with the quick offline translator</string>
     <string name="translate_chapter_skip">Skip and start reading</string>
     <string name="translate_chapter_skip_hint">Pages get quick translations right away, and switch to the better ones when the chapter is done</string>
+    <!-- AI enhance -->
+    <string name="enhance_heading">AI enhance</string>
+    <string name="enhance_summary">Redraws this chapter\'s small pages at twice the size, keeping screentones close to the original. Runs on your phone</string>
+    <string name="enhance_unsupported">AI enhance isn\'t available on this phone</string>
+    <string name="enhance_button">Enhance this chapter</string>
+    <string name="enhance_button_again">Enhance any missed pages</string>
+    <string name="enhance_done">%1$d pages enhanced and saved</string>
+    <string name="enhance_none_needed">No pages needed it: they\'re already as big as your screen</string>
+    <string name="enhance_failed">Enhancing didn\'t work this time. Try again</string>
+    <string name="enhance_hold_to_compare">Hold to see the original</string>
+    <string name="enhance_chapter_title">Enhancing…</string>
+    <string name="enhance_chapter_loading">Getting the pages ready</string>
+    <string name="enhance_chapter_page">Page %1$d of %2$d</string>
+    <string name="enhance_chapter_paused">Paused while your phone cools down</string>
+    <string name="enhance_chapter_skip">Skip and start reading</string>
+    <string name="enhance_chapter_skip_hint">Pages keep enhancing in the background and switch over as each one is done</string>
+    <string name="enhance_cache_limit">Space for enhanced pages</string>
+    <string name="enhance_cache_limit_summary">Up to %1$s. The chapters you opened longest ago are cleared first</string>
+    <string name="enhance_clear_saved">Clear enhanced pages</string>
+    <string name="enhance_clear_saved_summary">Using %1$s</string>
+    <string name="enhance_cleared">Enhanced pages cleared</string>
     <string name="shelf_finished_one">%1$s finished! About %2$s to read.</string>
     <string name="shelf_second_chance_title">Maybe give these another shot?</string>
     <string name="shelf_time_minutes">%1$d min</string>

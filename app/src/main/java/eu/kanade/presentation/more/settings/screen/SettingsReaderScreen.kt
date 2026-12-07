@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more.settings.screen
 
+import android.text.format.Formatter
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.SegmentedButton
@@ -9,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -25,6 +27,7 @@ import eu.kanade.presentation.more.settings.PreferenceScaffold
 import eu.kanade.presentation.theme.EggikuFont
 import eu.kanade.presentation.util.LocalBackPress
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuChapterTranslator
+import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuEnhance
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuGemini
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuTranslate
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderBottomButton
@@ -186,6 +189,7 @@ object SettingsReaderScreen : SearchableSettings {
             getDisplayGroup(readerPreferences = readerPref),
             // KMK -->
             getEggikuTranslateGroup(),
+            getEggikuEnhanceGroup(),
             // KMK <--
             getEInkGroup(readerPreferences = readerPref),
             getReadingGroup(readerPreferences = readerPref),
@@ -334,6 +338,52 @@ object SettingsReaderScreen : SearchableSettings {
                     onClick = {
                         EggikuChapterTranslator.clearSaved(context)
                         context.toast(KMR.strings.translate_cleared)
+                    },
+                ),
+            ),
+        )
+    }
+    // KMK <--
+
+    // KMK -->
+    /** Eggiku AI enhance: how much space saved enhanced pages may use, and a way to clear them */
+    @Composable
+    private fun getEggikuEnhanceGroup(): Preference.PreferenceGroup {
+        val context = LocalContext.current
+        var used by remember { mutableLongStateOf(EggikuEnhance.savedBytes(context)) }
+        return Preference.PreferenceGroup(
+            title = stringResource(KMR.strings.enhance_heading),
+            preferenceItems = persistentListOf(
+                Preference.PreferenceItem.ListPreference(
+                    preference = EggikuEnhance.cacheLimitMb(),
+                    entries = persistentMapOf(
+                        512 to "512 MB",
+                        1024 to "1 GB",
+                        2048 to "2 GB",
+                        4096 to "4 GB",
+                        8192 to "8 GB",
+                    ),
+                    title = stringResource(KMR.strings.enhance_cache_limit),
+                    subtitleProvider = { value, entries ->
+                        stringResource(KMR.strings.enhance_cache_limit_summary, entries[value].orEmpty())
+                    },
+                    onValueChanged = {
+                        EggikuEnhance.cacheLimitMb().set(it)
+                        EggikuEnhance.trimCache(context)
+                        used = EggikuEnhance.savedBytes(context)
+                        true
+                    },
+                ),
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(KMR.strings.enhance_clear_saved),
+                    subtitle = stringResource(
+                        KMR.strings.enhance_clear_saved_summary,
+                        Formatter.formatShortFileSize(context, used),
+                    ),
+                    onClick = {
+                        EggikuEnhance.clearSaved(context)
+                        used = 0L
+                        context.toast(KMR.strings.enhance_cleared)
                     },
                 ),
             ),
