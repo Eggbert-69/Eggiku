@@ -35,6 +35,9 @@ fun OnboardingScreen(
     val steps = remember {
         listOf(
             ThemeStep(),
+            // KMK -->
+            GuiStep(),
+            // KMK <--
             StorageStep(),
             PermissionStep(),
             GuidesStep(onRestoreBackup = onRestoreBackup),

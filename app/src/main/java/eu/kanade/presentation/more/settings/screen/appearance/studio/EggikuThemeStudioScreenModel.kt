@@ -22,6 +22,7 @@ import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.presentation.theme.EggikuCustomTheme
 import eu.kanade.presentation.theme.EggikuCustomThemes
 import eu.kanade.presentation.theme.EggikuFont
+import eu.kanade.presentation.theme.EggikuGuiApply
 import eu.kanade.presentation.theme.EggikuThemeCodec
 import eu.kanade.presentation.theme.EggikuThemeColorRole
 import eu.kanade.presentation.theme.EggikuThemeRoles
@@ -303,6 +304,15 @@ class EggikuThemeStudioScreenModel(
         prefs.matteTexture().set(style.texture)
         prefs.matteTextureStrength().set(style.textureStrength)
         removeUnusedPictures(style.backgroundImage)
+        EggikuGuiApply.afterCustomizerSaved(
+            corners = style.corners,
+            glass = style.glass,
+            glassStrength = style.glassStrength,
+            glassTint = style.glassTint,
+            flatTabBar = style.flatTabBar,
+            compactLists = style.compactLists,
+            topBar = style.topBar,
+        )
         mutableState.update { it.copy(savedStyle = style) }
     }
 

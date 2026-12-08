@@ -18,6 +18,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
 import com.materialkolor.DynamicMaterialExpressiveTheme
@@ -136,6 +138,7 @@ import tachiyomi.presentation.core.components.LocalLargeBadges
 import tachiyomi.presentation.core.components.material.EggikuBackground
 import tachiyomi.presentation.core.components.material.EggikuBackgroundStyle
 import tachiyomi.presentation.core.components.material.EggikuCorners
+import tachiyomi.presentation.core.components.material.EggikuGuiLook
 import tachiyomi.presentation.core.components.material.EggikuMotion
 import tachiyomi.presentation.core.components.material.EggikuMotionSpeed
 import tachiyomi.presentation.core.components.material.EggikuTexture
@@ -143,6 +146,7 @@ import tachiyomi.presentation.core.components.material.LocalEggikuBackground
 import tachiyomi.presentation.core.components.material.LocalEggikuCompactLists
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.LocalEggikuFlatTabBar
+import tachiyomi.presentation.core.components.material.LocalEggikuGui
 import tachiyomi.presentation.core.components.material.LocalEggikuMatte
 import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.material.LocalEggikuTexture
@@ -169,8 +173,9 @@ fun TachiyomiTheme(
         // KMK -->
         appTheme = appTheme ?: uiPreferences.effectiveTheme(isSystemInDarkTheme()),
         // KMK <--
-        isAmoled = amoled ?: uiPreferences.themeDarkAmoled().get(),
         // KMK -->
+        // GUIs like Midnight Ink are true black on every theme
+        isAmoled = amoled ?: uiPreferences.eggikuTrueBlack(),
         content = { GlassProvider(content) },
         // KMK <--
     )
@@ -192,7 +197,7 @@ fun TachiyomiTheme(
         TachiyomiTheme(appTheme, amoled, content)
     } else {
         val uiPreferences = Injekt.get<UiPreferences>()
-        val isAmoled = amoled ?: uiPreferences.themeDarkAmoled().get()
+        val isAmoled = amoled ?: uiPreferences.eggikuTrueBlack()
         DynamicMaterialExpressiveTheme(
             seedColor = seedColor,
             isAmoled = isAmoled,
@@ -211,6 +216,9 @@ private fun GlassProvider(content: @Composable () -> Unit) {
     // Matte themes are solid all the way: no glass, and a texture if you picked one
     val isDark = isSystemInDarkTheme()
     val matte = remember(isDark) { uiPreferences.effectiveTheme(isDark).isMatte }
+    // The picked GUI (Settings > Appearance > GUI) sets the look; Custom uses the customizer's Style
+    val gui = remember { uiPreferences.effectiveGui() }
+    val guiLook = gui.look
     val glassEnabled = remember(matte) { uiPreferences.glassEffect().get() && !matte }
     val texture = remember(matte) {
         if (matte) {
@@ -223,14 +231,14 @@ private fun GlassProvider(content: @Composable () -> Unit) {
         .collectAsState(initial = Injekt.get<LibraryPreferences>().largeBadges().get())
     // Theme customizer > Style. Read once: the customizer previews changes itself and restarts the screen to
     // apply them, so nothing at the root of the app changes while you're using it
-    val corners = remember { uiPreferences.eggikuCorners().get() }
-    val glassStrength = remember { uiPreferences.glassStrength().get() }
-    val flatTabBar = remember { uiPreferences.flatTabBar().get() }
-    val compactLists = remember { uiPreferences.compactLists().get() }
-    val glassTint = remember { uiPreferences.glassTint().get() }
+    val corners = remember { guiLook?.corners ?: uiPreferences.eggikuCorners().get() }
+    val glassStrength = remember { guiLook?.glassStrength ?: uiPreferences.glassStrength().get() }
+    val flatTabBar = remember { guiLook?.flatTabBar ?: uiPreferences.flatTabBar().get() }
+    val compactLists = remember { guiLook?.compactLists ?: uiPreferences.compactLists().get() }
+    val glassTint = remember { guiLook?.glassTint ?: uiPreferences.glassTint().get() }
     val glassGrain = remember { uiPreferences.glassGrain().get() }
-    val topBar = remember { uiPreferences.topBarStyle().get() }
-    val background = remember { uiPreferences.eggikuBackground() }
+    val topBar = remember { guiLook?.topBar ?: uiPreferences.topBarStyle().get() }
+    val background = remember { uiPreferences.eggikuBackground().forGui(guiLook, uiPreferences) }
     // Motion tab; the phone's "Remove animations" turns all of it off
     val systemStill = rememberReduceMotion()
     val motion = remember(systemStill) {
@@ -251,20 +259,28 @@ private fun GlassProvider(content: @Composable () -> Unit) {
         LocalEggikuMotion provides motion,
         LocalEggikuMatte provides matte,
         LocalEggikuTexture provides texture,
+        LocalEggikuGui provides gui,
     ) {
-        EggikuEffectsProvider { GlassContent(glassEnabled, corners, content) }
+        EggikuEffectsProvider { GlassContent(glassEnabled, corners, guiLook?.serif == true, content) }
     }
 }
 
 @Composable
-private fun GlassContent(glassEnabled: Boolean, corners: EggikuCorners, content: @Composable () -> Unit) {
+private fun GlassContent(
+    glassEnabled: Boolean,
+    corners: EggikuCorners,
+    serif: Boolean,
+    content: @Composable () -> Unit,
+) {
     val font = remember { Injekt.get<UiPreferences>().eggikuFont().get() }
     val textScale = remember { Injekt.get<UiPreferences>().textScale().get() / 100f }
     MaterialTheme(
         colorScheme = MaterialTheme.colorScheme,
         // Corners on cards, covers, menus, sheets and dialogs, as picked in the theme customizer
         shapes = eggikuShapes(corners, glassEnabled, MaterialTheme.shapes),
-        typography = EggikuFonts.apply(MaterialTheme.typography, font).eggikuScaled(textScale),
+        typography = EggikuFonts.apply(MaterialTheme.typography, font)
+            .let { if (serif) it.eggikuSerifHeadings() else it }
+            .eggikuScaled(textScale),
         content = { EggikuTapProvider(content) },
     )
 }
@@ -292,6 +308,32 @@ fun UiPreferences.eggikuBackground(): EggikuBackground? {
         blur = backgroundBlur().get(),
         dim = backgroundDim().get(),
     ).takeIf { it.visible }
+}
+
+/** The background a GUI wants: its color clouds, or plain. A picture of your own always stays */
+private fun EggikuBackground?.forGui(look: EggikuGuiLook?, prefs: UiPreferences): EggikuBackground? {
+    if (look == null || this?.style == EggikuBackgroundStyle.PICTURE) return this
+    if (!look.mesh) return null
+    return EggikuBackground(
+        style = EggikuBackgroundStyle.MESH,
+        imagePath = null,
+        blur = prefs.backgroundBlur().get(),
+        dim = prefs.backgroundDim().get(),
+    )
+}
+
+/** Serif headings and titles, for GUIs like Midnight Ink; body text stays as it is */
+fun Typography.eggikuSerifHeadings(): Typography {
+    fun TextStyle.serif() = copy(fontFamily = FontFamily.Serif, fontWeight = FontWeight.Normal)
+    return copy(
+        displayLarge = displayLarge.serif(),
+        displayMedium = displayMedium.serif(),
+        displaySmall = displaySmall.serif(),
+        headlineLarge = headlineLarge.serif(),
+        headlineMedium = headlineMedium.serif(),
+        headlineSmall = headlineSmall.serif(),
+        titleLarge = titleLarge.serif(),
+    )
 }
 
 /** Every text style made [scale] times bigger (1 = as designed) */

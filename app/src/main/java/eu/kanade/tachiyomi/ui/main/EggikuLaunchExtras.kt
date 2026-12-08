@@ -38,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import eu.kanade.domain.base.BasePreferences
+import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.presentation.more.settings.screen.appearance.EggikuGuiPrompt
 import eu.kanade.tachiyomi.data.eggikuupdate.EggikuUpdates
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -71,6 +73,8 @@ fun EggikuLaunchExtras(isLaunch: Boolean, ready: Boolean, onOpenUpdates: () -> U
     // Last in line: offer the tour once, after onboarding, the update prompt and the seasonal icon
     var offerTour by rememberSaveable { mutableStateOf(isLaunch && !EggikuTutorial.offeredPref().get()) }
     val onboarded by remember { Injekt.get<BasePreferences>().shownOnboardingFlow() }.collectAsState()
+    // The update that brings GUIs asks once which one you'd like
+    val guiAsked by remember { Injekt.get<UiPreferences>().eggikuGuiAsked() }.collectAsState()
 
     LaunchedEffect(Unit) {
         if (checked) return@LaunchedEffect
@@ -129,6 +133,12 @@ fun EggikuLaunchExtras(isLaunch: Boolean, ready: Boolean, onOpenUpdates: () -> U
             EggikuAppIcons.markIntroduced(icon)
             seasonIcon = null
         }
+        return
+    }
+
+    if (onboarded && !guiAsked) {
+        val theme = remember { Injekt.get<UiPreferences>().appTheme().get() }
+        EggikuGuiPrompt(themeName = theme.titleRes?.let { stringResource(it) } ?: theme.name) {}
         return
     }
 

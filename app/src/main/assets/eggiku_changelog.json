@@ -1,5 +1,19 @@
 [
   {
+    "build": 74,
+    "date": "2026-12-08",
+    "changes": [
+      "New GUI picker at the top of Settings, Appearance: seven looks for the whole app. Floating Islands, Midnight Ink, Aurora Glass, Ink Glass, Night Aurora, Pearl Islands and Gallery",
+      "A GUI sets the shape, glass and layout of every screen. Your theme still sets the colours, so every GUI works with every theme",
+      "Midnight Ink, Ink Glass and Gallery use serif headings. Midnight Ink, Ink Glass, Night Aurora and Gallery are true black. Aurora Glass and Pearl Islands are light",
+      "Gallery puts the series you're reading in the spotlight at the top of the Library: one big cover glowing in its own colour, a Resume button and a strip of the others",
+      "Day and night pair: use Pearl Islands in the daytime and your GUI at night, on the dark mode schedule's hours",
+      "After this update you're asked once which GUI you'd like, and new users pick one during setup. Keep my current look leaves everything as it was",
+      "Changing Style in the theme customizer switches you to Custom so your own choices show",
+      "Eggling: new Starve the child switch. While it's on, chapters you read don't feed it, so it keeps its look. Chapters read while it's starved never count"
+    ]
+  },
+  {
     "build": 73,
     "date": "2026-12-08",
     "changes": [

@@ -128,12 +128,11 @@ fun EgglingState.titleText(context: Context): String {
     return if (hatched) context.stringResource(KMR.strings.eggling_title_level, name, level) else name
 }
 
-fun EgglingState.moodText(context: Context): String =
-    if (hatched) {
-        context.stringResource(mood().text())
-    } else {
-        context.stringResource(KMR.strings.eggling_mood_egg, chaptersToHatch)
-    }
+fun EgglingState.moodText(context: Context): String = when {
+    save.starved -> context.stringResource(KMR.strings.eggling_mood_starved)
+    hatched -> context.stringResource(mood().text())
+    else -> context.stringResource(KMR.strings.eggling_mood_egg, chaptersToHatch)
+}
 
 @Composable
 private fun EgglingState.title(): String {
@@ -142,8 +141,11 @@ private fun EgglingState.title(): String {
 }
 
 @Composable
-private fun EgglingState.moodLine(): String =
-    if (hatched) stringResource(mood().text()) else stringResource(KMR.strings.eggling_mood_egg, chaptersToHatch)
+private fun EgglingState.moodLine(): String = when {
+    save.starved -> stringResource(KMR.strings.eggling_mood_starved)
+    hatched -> stringResource(mood().text())
+    else -> stringResource(KMR.strings.eggling_mood_egg, chaptersToHatch)
+}
 
 /** Your Eggling on the More tab */
 @Composable
@@ -477,6 +479,12 @@ private fun Outfits(state: EgglingState) {
             checked = state.save.readerCameo,
             onChange = { on -> Eggling.update { it.copy(readerCameo = on) } },
         )
+        SwitchLine(
+            title = stringResource(KMR.strings.eggling_starve),
+            subtitle = stringResource(KMR.strings.eggling_starve_summary),
+            checked = state.save.starved,
+            onChange = { on -> Eggling.setStarved(on) },
+        )
     }
 }
 
@@ -508,7 +516,12 @@ private fun OutfitChip(label: String, selected: Boolean, locked: Boolean, onClic
 }
 
 @Composable
-private fun SwitchLine(title: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+private fun SwitchLine(
+    title: String,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit,
+    subtitle: String? = null,
+) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -518,7 +531,16 @@ private fun SwitchLine(title: String, checked: Boolean, onChange: (Boolean) -> U
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = title, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(text = title, style = MaterialTheme.typography.bodyLarge)
+            if (subtitle != null) {
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
         Switch(checked = checked, onCheckedChange = onChange)
     }
 }

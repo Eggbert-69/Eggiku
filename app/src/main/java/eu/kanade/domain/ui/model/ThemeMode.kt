@@ -2,6 +2,7 @@ package eu.kanade.domain.ui.model
 
 import androidx.appcompat.app.AppCompatDelegate
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.presentation.theme.EggikuGuiApply
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.time.LocalTime
@@ -18,6 +19,13 @@ enum class ThemeMode {
 }
 
 fun setAppCompatDelegateThemeMode(themeMode: ThemeMode) {
+    // KMK -->
+    // A picked GUI is light or dark by design
+    EggikuGuiApply.nightMode()?.let {
+        AppCompatDelegate.setDefaultNightMode(it)
+        return
+    }
+    // KMK <--
     AppCompatDelegate.setDefaultNightMode(
         when (themeMode) {
             ThemeMode.LIGHT -> AppCompatDelegate.MODE_NIGHT_NO

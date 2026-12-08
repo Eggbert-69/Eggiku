@@ -80,6 +80,10 @@ data class EgglingVisitor(
     val outfit: String = "",
 )
 
+/** A stretch of time when the Eggling wasn't fed; chapters read in it never count */
+@Serializable
+data class EgglingFast(val from: Long, val to: Long)
+
 @Serializable
 data class EgglingSave(
     val name: String = "",
@@ -91,7 +95,17 @@ data class EgglingSave(
     val pets: Int = 0,
     /** Friends' Egglings, from their codes */
     val visitors: List<EgglingVisitor> = emptyList(),
-)
+    /** "Starve the child": when it stopped eating (0 when it's eating), so its look stays the same */
+    val starvedSince: Long = 0L,
+    /** Earlier times it was starved */
+    val fasts: List<EgglingFast> = emptyList(),
+) {
+    val starved: Boolean get() = starvedSince > 0L
+
+    /** Whether a chapter read at [at] fed it */
+    fun ate(at: Long): Boolean =
+        at >= bornAt && !(starved && at >= starvedSince) && fasts.none { at >= it.from && at < it.to }
+}
 
 /** Your Eggling, worked out from your save and your reading since it was laid */
 data class EgglingState(
@@ -138,7 +152,8 @@ data class EgglingState(
         val hour = Instant.ofEpochMilli(now).atZone(ZoneId.systemDefault()).hour
         val since = now - lastAteAt
         return when {
-            !hatched -> EgglingMood.CONTENT
+            // Starved: frozen as it was, not getting hungrier or grumpier
+            !hatched || save.starved -> EgglingMood.CONTENT
             lastAteAt > 0 && since < CHEER_MS -> EgglingMood.CHEERING
             hour in 0..5 -> EgglingMood.SLEEPING
             lastAteAt == 0L || since > 7 * DAY_MS -> EgglingMood.GRUMPY
@@ -158,6 +173,7 @@ data class EgglingState(
 
 /** Eggiku's pet: hatches from reading, grows by genre, gets hungry when you stop */
 object Eggling {
+    private const val MAX_FASTS = 200
     private val store: PreferenceStore by lazy { Injekt.get() }
     private val json = Json { ignoreUnknownKeys = true }
     private fun pref() = store.getString("eggiku_eggling", "")
@@ -181,9 +197,31 @@ object Eggling {
         mutableState.update { it?.copy(save = next) }
     }
 
+    /**
+     * "Starve the child": while on, chapters you read don't feed it, so it keeps its look (stage,
+     * level, colors). Turning it off feeds it again from then on; chapters read while starved never count.
+     */
+    fun setStarved(starved: Boolean) {
+        val now = System.currentTimeMillis()
+        update { save ->
+            when {
+                starved && !save.starved -> save.copy(starvedSince = now)
+                !starved && save.starved -> save.copy(
+                    starvedSince = 0L,
+                    fasts = (save.fasts + EgglingFast(save.starvedSince, now)).takeLast(MAX_FASTS),
+                )
+                else -> save
+            }
+        }
+        launchIO {
+            runCatching { refresh() }
+            EgglingWidgetBridge.update()
+        }
+    }
+
     /** A new egg: everything starts again from your next chapter */
     fun startOver() {
-        val fresh = save().copy(bornAt = System.currentTimeMillis(), outfit = "", pets = 0)
+        val fresh = save().copy(bornAt = System.currentTimeMillis(), outfit = "", pets = 0, fasts = emptyList())
         write(fresh)
         mutableState.value = EgglingState(fresh, 0, 0L, emptyMap())
     }
@@ -196,7 +234,7 @@ object Eggling {
             write(save)
         }
         val reads = runCatching { EggikuHistoryReads.load() }.getOrNull()
-        val lines = reads?.bySeries?.values?.flatten().orEmpty().filter { it.at >= save.bornAt }
+        val lines = reads?.bySeries?.values?.flatten().orEmpty().filter { save.ate(it.at) }
         val mangaRepository = Injekt.get<MangaRepository>()
         val traits = mutableMapOf<EgglingTrait, Int>()
         lines.groupBy { it.mangaId }.forEach { (mangaId, chapters) ->
@@ -217,6 +255,8 @@ object EgglingEvents {
     val ate: SharedFlow<Unit> = mutableAte.asSharedFlow()
 
     fun chapterEaten() {
+        // Starved: no "Nom!" and nothing changes
+        if (Eggling.save().starved) return
         mutableAte.tryEmit(Unit)
         launchIO {
             // Give the history a moment to save

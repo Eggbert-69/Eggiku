@@ -16,6 +16,7 @@ import tachiyomi.presentation.core.components.material.EggikuBackgroundStyle
 import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuEffectColors
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
+import tachiyomi.presentation.core.components.material.EggikuGui
 import tachiyomi.presentation.core.components.material.EggikuTextureKind
 import tachiyomi.presentation.core.components.material.EggikuTopBarStyle
 import java.time.format.DateTimeFormatter
@@ -194,6 +195,15 @@ class UiPreferences(
 
     /** The day (epoch day) the favorites were last shuffled */
     fun shuffleDay() = preferenceStore.getLong(Preference.appStateKey("eggiku_shuffle_day"), 0L)
+
+    /** The GUI picked in Settings > Appearance > GUI; Custom follows the theme customizer */
+    fun eggikuGui() = preferenceStore.getEnum("eggiku_gui", EggikuGui.CUSTOM)
+
+    /** Use Pearl Islands in the daytime (outside the dark schedule's hours) */
+    fun eggikuGuiDayPair() = preferenceStore.getBoolean("eggiku_gui_day_pair", false)
+
+    /** The "pick your new look" prompt was shown (or onboarding already asked) */
+    fun eggikuGuiAsked() = preferenceStore.getBoolean(Preference.appStateKey("eggiku_gui_asked"), false)
     // KMK <--
 
     fun relativeTime() = preferenceStore.getBoolean("relative_time_v2", true)
