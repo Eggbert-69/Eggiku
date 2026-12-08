@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +29,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
 import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.dp
 import eu.kanade.core.preference.PreferenceMutableState
 import eu.kanade.tachiyomi.ui.library.LibraryItem
 import kotlinx.coroutines.delay
@@ -35,7 +37,11 @@ import kotlinx.coroutines.launch
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.library.model.LibraryManga
+import tachiyomi.presentation.core.components.material.EggikuLayout
+import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.PullRefresh
+import tachiyomi.presentation.core.components.material.eggikuLayout
+import tachiyomi.presentation.core.components.material.glass
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -105,6 +111,7 @@ fun LibraryContent(
         // KMK <--
 
         val scope = rememberCoroutineScope()
+        val layout = eggikuLayout
         var isRefreshing by remember(pagerState.currentPage) { mutableStateOf(false) }
 
         // KMK -->
@@ -118,6 +125,8 @@ fun LibraryContent(
                 fadeOut(tween(160)),
         ) {
             Column {
+                // Each GUI's big Library title
+                EggikuLibraryHeader(layout = layout)
                 ContinueReadingRow(
                     items = continueReadingItems,
                     onResume = onResumeReading,
@@ -146,21 +155,54 @@ fun LibraryContent(
                 // KMK <--
             }
             // KMK -->
-            EggikuCategoryPills(
-                categories = categories,
-                pagerState = pagerState,
-                getItemCountForCategory = getItemCountForCategory,
-                onTabItemClick = {
-                    scope.launch {
-                        pagerState.animateScrollToPage(it)
-                    }
-                },
-                onLongClickCategory = { colorPickFor = it },
-            )
+            // Ink: text tabs on a thin line; Aurora: one segmented glass control; the rest: colour pills
+            val onCategoryClick: (Int) -> Unit = {
+                scope.launch {
+                    pagerState.animateScrollToPage(it)
+                }
+            }
+            when {
+                layout.isInk -> EggikuInkCategoryTabs(
+                    categories = categories,
+                    pagerState = pagerState,
+                    getItemCountForCategory = getItemCountForCategory,
+                    onTabItemClick = onCategoryClick,
+                    onLongClickCategory = { colorPickFor = it },
+                )
+                layout == EggikuLayout.AURORA -> EggikuSegmentedCategories(
+                    categories = categories,
+                    pagerState = pagerState,
+                    getItemCountForCategory = getItemCountForCategory,
+                    onTabItemClick = onCategoryClick,
+                    onLongClickCategory = { colorPickFor = it },
+                )
+                else -> EggikuCategoryPills(
+                    categories = categories,
+                    pagerState = pagerState,
+                    getItemCountForCategory = getItemCountForCategory,
+                    onTabItemClick = onCategoryClick,
+                    onLongClickCategory = { colorPickFor = it },
+                )
+            }
             // KMK <--
         }
 
         PullRefresh(
+            // KMK -->
+            // Aurora GUIs: your series sit together in one frosted panel
+            modifier = if (layout == EggikuLayout.AURORA) {
+                Modifier
+                    .padding(start = 8.dp, top = 4.dp, end = 8.dp)
+                    .glass(
+                        shape = RoundedCornerShape(
+                            topStart = LocalEggikuCorners.current.bar,
+                            topEnd = LocalEggikuCorners.current.bar,
+                        ),
+                    )
+            } else {
+                Modifier
+            },
+            // KMK <--
             refreshing = isRefreshing,
             enabled = selection.isEmpty(),
             onRefresh = {

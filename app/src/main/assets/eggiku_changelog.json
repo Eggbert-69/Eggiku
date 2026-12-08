@@ -1,5 +1,17 @@
 [
   {
+    "build": 75,
+    "date": "2026-12-08",
+    "changes": [
+      "Every GUI now has its own layouts, not just its own look. Custom keeps today's layouts",
+      "Tab bar: Floating and Pearl Islands show a capsule with a labelled pill on the open tab. Midnight Ink uses words on a hairline with an underline. Aurora Glass and Night Aurora split the bar with a round search button. Ink Glass and Gallery use a slim dark pill with serif labels",
+      "Library: Islands get a greeting, a big pick up card and colour-dot categories. Ink gets a huge serif title with the date, text category tabs and numbered rows in list mode. Aurora gets a segmented category control, a big cover card and your series in one frosted panel. Gallery tiles are wider",
+      "History: Islands open with a This week card (time read, chapters, day streak and a bar for each day). Ink is a serif timeline with the time down the side. Aurora groups each day in a frosted panel. Gallery is a wall of covers with your read time",
+      "Reader menu: Islands move auto-scroll, tilt, translate, guided view and the egg timer into a glass rail on the side. Ink uses words: PREV, CHAPTERS, TRANSLATE, SETTINGS, MORE, NEXT, with a hairline that fills as you read. Aurora floats the title in a pill and puts round chapter buttons either side. Gallery shrinks it to one pill with a progress ring. More opens the slider and every other button",
+      "Series page: Islands take the cover's colour, Ink uses a big serif title over a hairline, Aurora puts the details on a glass sheet over the cover, and Gallery fills the top with the cover and a huge title"
+    ]
+  },
+  {
     "build": 74,
     "date": "2026-12-08",
     "changes": [

@@ -2282,4 +2282,18 @@
     <string name="eggling_starve">Starve the child</string>
     <string name="eggling_starve_summary">Chapters you read won\'t feed it, so it keeps its look</string>
     <string name="eggling_mood_starved">Not eating. Staying exactly as it is</string>
+    <!-- Each GUI's own layouts -->
+    <string name="gui_greeting_morning">Good morning</string>
+    <string name="gui_greeting_afternoon">Good afternoon</string>
+    <string name="gui_greeting_evening">Good evening</string>
+    <string name="gui_greeting_night">Reading late?</string>
+    <string name="gui_pick_up_title">Pick up where you left off</string>
+    <string name="gui_week_title">This week</string>
+    <string name="gui_week_time">Time read</string>
+    <string name="gui_week_streak">Day streak</string>
+    <string name="gui_reader_prev">Prev</string>
+    <string name="gui_reader_next">Next</string>
+    <string name="gui_reader_translate">Translate</string>
+    <string name="gui_reader_more">More</string>
+    <string name="gui_reader_less">Less</string>
 </resources>

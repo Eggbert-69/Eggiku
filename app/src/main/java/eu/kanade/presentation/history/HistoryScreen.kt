@@ -7,8 +7,13 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.DeleteSweep
@@ -36,8 +41,13 @@ import eu.kanade.presentation.components.AppBarActions
 import eu.kanade.presentation.components.AppBarTitle
 import eu.kanade.presentation.components.SearchToolbar
 import eu.kanade.presentation.components.relativeDateText
+import eu.kanade.presentation.history.components.EggikuHistoryCoverTile
 import eu.kanade.presentation.history.components.EggikuHistoryDropdown
+import eu.kanade.presentation.history.components.EggikuInkDayHeader
+import eu.kanade.presentation.history.components.EggikuThisWeekCard
+import eu.kanade.presentation.history.components.EggikuTimelineTime
 import eu.kanade.presentation.history.components.HistoryItem
+import eu.kanade.presentation.history.components.eggikuReadTime
 import eu.kanade.presentation.manga.components.rememberEggikuSeriesReadTimes
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.animateItemFastScroll
@@ -51,13 +61,20 @@ import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
+import tachiyomi.presentation.core.components.FastScrollLazyVerticalGrid
+import tachiyomi.presentation.core.components.material.EggikuHairline
+import tachiyomi.presentation.core.components.material.EggikuLayout
+import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.eggikuLayout
 import tachiyomi.presentation.core.components.material.eggikuListCard
+import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
 import tachiyomi.presentation.core.theme.active
+import tachiyomi.presentation.core.util.plus
 import java.time.LocalDate
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -187,40 +204,112 @@ private fun HistoryScreenContent(
     // KMK -->
     val seriesReadTimes = rememberEggikuSeriesReadTimes(history)
     val readTimeContext = LocalContext.current
+    val layout = eggikuLayout
+    val seriesReadTime: (HistoryWithRelations) -> String? = { value ->
+        seriesReadTimes[value.mangaId]
+            ?.takeIf { it >= 1_000 }
+            ?.milliseconds
+            ?.toDurationString(readTimeContext, "")
+    }
+    val select: (HistoryWithRelations, Boolean, Boolean) -> Unit = { value, isSelected, fromLongPress ->
+        onHistorySelected(
+            value,
+            HistorySelectionOptions(
+                selected = !isSelected,
+                fromLongPress = fromLongPress,
+            ),
+        )
+    }
+    // Gallery GUI: History is a wall of covers, grouped by day
+    if (layout == EggikuLayout.GALLERY) {
+        FastScrollLazyVerticalGrid(
+            columns = GridCells.Adaptive(104.dp),
+            contentPadding = contentPadding + PaddingValues(horizontal = 8.dp),
+        ) {
+            items(
+                items = history,
+                key = { "history-${it.hashCode()}" },
+                span = { item ->
+                    when (item) {
+                        is HistoryUiModel.Header -> GridItemSpan(maxLineSpan)
+                        is HistoryUiModel.Item -> GridItemSpan(1)
+                    }
+                },
+                contentType = {
+                    when (it) {
+                        is HistoryUiModel.Header -> "header"
+                        is HistoryUiModel.Item -> "item"
+                    }
+                },
+            ) { item ->
+                when (item) {
+                    is HistoryUiModel.Header -> EggikuHistoryDayHeader(
+                        day = relativeDateText(item.date),
+                        totals = eggikuDayTotals(state, item.date),
+                    )
+                    is HistoryUiModel.Item -> {
+                        val value = item.item
+                        val isSelected = remember(state.selection) { value.chapterId in state.selection }
+                        EggikuHistoryCoverTile(
+                            history = value,
+                            readTime = seriesReadTime(value),
+                            selected = isSelected,
+                            onClick = {
+                                if (selectionMode) select(value, isSelected, false) else onClickResume(value)
+                            },
+                            onLongClick = { select(value, isSelected, true) },
+                            onClickFavorite = { onClickFavorite(value) },
+                        )
+                    }
+                }
+            }
+        }
+        return
+    }
     // KMK <--
     FastScrollLazyColumn(
         contentPadding = contentPadding,
     ) {
-        items(
+        // KMK -->
+        // Islands GUIs: the week so far sits above the list
+        if (layout == EggikuLayout.ISLANDS) {
+            item(key = "eggiku-this-week", contentType = "week") {
+                EggikuThisWeekCard(byDay = state.eggikuReads.byDay)
+            }
+        }
+        // KMK <--
+        // KMK -->
+        itemsIndexed(
+            // KMK <--
             items = history,
-            key = { "history-${it.hashCode()}" },
-            contentType = {
+            key = { _, it -> "history-${it.hashCode()}" },
+            contentType = { _, it ->
                 when (it) {
                     is HistoryUiModel.Header -> "header"
                     is HistoryUiModel.Item -> "item"
                 }
             },
-        ) { item ->
+        ) { index, item ->
             when (item) {
                 is HistoryUiModel.Header -> {
                     // KMK -->
                     // The day's totals: "Today · 14 chapters · 1h 20m"
-                    val total = state.eggikuReads.byDay[item.date]
-                    val totalText = total?.let {
-                        val chapters = pluralStringResource(KMR.plurals.history_chapters_that_day, it.chapters, it.chapters)
-                        val time = if (it.timeMs >= 1_000) {
-                            " · " + it.timeMs.milliseconds.toDurationString(readTimeContext, "")
-                        } else {
-                            ""
-                        }
-                        "$chapters$time"
+                    val totalText = eggikuDayTotals(state, item.date)
+                    if (layout.isInk) {
+                        // Ink GUIs: a serif day heading over a hairline
+                        EggikuInkDayHeader(
+                            day = relativeDateText(item.date),
+                            totals = totalText,
+                            modifier = Modifier.animateItemFastScroll(),
+                        )
+                    } else {
+                        // A big day heading with the day's totals in a small pill
+                        EggikuHistoryDayHeader(
+                            day = relativeDateText(item.date),
+                            totals = totalText,
+                            modifier = Modifier.animateItemFastScroll(),
+                        )
                     }
-                    // A big day heading with the day's totals in a small pill
-                    EggikuHistoryDayHeader(
-                        day = relativeDateText(item.date),
-                        totals = totalText,
-                        modifier = Modifier.animateItemFastScroll(),
-                    )
                     // KMK <--
                 }
                 is HistoryUiModel.Item -> {
@@ -229,8 +318,8 @@ private fun HistoryScreenContent(
                     val isSelected = remember(state.selection) { value.chapterId in state.selection }
                     // KMK <--
                     // KMK -->
-                    // The entry plus its "6 chapters · 48m" dropdown share one card
-                    Column(modifier = Modifier.animateItemFastScroll().eggikuListCard()) {
+                    // The entry plus its "6 chapters · 48m" dropdown
+                    val entry: @Composable () -> Unit = {
                         // KMK <--
                         HistoryItem(
                             history = value,
@@ -238,25 +327,11 @@ private fun HistoryScreenContent(
                             // KMK -->
                             onClick = {
                                 when {
-                                    selectionMode -> onHistorySelected(
-                                        item.item,
-                                        HistorySelectionOptions(
-                                            selected = !isSelected,
-                                            fromLongPress = false,
-                                        ),
-                                    )
+                                    selectionMode -> select(value, isSelected, false)
                                     else -> onClickResume(value)
                                 }
                             },
-                            onLongClick = {
-                                onHistorySelected(
-                                    item.item,
-                                    HistorySelectionOptions(
-                                        selected = !isSelected,
-                                        fromLongPress = true,
-                                    ),
-                                )
-                            },
+                            onLongClick = { select(value, isSelected, true) },
                             // KMK <--
                             onClickDelete = { onClickDelete(value) },
                             onClickFavorite = { onClickFavorite(value) },
@@ -272,10 +347,7 @@ private fun HistoryScreenContent(
                                 },
                             hasUnread = value.unreadCount > 0,
                             usePanoramaCover = usePanoramaCover,
-                            seriesReadTime = seriesReadTimes[value.mangaId]
-                                ?.takeIf { it >= 1_000 }
-                                ?.milliseconds
-                                ?.toDurationString(readTimeContext, ""),
+                            seriesReadTime = seriesReadTime(value),
                             // KMK <--
                         )
                         // KMK -->
@@ -292,12 +364,79 @@ private fun HistoryScreenContent(
                             )
                         }
                     }
+                    when (layout) {
+                        // Ink GUIs: a timeline, with the time read down the side
+                        EggikuLayout.INK, EggikuLayout.INK_GLASS -> {
+                            val rowModifier = if (layout == EggikuLayout.INK_GLASS) {
+                                Modifier.animateItemFastScroll().eggikuListCard()
+                            } else {
+                                Modifier.animateItemFastScroll()
+                            }
+                            Column(modifier = rowModifier) {
+                                Row {
+                                    EggikuTimelineTime(
+                                        time = eggikuReadTime(value),
+                                        modifier = Modifier.width(64.dp),
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        entry()
+                                    }
+                                }
+                                if (layout == EggikuLayout.INK) {
+                                    EggikuHairline(modifier = Modifier.padding(start = 76.dp, end = 16.dp))
+                                }
+                            }
+                        }
+                        // Aurora GUIs: each day's entries share one frosted panel
+                        EggikuLayout.AURORA -> {
+                            val first = history.getOrNull(index - 1) !is HistoryUiModel.Item
+                            val last = history.getOrNull(index + 1) !is HistoryUiModel.Item
+                            val corner = LocalEggikuCorners.current.card + 4.dp
+                            val shape = RoundedCornerShape(
+                                topStart = if (first) corner else 0.dp,
+                                topEnd = if (first) corner else 0.dp,
+                                bottomStart = if (last) corner else 0.dp,
+                                bottomEnd = if (last) corner else 0.dp,
+                            )
+                            Column(
+                                modifier = Modifier
+                                    .animateItemFastScroll()
+                                    .padding(horizontal = 12.dp)
+                                    .padding(bottom = if (last) 8.dp else 0.dp)
+                                    .glass(shape = shape, outlined = false),
+                            ) {
+                                entry()
+                                if (!last) {
+                                    EggikuHairline(modifier = Modifier.padding(horizontal = 16.dp))
+                                }
+                            }
+                        }
+                        // The entry plus its dropdown share one card
+                        else -> Column(modifier = Modifier.animateItemFastScroll().eggikuListCard()) {
+                            entry()
+                        }
+                    }
                     // KMK <--
                 }
             }
         }
     }
 }
+
+// KMK -->
+@Composable
+private fun eggikuDayTotals(state: HistoryScreenModel.State, date: LocalDate): String? {
+    val context = LocalContext.current
+    val total = state.eggikuReads.byDay[date] ?: return null
+    val chapters = pluralStringResource(KMR.plurals.history_chapters_that_day, total.chapters, total.chapters)
+    val time = if (total.timeMs >= 1_000) {
+        " · " + total.timeMs.milliseconds.toDurationString(context, "")
+    } else {
+        ""
+    }
+    return "$chapters$time"
+}
+// KMK <--
 
 sealed interface HistoryUiModel {
     data class Header(val date: LocalDate) : HistoryUiModel

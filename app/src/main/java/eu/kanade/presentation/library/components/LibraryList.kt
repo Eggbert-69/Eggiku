@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -11,6 +12,8 @@ import eu.kanade.tachiyomi.ui.library.LibraryItem
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
+import tachiyomi.presentation.core.components.material.EggikuLayout
+import tachiyomi.presentation.core.components.material.eggikuLayout
 import tachiyomi.presentation.core.util.plus
 
 @Composable
@@ -24,6 +27,9 @@ internal fun LibraryList(
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,
 ) {
+    // KMK -->
+    val layout = eggikuLayout
+    // KMK <--
     FastScrollLazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding + PaddingValues(vertical = 8.dp),
@@ -38,6 +44,30 @@ internal fun LibraryList(
             }
         }
 
+        // KMK -->
+        if (layout.isInk) {
+            // Midnight Ink: numbered editorial rows with thin lines; Ink Glass: the same in glass cards
+            itemsIndexed(
+                items = items,
+                contentType = { _, _ -> "library_ink_item" },
+            ) { index, libraryItem ->
+                EggikuInkListRow(
+                    number = index + 1,
+                    item = libraryItem,
+                    glassCard = layout == EggikuLayout.INK_GLASS,
+                    isSelected = libraryItem.libraryManga.manga.id in selection,
+                    onClick = { onClick(libraryItem.libraryManga) },
+                    onLongClick = { onLongClick(libraryItem.libraryManga) },
+                    onClickContinueReading = if (onClickContinueReading != null && libraryItem.unreadCount > 0) {
+                        { onClickContinueReading(libraryItem.libraryManga) }
+                    } else {
+                        null
+                    },
+                )
+            }
+            return@FastScrollLazyColumn
+        }
+        // KMK <--
         items(
             items = items,
             contentType = { "library_list_item" },

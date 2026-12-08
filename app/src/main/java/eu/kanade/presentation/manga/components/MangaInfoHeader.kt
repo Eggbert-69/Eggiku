@@ -77,6 +77,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withLink
@@ -102,13 +104,18 @@ import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.library.service.LibraryPreferences.Companion.MANGA_NON_COMPLETED
 import tachiyomi.domain.manga.interactor.FetchInterval
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.model.asMangaCover
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
+import tachiyomi.presentation.core.components.material.EggikuHairline
+import tachiyomi.presentation.core.components.material.EggikuLayout
 import tachiyomi.presentation.core.components.material.TextButton
+import tachiyomi.presentation.core.components.material.eggikuLayout
 import tachiyomi.presentation.core.components.material.eggikuListCard
 import tachiyomi.presentation.core.components.material.eggikuPop
+import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -145,6 +152,8 @@ fun MangaInfoBox(
     // KMK -->
     val usePanoramaCover by Injekt.get<UiPreferences>().usePanoramaCoverMangaInfo().collectAsState()
     val topAlignCover by Injekt.get<UiPreferences>().topAlignCover().collectAsState()
+    // Each GUI has its own series header
+    val layout = eggikuLayout
     // KMK <--
     Box(modifier = modifier) {
         // Backdrop
@@ -180,15 +189,101 @@ fun MangaInfoBox(
                 }
                 // KMK -->
                 .background(MaterialTheme.colorScheme.surfaceTint.copy(alpha = 0.4f))
-                .blur(7.dp)
+                // Aurora GUIs: the cover shows clearly behind a glass sheet
+                .then(if (layout == EggikuLayout.AURORA) Modifier else Modifier.blur(7.dp))
                 // .blur(4.dp)
-                // KMK <--
-                .alpha(0.2f),
+                // The Islands, Ink and Gallery headers draw their own backdrop; this one only measures the cover
+                .alpha(
+                    when (layout) {
+                        EggikuLayout.AURORA -> 0.6f
+                        EggikuLayout.CLASSIC -> 0.2f
+                        else -> 0f
+                    },
+                ),
+            // KMK <--
         )
+        // KMK -->
+        // Islands GUIs: the header takes the cover's colour
+        if (layout == EggikuLayout.ISLANDS) {
+            val coverColor = remember(manga.id) { manga.asMangaCover().vibrantCoverColor }
+                ?.let { Color(it) }
+                ?: MaterialTheme.colorScheme.primary
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .background(
+                        Brush.verticalGradient(
+                            0f to coverColor.copy(alpha = 0.55f),
+                            0.6f to coverColor.copy(alpha = 0.18f),
+                            1f to MaterialTheme.colorScheme.background,
+                        ),
+                    ),
+            )
+        }
+        // KMK <--
 
         // Manga & source info
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-            if (!isTabletUi) {
+            // KMK -->
+            if (layout == EggikuLayout.AURORA && !isTabletUi) {
+                // Aurora GUIs: the details sit on a glass sheet over the cover
+                Column {
+                    Spacer(modifier = Modifier.height(appBarPadding + 120.dp))
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .glass(
+                                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                                outlined = false,
+                            )
+                            .padding(bottom = 16.dp),
+                    ) {
+                        MangaAndSourceTitlesSmall(
+                            appBarPadding = 0.dp,
+                            manga = manga,
+                            sourceName = sourceName,
+                            isStubSource = isStubSource,
+                            isSourceIncognito = isSourceIncognito,
+                            onCoverClick = onCoverClick,
+                            doSearch = doSearch,
+                            librarySearch = librarySearch,
+                            onSourceClick = onSourceClick,
+                            onCoverLoaded = onCoverLoaded,
+                            coverRatio = coverRatio,
+                            usePanoramaCover = usePanoramaCover,
+                            topAlignCover = topAlignCover,
+                        )
+                    }
+                }
+            } else if (layout == EggikuLayout.GALLERY && !isTabletUi) {
+                // Gallery GUI: the cover fills the top with the title large over it
+                Column {
+                    EggikuGalleryHero(
+                        manga = manga,
+                        appBarPadding = appBarPadding,
+                        onCoverClick = onCoverClick,
+                        doSearch = doSearch,
+                    )
+                    MangaAndSourceTitlesSmall(
+                        appBarPadding = (-8).dp,
+                        manga = manga,
+                        sourceName = sourceName,
+                        isStubSource = isStubSource,
+                        isSourceIncognito = isSourceIncognito,
+                        onCoverClick = onCoverClick,
+                        doSearch = doSearch,
+                        librarySearch = librarySearch,
+                        onSourceClick = onSourceClick,
+                        onCoverLoaded = onCoverLoaded,
+                        coverRatio = coverRatio,
+                        usePanoramaCover = usePanoramaCover,
+                        topAlignCover = topAlignCover,
+                        showCover = false,
+                        showTitle = false,
+                    )
+                }
+            } else if (!isTabletUi) {
+                // KMK <--
                 MangaAndSourceTitlesSmall(
                     appBarPadding = appBarPadding,
                     manga = manga,
@@ -206,6 +301,14 @@ fun MangaInfoBox(
                     coverRatio = coverRatio,
                     usePanoramaCover = usePanoramaCover,
                     topAlignCover = topAlignCover,
+                    // Ink GUIs: a big serif title
+                    titleStyle = when {
+                        layout.isInk -> MaterialTheme.typography.headlineMedium
+                        layout == EggikuLayout.ISLANDS -> MaterialTheme.typography.titleLarge.copy(
+                            fontWeight = FontWeight.ExtraBold,
+                        )
+                        else -> MaterialTheme.typography.titleLarge
+                    },
                     // KMK <--
                 )
             } else {
@@ -229,8 +332,71 @@ fun MangaInfoBox(
                 )
             }
         }
+        // KMK -->
+        // Ink GUIs: a hairline under the details
+        if (layout.isInk) {
+            EggikuHairline(
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(horizontal = 16.dp),
+            )
+        }
+        // KMK <--
     }
 }
+
+// KMK -->
+/** Gallery GUI: the cover across the top of the series page, fading into the page, with a huge title */
+@Composable
+private fun EggikuGalleryHero(
+    manga: Manga,
+    appBarPadding: Dp,
+    onCoverClick: () -> Unit,
+    doSearch: (query: String, global: Boolean) -> Unit,
+) {
+    val background = MaterialTheme.colorScheme.background
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(appBarPadding + 320.dp)
+            .clickableNoIndication(onClick = onCoverClick),
+    ) {
+        AsyncImage(
+            model = ImageRequest.Builder(LocalContext.current)
+                .data(manga)
+                .crossfade(true)
+                .build(),
+            contentDescription = stringResource(MR.strings.manga_cover),
+            contentScale = ContentScale.Crop,
+            modifier = Modifier
+                .matchParentSize()
+                .drawWithContent {
+                    drawContent()
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            0f to Color.Transparent,
+                            0.5f to Color.Transparent,
+                            1f to background,
+                        ),
+                    )
+                },
+        )
+        Text(
+            text = manga.title.ifBlank { stringResource(MR.strings.unknown_title) },
+            style = MaterialTheme.typography.displaySmall,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 3,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier
+                .align(Alignment.BottomStart)
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .clickableNoIndication(
+                    onClick = { if (manga.title.isNotBlank()) doSearch(manga.title, true) },
+                ),
+        )
+    }
+}
+// KMK <--
 
 @Composable
 fun MangaActionRow(
@@ -595,6 +761,9 @@ private fun MangaAndSourceTitlesSmall(
     coverRatio: MutableFloatState,
     usePanoramaCover: Boolean = false,
     topAlignCover: Boolean = false,
+    titleStyle: TextStyle = MaterialTheme.typography.titleLarge,
+    showCover: Boolean = true,
+    showTitle: Boolean = true,
     // KMK <--
 ) {
     Row(
@@ -605,7 +774,9 @@ private fun MangaAndSourceTitlesSmall(
         verticalAlignment = if (topAlignCover) Alignment.Top else Alignment.CenterVertically,
     ) {
         // KMK -->
-        if (usePanoramaCover && coverRatio.floatValue <= RatioSwitchToPanorama) {
+        if (!showCover) {
+            // The Gallery GUI shows the cover large above instead
+        } else if (usePanoramaCover && coverRatio.floatValue <= RatioSwitchToPanorama) {
             MangaCover.Panorama(
                 modifier = Modifier
                     .sizeIn(maxHeight = 100.dp)
@@ -666,6 +837,8 @@ private fun MangaAndSourceTitlesSmall(
                 // KMK -->
                 librarySearch = librarySearch,
                 onSourceClick = onSourceClick,
+                titleStyle = titleStyle,
+                showTitle = showTitle,
                 // KMK <--
             )
         }
@@ -689,6 +862,8 @@ private fun ColumnScope.MangaContentInfo(
     // KMK -->
     librarySearch: (query: String) -> Unit,
     onSourceClick: () -> Unit,
+    titleStyle: TextStyle = MaterialTheme.typography.titleLarge,
+    showTitle: Boolean = true,
     // KMK <--
 ) {
     val context = LocalContext.current
@@ -724,25 +899,32 @@ private fun ColumnScope.MangaContentInfo(
             },
         )
     }
-    // KMK <--
-    Text(
-        text = title.ifBlank { stringResource(MR.strings.unknown_title) },
-        style = MaterialTheme.typography.titleLarge,
-        modifier = Modifier.clickableNoIndication(
-            onLongClick = {
-                if (title.isNotBlank()) {
-                    // KMK -->
-                    tagSelected = title
-                    showMenu = true
-                    // KMK <--
-                }
-            },
-            onClick = { if (title.isNotBlank()) doSearch(title, true) },
-        ),
-        textAlign = textAlign,
-    )
+    // KMK -->
+    if (showTitle) {
+        // KMK <--
+        Text(
+            text = title.ifBlank { stringResource(MR.strings.unknown_title) },
+            // KMK -->
+            style = titleStyle,
+            // KMK <--
+            modifier = Modifier.clickableNoIndication(
+                onLongClick = {
+                    if (title.isNotBlank()) {
+                        // KMK -->
+                        tagSelected = title
+                        showMenu = true
+                        // KMK <--
+                    }
+                },
+                onClick = { if (title.isNotBlank()) doSearch(title, true) },
+            ),
+            textAlign = textAlign,
+        )
 
-    Spacer(modifier = Modifier.height(2.dp))
+        Spacer(modifier = Modifier.height(2.dp))
+        // KMK -->
+    }
+    // KMK <--
 
     Row(
         modifier = Modifier.secondaryItemAlpha(),

@@ -55,7 +55,9 @@ import kotlinx.coroutines.launch
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.EggikuGui
+import tachiyomi.presentation.core.components.material.EggikuLayout
 import tachiyomi.presentation.core.components.material.LocalEggikuGui
+import tachiyomi.presentation.core.components.material.eggikuLayout
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.domain.manga.model.MangaCover as MangaCoverModel
@@ -88,6 +90,21 @@ fun ContinueReadingRow(
         return
     }
 
+    // Islands and Aurora GUIs: the last one you read gets a big "pick up where you left off" card
+    val layout = eggikuLayout
+    val bigCard = layout == EggikuLayout.ISLANDS || layout == EggikuLayout.AURORA
+    if (bigCard) {
+        val first = items.first()
+        EggikuPickUpCard(
+            item = first,
+            aurora = layout == EggikuLayout.AURORA,
+            onResume = { onResume(first.libraryManga) },
+            onOpen = { onOpen(first.libraryManga.manga.id) },
+        )
+    }
+    val rowItems = if (bigCard) items.drop(1) else items
+    if (rowItems.isEmpty()) return
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -103,7 +120,7 @@ fun ContinueReadingRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(
-                items = items,
+                items = rowItems,
                 key = { "continue-reading-${it.id}" },
             ) { item ->
                 val id = item.libraryManga.id
