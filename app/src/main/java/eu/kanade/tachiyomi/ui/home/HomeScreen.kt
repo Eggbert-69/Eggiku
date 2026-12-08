@@ -118,8 +118,6 @@ import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.EggikuEffect
-import tachiyomi.presentation.core.components.material.eggikuMaterialBase
-import tachiyomi.presentation.core.components.material.eggikuMaterialPill
 import tachiyomi.presentation.core.components.material.EggikuTabMotion
 import tachiyomi.presentation.core.components.material.LocalEggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuMotion
@@ -128,6 +126,8 @@ import tachiyomi.presentation.core.components.material.LocalScaffoldExtraBottomI
 import tachiyomi.presentation.core.components.material.NavigationBar
 import tachiyomi.presentation.core.components.material.NavigationRail
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.eggikuMaterialBase
+import tachiyomi.presentation.core.components.material.eggikuMaterialPill
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get

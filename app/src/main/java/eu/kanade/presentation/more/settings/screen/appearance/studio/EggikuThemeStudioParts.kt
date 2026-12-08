@@ -72,10 +72,9 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.EggikuBackgroundLayer
 import tachiyomi.presentation.core.components.material.EggikuEffect
-import tachiyomi.presentation.core.components.material.EggikuMaterialKind
 import tachiyomi.presentation.core.components.material.EggikuEffectBackdrop
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
-import tachiyomi.presentation.core.components.material.material
+import tachiyomi.presentation.core.components.material.EggikuMaterialKind
 import tachiyomi.presentation.core.components.material.EggikuTexture
 import tachiyomi.presentation.core.components.material.EggikuTopBarStyle
 import tachiyomi.presentation.core.components.material.GlassDefaults
@@ -97,6 +96,7 @@ import tachiyomi.presentation.core.components.material.LocalGlassHazeState
 import tachiyomi.presentation.core.components.material.LocalGlassStrength
 import tachiyomi.presentation.core.components.material.LocalGlassTint
 import tachiyomi.presentation.core.components.material.glass
+import tachiyomi.presentation.core.components.material.material
 import tachiyomi.presentation.core.components.material.rememberReduceMotion
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
