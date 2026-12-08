@@ -162,13 +162,20 @@ fun Modifier.glass(
     val edgeTop = Color.White.copy(alpha = if (isDark) 0.26f else 0.70f)
     val edgeBottom = scheme.outline.copy(alpha = 0.20f)
 
-    return if (outlined) {
+    // Comic Universe themes give the glass a finish: metal, satin or arcane
+    val material = currentMaterial
+    return if (outlined && material != null) {
+        backdrop
+            .background(sheen)
+            .eggikuMaterialFinish(material, shape)
+    } else if (outlined) {
         backdrop
             .background(sheen)
             .border(0.75.dp, Brush.verticalGradient(listOf(edgeTop, edgeBottom)), shape)
     } else {
         backdrop
             .background(sheen)
+            .then(if (material != null) Modifier.eggikuMaterialFinish(material, RectangleShape, edged = false) else Modifier)
             .drawWithContent {
                 drawContent()
                 val y = size.height - 0.5.dp.toPx()

@@ -104,6 +104,30 @@ enum class AppTheme(val titleRes: StringResource?) {
     MATTE_NAVY(KMR.strings.theme_matte_navy),
     MATTE_OLIVE(KMR.strings.theme_matte_olive),
 
+    // Eggiku Comic Universe: hero colours with a metal, satin or arcane finish
+    WEB_SLINGER(KMR.strings.theme_cu_web_slinger),
+    ARC_REACTOR(KMR.strings.theme_cu_arc_reactor),
+    VIBRANIUM(KMR.strings.theme_cu_vibranium),
+    MYSTIC_SANCTUM(KMR.strings.theme_cu_mystic_sanctum),
+    SYMBIOSIS(KMR.strings.theme_cu_symbiosis),
+    WEAPON_X(KMR.strings.theme_cu_weapon_x),
+    CHAOS_HEX(KMR.strings.theme_cu_chaos_hex),
+    LUNAR_VENGEANCE(KMR.strings.theme_cu_lunar_vengeance),
+    GOTHAM_PROTOCOL(KMR.strings.theme_cu_gotham_protocol),
+    SOLAR_SENTINEL(KMR.strings.theme_cu_solar_sentinel),
+    AMAZONIAN_LEGACY(KMR.strings.theme_cu_amazonian_legacy),
+    SPEED_FORCE(KMR.strings.theme_cu_speed_force),
+    EMERALD_OATH(KMR.strings.theme_cu_emerald_oath),
+    LAST_LAUGH(KMR.strings.theme_cu_last_laugh),
+    BEAUTIFUL_CHAOS(KMR.strings.theme_cu_beautiful_chaos),
+    AZARATH(KMR.strings.theme_cu_azarath),
+    UNBREAKABLE(KMR.strings.theme_cu_unbreakable),
+    VILTRUM_PRIME(KMR.strings.theme_cu_viltrum_prime),
+    ATOMIC_BLOOM(KMR.strings.theme_cu_atomic_bloom),
+    COALITION_SCOUT(KMR.strings.theme_cu_coalition_scout),
+    WARBORN(KMR.strings.theme_cu_warborn),
+    IMPERIAL_RUIN(KMR.strings.theme_cu_imperial_ruin),
+
     /** Hidden until unlocked: type "wyatt" in the settings search and launch the rocket */
     GLIB_GLORB(KMR.strings.theme_glibglorb),
 
@@ -153,6 +177,32 @@ val MatteAppThemes = setOf(
 )
 
 val AppTheme.isMatte: Boolean get() = this in MatteAppThemes
+
+/** Eggiku Comic Universe themes (Marvel, DC and Invincible inspired) */
+val ComicAppThemes = setOf(
+    AppTheme.WEB_SLINGER,
+    AppTheme.ARC_REACTOR,
+    AppTheme.VIBRANIUM,
+    AppTheme.MYSTIC_SANCTUM,
+    AppTheme.SYMBIOSIS,
+    AppTheme.WEAPON_X,
+    AppTheme.CHAOS_HEX,
+    AppTheme.LUNAR_VENGEANCE,
+    AppTheme.GOTHAM_PROTOCOL,
+    AppTheme.SOLAR_SENTINEL,
+    AppTheme.AMAZONIAN_LEGACY,
+    AppTheme.SPEED_FORCE,
+    AppTheme.EMERALD_OATH,
+    AppTheme.LAST_LAUGH,
+    AppTheme.BEAUTIFUL_CHAOS,
+    AppTheme.AZARATH,
+    AppTheme.UNBREAKABLE,
+    AppTheme.VILTRUM_PRIME,
+    AppTheme.ATOMIC_BLOOM,
+    AppTheme.COALITION_SCOUT,
+    AppTheme.WARBORN,
+    AppTheme.IMPERIAL_RUIN,
+)
 
 /** Eggiku themes that stay out of the theme list until you find them */
 val HiddenAppThemes = setOf(

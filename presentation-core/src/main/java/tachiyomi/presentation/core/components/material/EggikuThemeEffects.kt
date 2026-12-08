@@ -80,6 +80,30 @@ enum class EggikuEffect {
 
     // Wave seven
     GILDED_GLASS,
+
+    // Comic Universe: each gets a metal, satin or arcane finish (see EggikuComicMaterials)
+    WEB_SLINGER,
+    ARC_REACTOR,
+    VIBRANIUM,
+    MYSTIC_SANCTUM,
+    SYMBIOSIS,
+    WEAPON_X,
+    CHAOS_HEX,
+    LUNAR_VENGEANCE,
+    GOTHAM_PROTOCOL,
+    SOLAR_SENTINEL,
+    AMAZONIAN_LEGACY,
+    SPEED_FORCE,
+    EMERALD_OATH,
+    LAST_LAUGH,
+    BEAUTIFUL_CHAOS,
+    AZARATH,
+    UNBREAKABLE,
+    VILTRUM_PRIME,
+    ATOMIC_BLOOM,
+    COALITION_SCOUT,
+    WARBORN,
+    IMPERIAL_RUIN,
 }
 
 /** The effect for the current theme, or null when there's none or Theme effects is off */

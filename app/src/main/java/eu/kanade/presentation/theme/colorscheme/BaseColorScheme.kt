@@ -8,6 +8,11 @@ internal abstract class BaseColorScheme {
     abstract val darkScheme: ColorScheme
     abstract val lightScheme: ColorScheme
 
+    // KMK -->
+    /** A hand-tuned pure-black version, used as-is for AMOLED when a theme has one */
+    open val amoledScheme: ColorScheme? = null
+    // KMK <--
+
     // Cannot be pure black as there's content scrolling behind it
     // https://m3.material.io/components/navigation-bar/guidelines#90615a71-607e-485e-9e09-778bfc080563
     private val surfaceContainer = Color(0xFF0C0C0C)
@@ -22,6 +27,10 @@ internal abstract class BaseColorScheme {
         if (!isDark) return lightScheme
 
         if (!isAmoled) return darkScheme
+
+        // KMK -->
+        amoledScheme?.let { return it }
+        // KMK <--
 
         val amoledScheme = darkScheme.copy(
             background = Color.Black,

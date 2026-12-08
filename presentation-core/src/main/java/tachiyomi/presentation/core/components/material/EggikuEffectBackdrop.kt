@@ -201,7 +201,13 @@ private fun EggikuEffect.baseCount(): Int = when (this) {
     EggikuEffect.KITSUNE -> 8
     EggikuEffect.MANGA_INK -> 10
     EggikuEffect.GILDED_GLASS -> 14
-    else -> 8
+    // KMK -->
+    else -> when (material()) {
+        EggikuMaterialKind.ARCANE -> 18
+        EggikuMaterialKind.METAL, EggikuMaterialKind.SATIN -> 6
+        null -> 8
+    }
+    // KMK <--
 }
 
 private class FxColors(
@@ -302,6 +308,14 @@ fun EggikuEffectBackdrop(modifier: Modifier = Modifier) {
             EggikuEffect.SEA_GLASS -> drawCaustics(t, parts, colors, a)
             EggikuEffect.EGG_CARTON -> drawCartonDimples(colors, a)
             EggikuEffect.PARCHMENT_QUILL -> drawInkSpecks(t, parts, colors, a)
+            // KMK -->
+            else -> when (effect.material()) {
+                EggikuMaterialKind.ARCANE -> drawArcaneMotes(t, parts, colors, a)
+                EggikuMaterialKind.METAL -> drawMetalSheen(t, parts, colors, a, glints = true)
+                EggikuMaterialKind.SATIN -> drawMetalSheen(t, parts, colors, a, glints = false)
+                null -> Unit
+            }
+            // KMK <--
         }
     }
 }
@@ -1310,4 +1324,60 @@ internal fun EggikuTapBursts(effect: EggikuEffect, modifier: Modifier = Modifier
 }
 
 private const val BURST_MS = 800L
+// KMK <--
+
+// KMK -->
+// ---------- Comic Universe finishes ----------
+
+/** Arcane: tiny motes of light that drift up and fade, in the theme's three colours */
+private fun DrawScope.drawArcaneMotes(t: Float, parts: List<Particle>, c: FxColors, a: Float) {
+    val w = size.width
+    val h = size.height
+    parts.forEach { p ->
+        val life = (t * (0.05f + p.speed * 0.05f) + p.phase).fract()
+        // Each mote rises a little way, glowing in then out
+        val fade = sin(life * PI.toFloat())
+        val center = Offset(w * p.x, h * p.y - life * 70.dp.toPx())
+        val color = when {
+            p.pick < 0.45f -> c.primary
+            p.pick < 0.8f -> c.secondary
+            else -> c.tertiary
+        }
+        val r = (1.2f + 1.6f * p.size).dp.toPx()
+        drawCircle(color.tint(0.16f * a * fade, 0.2f), r * 3.2f, center)
+        drawCircle(color.tint(0.75f * a * fade, 0.85f), r, center)
+    }
+}
+
+/** Metal and satin: a soft band of light that sweeps across now and then; metal also catches glints */
+private fun DrawScope.drawMetalSheen(t: Float, parts: List<Particle>, c: FxColors, a: Float, glints: Boolean) {
+    val w = size.width
+    val h = size.height
+    val cycle = (t % SHEEN_SECONDS) / SHEEN_SECONDS
+    if (cycle < SHEEN_PART) {
+        val p = cycle / SHEEN_PART
+        val across = -w + p * (w + h) * 1.4f
+        val band = w * 0.3f
+        val shine = c.light.tint(0.07f * a * sin(p * PI.toFloat()), 0.1f)
+        drawRect(
+            brush = Brush.linearGradient(
+                colors = listOf(Color.Transparent, shine, Color.Transparent),
+                start = Offset(across, 0f),
+                end = Offset(across + band, band),
+            ),
+        )
+    }
+    if (!glints) return
+    parts.forEach { pt ->
+        val twinkle = sin(t * (0.9f + pt.speed) + pt.phase * TAU)
+        if (twinkle < 0.75f) return@forEach
+        val glow = (twinkle - 0.75f) / 0.25f
+        val center = Offset(w * pt.x, h * pt.y)
+        val reach = (5f + 5f * pt.size).dp.toPx() * glow
+        val spark = c.primary.tint(0.55f * a * glow, 0.6f)
+        drawLine(spark, center - Offset(reach, 0f), center + Offset(reach, 0f), 1.2f)
+        drawLine(spark, center - Offset(0f, reach * 0.6f), center + Offset(0f, reach * 0.6f), 1.2f)
+        drawCircle(c.light.tint(0.7f * a * glow, 0.8f), 1.4.dp.toPx(), center)
+    }
+}
 // KMK <--

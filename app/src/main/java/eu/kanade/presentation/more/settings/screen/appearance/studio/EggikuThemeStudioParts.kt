@@ -72,8 +72,10 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.EggikuBackgroundLayer
 import tachiyomi.presentation.core.components.material.EggikuEffect
+import tachiyomi.presentation.core.components.material.EggikuMaterialKind
 import tachiyomi.presentation.core.components.material.EggikuEffectBackdrop
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
+import tachiyomi.presentation.core.components.material.material
 import tachiyomi.presentation.core.components.material.EggikuTexture
 import tachiyomi.presentation.core.components.material.EggikuTopBarStyle
 import tachiyomi.presentation.core.components.material.GlassDefaults
@@ -224,6 +226,13 @@ internal fun EggikuEffect.description(): StringResource = when (this) {
     EggikuEffect.CLOUD_NINE -> KMR.strings.theme_studio_fx_cloud_nine
     EggikuEffect.KITSUNE -> KMR.strings.theme_studio_fx_kitsune
     EggikuEffect.GILDED_GLASS -> KMR.strings.theme_studio_fx_gildedglass
+    // KMK -->
+    else -> when (material()) {
+        EggikuMaterialKind.ARCANE -> KMR.strings.theme_studio_fx_cu_arcane
+        EggikuMaterialKind.SATIN -> KMR.strings.theme_studio_fx_cu_satin
+        else -> KMR.strings.theme_studio_fx_cu_metal
+    }
+    // KMK <--
 }
 
 internal fun EggikuEffectStrength.label(): StringResource = when (this) {

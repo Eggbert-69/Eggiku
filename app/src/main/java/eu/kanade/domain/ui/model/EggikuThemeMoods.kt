@@ -13,8 +13,8 @@ enum class EggikuThemeMood {
     MATTE,
 }
 
-/** Themes added in the latest wave, shown under "New" (the matte themes) */
-val NewAppThemes = MatteAppThemes
+/** Themes added in the latest wave, shown under "New" (the Comic Universe themes) */
+val NewAppThemes = ComicAppThemes
 
 private val cozy = setOf(
     AppTheme.MATTE_CHALKBOARD, AppTheme.MATTE_TERRACOTTA, AppTheme.MATTE_OLIVE,
@@ -31,7 +31,7 @@ private val bold = setOf(
     AppTheme.TAKO, AppTheme.INK_PAPER, AppTheme.YINYANG,
     AppTheme.OLD_ARCADE, AppTheme.DEEP_SPACE_STATION, AppTheme.VOLCANIC, AppTheme.CHERRY_COLA,
     AppTheme.MANGA_INK, AppTheme.KITSUNE, AppTheme.GILDED_GLASS,
-)
+) + ComicAppThemes
 private val calm = setOf(
     AppTheme.MATTE_GRAPHITE, AppTheme.MATTE_MOSS, AppTheme.MATTE_PAPER, AppTheme.MATTE_WHITE, AppTheme.MATTE_NAVY,
     AppTheme.DEFAULT, AppTheme.MONET, AppTheme.NORD, AppTheme.TIDAL_WAVE, AppTheme.TEALTURQUOISE,

@@ -118,6 +118,8 @@ import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.EggikuEffect
+import tachiyomi.presentation.core.components.material.eggikuMaterialBase
+import tachiyomi.presentation.core.components.material.eggikuMaterialPill
 import tachiyomi.presentation.core.components.material.EggikuTabMotion
 import tachiyomi.presentation.core.components.material.LocalEggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuMotion
@@ -453,7 +455,12 @@ object HomeScreen : Screen() {
             label = "tabPill",
         )
         val colors = MaterialTheme.colorScheme
-        val contentColor = lerp(colors.onSurfaceVariant, colors.onSecondaryContainer, amount.coerceIn(0f, 1f))
+        // KMK -->
+        // Comic Universe: the highlight is polished metal, satin or glowing, with matching text
+        val materialPill = eggikuMaterialPill()
+        val onPill = if (materialPill != null) eggikuMaterialBase().second else colors.onSecondaryContainer
+        val contentColor = lerp(colors.onSurfaceVariant, onPill, amount.coerceIn(0f, 1f))
+        // KMK <--
         // Offline: Updates and Browse need the internet, so they fade back
         val online by EggikuOffline.online.collectAsState()
         val needsInternet = !online && (tab is UpdatesTab || tab is BrowseTab)
@@ -491,7 +498,9 @@ object HomeScreen : Screen() {
                         }
                         .then(
                             // Volcanic: the highlight glows like magma
-                            if (LocalEggikuEffect.current == EggikuEffect.VOLCANIC) {
+                            if (materialPill != null) {
+                                Modifier.background(materialPill, CircleShape)
+                            } else if (LocalEggikuEffect.current == EggikuEffect.VOLCANIC) {
                                 Modifier.background(
                                     Brush.horizontalGradient(listOf(colors.primary, colors.secondary)),
                                     CircleShape,

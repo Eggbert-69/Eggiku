@@ -68,6 +68,28 @@ import eu.kanade.presentation.theme.colorscheme.MatteBlackColorScheme
 import eu.kanade.presentation.theme.colorscheme.MatteChalkboardColorScheme
 import eu.kanade.presentation.theme.colorscheme.MatteCrimsonColorScheme
 import eu.kanade.presentation.theme.colorscheme.MatteGraphiteColorScheme
+import eu.kanade.presentation.theme.colorscheme.WebSlingerColorScheme
+import eu.kanade.presentation.theme.colorscheme.ArcReactorColorScheme
+import eu.kanade.presentation.theme.colorscheme.VibraniumColorScheme
+import eu.kanade.presentation.theme.colorscheme.MysticSanctumColorScheme
+import eu.kanade.presentation.theme.colorscheme.SymbiosisColorScheme
+import eu.kanade.presentation.theme.colorscheme.WeaponXColorScheme
+import eu.kanade.presentation.theme.colorscheme.ChaosHexColorScheme
+import eu.kanade.presentation.theme.colorscheme.LunarVengeanceColorScheme
+import eu.kanade.presentation.theme.colorscheme.GothamProtocolColorScheme
+import eu.kanade.presentation.theme.colorscheme.SolarSentinelColorScheme
+import eu.kanade.presentation.theme.colorscheme.AmazonianLegacyColorScheme
+import eu.kanade.presentation.theme.colorscheme.SpeedForceColorScheme
+import eu.kanade.presentation.theme.colorscheme.EmeraldOathColorScheme
+import eu.kanade.presentation.theme.colorscheme.LastLaughColorScheme
+import eu.kanade.presentation.theme.colorscheme.BeautifulChaosColorScheme
+import eu.kanade.presentation.theme.colorscheme.AzarathColorScheme
+import eu.kanade.presentation.theme.colorscheme.UnbreakableColorScheme
+import eu.kanade.presentation.theme.colorscheme.ViltrumPrimeColorScheme
+import eu.kanade.presentation.theme.colorscheme.AtomicBloomColorScheme
+import eu.kanade.presentation.theme.colorscheme.CoalitionScoutColorScheme
+import eu.kanade.presentation.theme.colorscheme.WarbornColorScheme
+import eu.kanade.presentation.theme.colorscheme.ImperialRuinColorScheme
 import eu.kanade.presentation.theme.colorscheme.MatteMossColorScheme
 import eu.kanade.presentation.theme.colorscheme.MatteNavyColorScheme
 import eu.kanade.presentation.theme.colorscheme.MatteOliveColorScheme
@@ -482,6 +504,28 @@ private val colorSchemes: Map<AppTheme, BaseColorScheme> = mapOf(
     AppTheme.MATTE_WHITE to MatteWhiteColorScheme,
     AppTheme.MATTE_NAVY to MatteNavyColorScheme,
     AppTheme.MATTE_OLIVE to MatteOliveColorScheme,
+    AppTheme.WEB_SLINGER to WebSlingerColorScheme,
+    AppTheme.ARC_REACTOR to ArcReactorColorScheme,
+    AppTheme.VIBRANIUM to VibraniumColorScheme,
+    AppTheme.MYSTIC_SANCTUM to MysticSanctumColorScheme,
+    AppTheme.SYMBIOSIS to SymbiosisColorScheme,
+    AppTheme.WEAPON_X to WeaponXColorScheme,
+    AppTheme.CHAOS_HEX to ChaosHexColorScheme,
+    AppTheme.LUNAR_VENGEANCE to LunarVengeanceColorScheme,
+    AppTheme.GOTHAM_PROTOCOL to GothamProtocolColorScheme,
+    AppTheme.SOLAR_SENTINEL to SolarSentinelColorScheme,
+    AppTheme.AMAZONIAN_LEGACY to AmazonianLegacyColorScheme,
+    AppTheme.SPEED_FORCE to SpeedForceColorScheme,
+    AppTheme.EMERALD_OATH to EmeraldOathColorScheme,
+    AppTheme.LAST_LAUGH to LastLaughColorScheme,
+    AppTheme.BEAUTIFUL_CHAOS to BeautifulChaosColorScheme,
+    AppTheme.AZARATH to AzarathColorScheme,
+    AppTheme.UNBREAKABLE to UnbreakableColorScheme,
+    AppTheme.VILTRUM_PRIME to ViltrumPrimeColorScheme,
+    AppTheme.ATOMIC_BLOOM to AtomicBloomColorScheme,
+    AppTheme.COALITION_SCOUT to CoalitionScoutColorScheme,
+    AppTheme.WARBORN to WarbornColorScheme,
+    AppTheme.IMPERIAL_RUIN to ImperialRuinColorScheme,
     // KMK <--
 )
 
