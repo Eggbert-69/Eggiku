@@ -202,6 +202,12 @@ object EggikuSharpen {
         }
     }
 
+    /** Movement that didn't come from a finger (scroll ring steps): fade off, then settle back */
+    fun nudged() {
+        if (!isSupported || current.strength <= 0 || fingerDown) return
+        startMoving()
+    }
+
     private fun startMoving() {
         val view = target?.get() ?: return
         view.removeCallbacks(settle)

@@ -102,6 +102,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.coil.TachiyomiImageDecoder
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.ReaderData
+import eu.kanade.tachiyomi.data.music.EggikuMusic
 import eu.kanade.tachiyomi.data.music.EggikuReaderMusicSession
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
@@ -125,6 +126,7 @@ import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuPanelPeek
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuReadClock
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuReaderTidy
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuReadingSpeed
+import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuRing
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuSharpen
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuTilt
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuTiltScroller
@@ -705,6 +707,7 @@ class ReaderActivity : BaseActivity() {
         EggikuEggTimer.onReaderClosed()
         EggikuTilt.off()
         EggikuAutoScroll.off()
+        eggikuRing.release()
         EggikuChapterTranslator.cancelAll()
         EggikuTranslate.release()
         // AI enhance was removed: clear out anything it left on the phone
@@ -831,6 +834,11 @@ class ReaderActivity : BaseActivity() {
     // Remembers where a finger went down (for panel peek) and closes the peek when it lifts
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         EggikuReadClock.ping()
+        // The scroll ring's fake swipes become smooth steps and never reach the page
+        if (eggikuRing.onTouch(ev)) return true
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN) {
+            (viewModel.state.value.viewer as? WebtoonViewer)?.eggikuRingStop()
+        }
         EggikuSharpen.onTouch(ev)
         when (ev.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
@@ -856,6 +864,37 @@ class ReaderActivity : BaseActivity() {
         // While peeking, the page underneath stays still
         if (EggikuPanelPeek.showing.value != null) return true
         return super.dispatchTouchEvent(ev)
+    }
+
+    private val eggikuRing by lazy { EggikuRing.Reader(onGesture = ::onEggikuRing) }
+
+    private fun onEggikuRing(gesture: EggikuRing.Gesture) {
+        EggikuReadClock.ping()
+        if (!EggikuRing.hintShown().get()) {
+            EggikuRing.hintShown().set(true)
+            toast(KMR.strings.eggiku_ring_found_hint, Toast.LENGTH_LONG)
+        }
+        when (gesture) {
+            is EggikuRing.Gesture.Roll -> eggikuRingMove(EggikuRing.isForward(gesture))
+            is EggikuRing.Gesture.Press -> {
+                val action = if (gesture.double) EggikuRing.doublePress().get() else EggikuRing.singlePress().get()
+                when (action) {
+                    EggikuRing.PressAction.MENU -> toggleMenu()
+                    EggikuRing.PressAction.MUSIC -> EggikuMusic.togglePlayPause()
+                    EggikuRing.PressAction.NEXT -> eggikuRingMove(true)
+                    EggikuRing.PressAction.PREVIOUS -> eggikuRingMove(false)
+                    EggikuRing.PressAction.NOTHING -> Unit
+                }
+            }
+        }
+    }
+
+    private fun eggikuRingMove(forward: Boolean) {
+        when (val viewer = viewModel.state.value.viewer) {
+            is WebtoonViewer -> viewer.eggikuRingStep(forward)
+            is PagerViewer -> if (forward) viewer.moveToNext() else viewer.moveToPrevious()
+            else -> Unit
+        }
     }
 
     // Copies what is on screen and pops up the panel under the finger
@@ -888,6 +927,9 @@ class ReaderActivity : BaseActivity() {
     // KMK <--
 
     override fun dispatchGenericMotionEvent(event: MotionEvent): Boolean {
+        // KMK -->
+        if (eggikuRing.onGenericMotion(event)) return true
+        // KMK <--
         val handled = viewModel.state.value.viewer?.handleGenericMotionEvent(event) ?: false
         return handled || super.dispatchGenericMotionEvent(event)
     }

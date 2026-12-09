@@ -1,11 +1,15 @@
 package eu.kanade.tachiyomi.ui.reader.viewer.webtoon
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ValueAnimator
 import android.graphics.PointF
 import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
+import android.view.animation.DecelerateInterpolator
 import android.view.animation.LinearInterpolator
 import androidx.annotation.ColorInt
 import androidx.core.app.ActivityCompat
@@ -17,6 +21,8 @@ import androidx.recyclerview.widget.WebtoonLayoutManager
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.stats.EggikuReadingLog
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
+import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuRing
+import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuSharpen
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
@@ -278,6 +284,9 @@ class WebtoonViewer(
      */
     override fun destroy() {
         super.destroy()
+        // KMK -->
+        eggikuRingStop()
+        // KMK <--
         scope.cancel()
     }
 
@@ -369,6 +378,60 @@ class WebtoonViewer(
             recycler.scrollBy(0, -scrollDistance)
         }
     }
+
+    // KMK -->
+    private var ringAnimator: ValueAnimator? = null
+
+    /** Distance a ring step still has to travel; new rolls add to it so quick rolls stack up */
+    private var ringRemaining = 0f
+
+    /** One smooth, fixed-size step from the scroll ring (no fling, however fast the ring swipes) */
+    fun eggikuRingStep(forward: Boolean) {
+        val height = recycler.height.takeIf { it > 0 } ?: activity.resources.displayMetrics.heightPixels
+        val step = height * EggikuRing.step().get().coerceIn(EggikuRing.STEP_MIN, EggikuRing.STEP_MAX) / 100f
+        EggikuReadingLog.swiped(step)
+        recycler.stopScroll()
+        ringAnimator?.cancel()
+        val total = ringRemaining + if (forward) step else -step
+        ringRemaining = total
+        var done = 0f
+        ringAnimator = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = EggikuRing.speedMs().get()
+                .coerceIn(EggikuRing.SPEED_MIN, EggikuRing.SPEED_MAX).toLong()
+            interpolator = DecelerateInterpolator(RING_EASING)
+            addUpdateListener { animator ->
+                val target = total * (animator.animatedValue as Float)
+                val delta = (target - done).toInt()
+                if (delta != 0) {
+                    recycler.scrollBy(0, delta)
+                    done += delta
+                    ringRemaining = total - done
+                    EggikuSharpen.nudged()
+                }
+            }
+            addListener(
+                object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) {
+                        if (ringAnimator === animation) {
+                            ringRemaining = 0f
+                            ringAnimator = null
+                        }
+                    }
+                },
+            )
+            start()
+        }
+    }
+
+    /** A finger on the page takes over from any ring step still gliding */
+    fun eggikuRingStop() {
+        ringAnimator?.let {
+            ringAnimator = null
+            it.cancel()
+        }
+        ringRemaining = 0f
+    }
+    // KMK <--
 
     /**
      * Scrolls one screen over a period of time
@@ -477,3 +540,7 @@ class WebtoonViewer(
 
 // Double the cache size to reduce rebinds/recycles incurred by the extra layout space on scroll direction changes
 private const val RECYCLER_VIEW_CACHE_SIZE = 4
+
+// KMK -->
+private const val RING_EASING = 1.6f
+// KMK <--

@@ -1,5 +1,15 @@
 [
   {
+    "build": 78,
+    "date": "2026-12-08",
+    "changes": [
+      "Scroll ring support: each roll of a Bluetooth scroll ring (like the T02) is now one smooth step instead of a fling that sends the page flying. Works in both of the ring's modes, and finger swipes don't change",
+      "New Scroll ring page in Settings > Reader: finds your ring, learns which way is forward, sets the step size (separately for folded and unfolded) and glide speed, and has a strip to try it on",
+      "The ring's single and double press can open the menu, play or pause music, step forward or back, or do nothing. By default a single press shows the menu and a double press plays or pauses music, so a double press no longer zooms the page",
+      "Ring steps count toward your swipe distance, and live sharpening fades off while a step glides"
+    ]
+  },
+  {
     "build": 77,
     "date": "2026-12-08",
     "changes": [

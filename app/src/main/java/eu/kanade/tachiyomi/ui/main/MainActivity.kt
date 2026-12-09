@@ -111,6 +111,7 @@ import eu.kanade.tachiyomi.ui.more.EggikuUpdateScreen
 import eu.kanade.tachiyomi.ui.more.NewUpdateScreen
 import eu.kanade.tachiyomi.ui.more.OnboardingScreen
 import eu.kanade.tachiyomi.ui.more.WhatsNewScreen
+import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuRing
 import eu.kanade.tachiyomi.ui.stats.EggikuCompareScreen
 import eu.kanade.tachiyomi.util.EggikuShare
 import eu.kanade.tachiyomi.util.system.EggikuRefreshRate
@@ -230,9 +231,16 @@ class MainActivity : BaseActivity() {
      * switch circle; the touch itself carries on as normal
      */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        // The scroll ring calibration page hears the ring wherever it "touches"
+        if (EggikuRing.calibrationReader?.onTouch(ev) == true) return true
         if (ev.actionMasked == MotionEvent.ACTION_DOWN) EggikuEffectEvents.tap(ev.x, ev.y)
         EggikuThemeReveal.onTouch(this, ev)
         return super.dispatchTouchEvent(ev)
+    }
+
+    override fun dispatchGenericMotionEvent(ev: MotionEvent): Boolean {
+        if (EggikuRing.calibrationReader?.onGenericMotion(ev) == true) return true
+        return super.dispatchGenericMotionEvent(ev)
     }
 
     /** Switching themes reloads the screen: take a picture of the old colors first, for the reveal */
