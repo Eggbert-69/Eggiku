@@ -125,9 +125,12 @@ object EggikuRing {
         private val onGesture: (Gesture) -> Unit,
     ) {
         private val handler = Handler(Looper.getMainLooper())
-        private var downX = 0f
-        private var downY = 0f
-        private var tracking = false
+
+        /** One fake finger: where it went down and whether it already counted as a roll */
+        private class Contact(val startX: Float, val startY: Float, var fired: Boolean = false)
+
+        // Fast rolls can overlap, so each fake finger is followed on its own
+        private val contacts = HashMap<Int, Contact>()
         private var pendingPresses = 0
         private var pressDevice: InputDevice? = null
         private val firePress = Runnable {
@@ -141,18 +144,58 @@ object EggikuRing {
             if (!accept(device)) return false
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
-                    downX = ev.rawX
-                    downY = ev.rawY
-                    tracking = true
+                    contacts.clear()
+                    start(ev, 0)
                 }
+                MotionEvent.ACTION_POINTER_DOWN -> start(ev, ev.actionIndex)
+                MotionEvent.ACTION_MOVE -> {
+                    // A roll counts as soon as it has clearly moved, without waiting for the lift
+                    for (i in 0 until ev.pointerCount) {
+                        val contact = contacts[ev.getPointerId(i)] ?: continue
+                        if (contact.fired) continue
+                        val (dx, dy) = travel(ev, i, contact)
+                        if (hypot(dx, dy) >= ROLL_DP * density()) {
+                            contact.fired = true
+                            roll(dx, dy, device)
+                        }
+                    }
+                }
+                MotionEvent.ACTION_POINTER_UP -> finish(ev, ev.actionIndex, device)
                 MotionEvent.ACTION_UP -> {
-                    if (tracking) classify(ev.rawX - downX, ev.rawY - downY, device)
-                    tracking = false
+                    finish(ev, ev.actionIndex, device)
+                    contacts.clear()
                 }
-                MotionEvent.ACTION_CANCEL -> tracking = false
+                MotionEvent.ACTION_CANCEL -> contacts.clear()
             }
             return true
         }
+
+        private fun start(ev: MotionEvent, index: Int) {
+            val (x, y) = rawPoint(ev, index)
+            contacts[ev.getPointerId(index)] = Contact(x, y)
+        }
+
+        private fun finish(ev: MotionEvent, index: Int, device: InputDevice?) {
+            val contact = contacts.remove(ev.getPointerId(index)) ?: return
+            if (contact.fired) return
+            val (dx, dy) = travel(ev, index, contact)
+            if (hypot(dx, dy) < TAP_SLOP_DP * density()) press(device) else roll(dx, dy, device)
+        }
+
+        private fun travel(ev: MotionEvent, index: Int, contact: Contact): Pair<Float, Float> {
+            val (x, y) = rawPoint(ev, index)
+            return (x - contact.startX) to (y - contact.startY)
+        }
+
+        // Screen position of one finger (rawX/rawY only cover the first finger before Android 10)
+        private fun rawPoint(ev: MotionEvent, index: Int): Pair<Float, Float> =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                ev.getRawX(index) to ev.getRawY(index)
+            } else {
+                (ev.getX(index) + ev.rawX - ev.x) to (ev.getY(index) + ev.rawY - ev.y)
+            }
+
+        private fun density() = Resources.getSystem().displayMetrics.density
 
         /** Mouse-style rings send wheel events instead of swipes */
         fun onGenericMotion(ev: MotionEvent): Boolean {
@@ -169,20 +212,19 @@ object EggikuRing {
             return true
         }
 
-        private fun classify(dx: Float, dy: Float, device: InputDevice?) {
-            val density = Resources.getSystem().displayMetrics.density
-            if (hypot(dx, dy) < TAP_SLOP_DP * density) {
-                pressDevice = device
-                pendingPresses++
-                handler.removeCallbacks(firePress)
-                if (pendingPresses >= 2) {
-                    pendingPresses = 0
-                    onGesture(Gesture.Press(double = true, device = device))
-                } else {
-                    handler.postDelayed(firePress, DOUBLE_PRESS_MS)
-                }
-                return
+        private fun press(device: InputDevice?) {
+            pressDevice = device
+            pendingPresses++
+            handler.removeCallbacks(firePress)
+            if (pendingPresses >= 2) {
+                pendingPresses = 0
+                onGesture(Gesture.Press(double = true, device = device))
+            } else {
+                handler.postDelayed(firePress, DOUBLE_PRESS_MS)
             }
+        }
+
+        private fun roll(dx: Float, dy: Float, device: InputDevice?) {
             val roll = if (abs(dy) >= abs(dx)) {
                 Gesture.Roll(Axis.VERTICAL, negative = dy < 0, device = device)
             } else {
@@ -194,6 +236,7 @@ object EggikuRing {
         fun release() {
             handler.removeCallbacks(firePress)
             pendingPresses = 0
+            contacts.clear()
         }
     }
 
@@ -201,6 +244,9 @@ object EggikuRing {
     @Volatile var calibrationReader: Reader? = null
 
     private const val TAP_SLOP_DP = 24f
+
+    /** How far a fake swipe travels before it counts as a roll */
+    private const val ROLL_DP = 36f
     private const val DOUBLE_PRESS_MS = 300L
 }
 // KMK <--

@@ -1,5 +1,13 @@
 [
   {
+    "build": 79,
+    "date": "2026-12-08",
+    "changes": [
+      "Scroll ring reacts faster: a roll counts as soon as the ring starts moving, instead of after it finishes",
+      "Rolling the ring quickly several times no longer drops rolls. Overlapping rolls each count, and they stack into one longer glide"
+    ]
+  },
+  {
     "build": 78,
     "date": "2026-12-08",
     "changes": [
