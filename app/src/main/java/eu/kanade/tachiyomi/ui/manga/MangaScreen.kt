@@ -54,6 +54,7 @@ import eu.kanade.presentation.manga.EditCoverAction
 import eu.kanade.presentation.manga.MangaScreen
 import eu.kanade.presentation.manga.components.ClearMangaDialog
 import eu.kanade.presentation.manga.components.DeleteChaptersDialog
+import eu.kanade.presentation.manga.components.EggikuCoverLaunch
 import eu.kanade.presentation.manga.components.MangaCoverDialog
 import eu.kanade.presentation.manga.components.ScanlatorFilterDialog
 import eu.kanade.presentation.manga.components.SetIntervalDialog
@@ -661,7 +662,10 @@ class MangaScreen(
     }
 
     private fun openChapter(context: Context, chapter: Chapter) {
-        context.startActivity(ReaderActivity.newIntent(context, mangaId, chapter.id))
+        // KMK -->
+        // The series cover grows into the reader
+        EggikuCoverLaunch.startReader(context, ReaderActivity.newIntent(context, mangaId, chapter.id))
+        // KMK <--
     }
 
     @Suppress("LocalVariableName")

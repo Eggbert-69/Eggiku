@@ -20,6 +20,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -359,6 +360,8 @@ data class EggikuMoreRow(
     val title: String,
     val summary: String? = null,
     val dot: Color? = null,
+    /** On or off for a switch row (Super battery saver); null for a row that opens something */
+    val checked: Boolean? = null,
     val onClick: () -> Unit,
 )
 
@@ -401,7 +404,7 @@ internal fun EggikuMoreList(rows: List<EggikuMoreRow>) {
                                     text = it,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
+                                    maxLines = if (row.checked != null) 2 else 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                             }
@@ -409,14 +412,22 @@ internal fun EggikuMoreList(rows: List<EggikuMoreRow>) {
                         row.dot?.let {
                             Surface(shape = CircleShape, color = it, modifier = Modifier.size(9.dp)) {}
                         }
-                        Icon(
-                            Icons.AutoMirrored.Outlined.ArrowForward,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier
-                                .padding(start = 10.dp)
-                                .size(16.dp),
-                        )
+                        if (row.checked != null) {
+                            Switch(
+                                checked = row.checked,
+                                onCheckedChange = { row.onClick() },
+                                modifier = Modifier.padding(start = 10.dp),
+                            )
+                        } else {
+                            Icon(
+                                Icons.AutoMirrored.Outlined.ArrowForward,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier
+                                    .padding(start = 10.dp)
+                                    .size(16.dp),
+                            )
+                        }
                     }
                 }
             }

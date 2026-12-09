@@ -208,6 +208,9 @@ private fun IslandsHero(
                     contentDescription = manga.title,
                     modifier = Modifier
                         .width(120.dp)
+                        // KMK -->
+                        .eggikuCoverSpot()
+                        // KMK <--
                         .shadow(20.dp, RoundedCornerShape(20.dp))
                         .clip(RoundedCornerShape(20.dp))
                         .clickable(onClick = onCoverClick),
@@ -287,6 +290,9 @@ private fun AuroraHero(
                 contentDescription = manga.title,
                 modifier = Modifier
                     .width(150.dp)
+                    // KMK -->
+                    .eggikuCoverSpot()
+                    // KMK <--
                     .shadow(24.dp, RoundedCornerShape(24.dp))
                     .clip(RoundedCornerShape(24.dp))
                     .border(1.dp, onGlow.copy(alpha = 0.3f), RoundedCornerShape(24.dp))

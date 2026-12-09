@@ -18,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
+import eu.kanade.tachiyomi.util.system.rememberSuperSaver
 import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectColors
@@ -47,7 +48,8 @@ fun EggikuEffectsProvider(content: @Composable () -> Unit) {
         val name = if (theme == AppTheme.CUSTOM) prefs.customThemeEffect().get() else theme.name
         EggikuEffect.entries.firstOrNull { it.name == name }
     }
-    val motion = effect != null && !rememberReduceMotion() && !rememberPowerPaused()
+    // Super battery saver holds theme backgrounds still too
+    val motion = effect != null && !rememberReduceMotion() && !rememberPowerPaused() && !rememberSuperSaver()
     CompositionLocalProvider(
         LocalEggikuEffect provides effect,
         LocalEggikuEffectMotion provides motion,
@@ -59,7 +61,7 @@ fun EggikuEffectsProvider(content: @Composable () -> Unit) {
 
 /** True on battery saver or while the phone is running hot */
 @Composable
-private fun rememberPowerPaused(): Boolean {
+internal fun rememberPowerPaused(): Boolean {
     val context = LocalContext.current
     val power = remember { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
     fun hot() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q &&

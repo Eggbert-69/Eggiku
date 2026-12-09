@@ -20,6 +20,7 @@ import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarProgress
 import eu.kanade.tachiyomi.data.avatar.EggikuRankTree
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.i18n.stringResource
 
 // KMK -->
@@ -63,7 +64,7 @@ fun EggikuRankProgress(progress: EggikuAvatarProgress, modifier: Modifier = Modi
         val fraction = standing.xpIntoPoint.toFloat() / EggikuRankTree.XP_PER_POINT
         val animated by animateFloatAsState(
             fraction,
-            spring(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow),
+            LocalEggikuMotion.current.spring(Spring.StiffnessMediumLow),
             label = "rank",
         )
         LinearProgressIndicator(

@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.ui.browse.source.globalsearch
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -8,6 +10,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalHapticFeedback
 import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
@@ -16,10 +20,14 @@ import eu.kanade.core.util.ifSourcesLoaded
 import eu.kanade.presentation.browse.EggikuSearchActions
 import eu.kanade.presentation.browse.GlobalSearchScreen
 import eu.kanade.presentation.browse.components.BulkFavoriteDialogs
+import eu.kanade.presentation.components.EggikuEggLoader
+import eu.kanade.presentation.components.EggikuLoaderJob
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.ui.browse.BulkFavoriteScreenModel
 import eu.kanade.tachiyomi.ui.browse.source.browse.BrowseSourceScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
+import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.LoadingScreen
 
 class GlobalSearchScreen(
@@ -59,7 +67,16 @@ class GlobalSearchScreen(
         // KMK <--
 
         if (showSingleLoadingScreen) {
-            LoadingScreen()
+            // KMK -->
+            // The shared egg loader, wearing the magnifying glass
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                EggikuEggLoader(
+                    job = EggikuLoaderJob.SEARCH,
+                    title = stringResource(KMR.strings.loader_searching),
+                    detail = stringResource(KMR.strings.loader_searching_start),
+                )
+            }
+            // KMK <--
 
             LaunchedEffect(state.items) {
                 when (val result = state.items.values.singleOrNull()) {

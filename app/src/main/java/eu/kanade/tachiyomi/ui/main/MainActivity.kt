@@ -72,6 +72,7 @@ import eu.kanade.presentation.more.EggikuPatchNotesDialog
 import eu.kanade.presentation.more.settings.screen.ConfigureExhDialog
 import eu.kanade.presentation.more.settings.screen.about.AboutScreen.Companion.getReleaseNotes
 import eu.kanade.presentation.more.settings.screen.about.WhatsNewDialog
+import eu.kanade.presentation.more.settings.screen.appearance.EggikuLookScreen
 import eu.kanade.presentation.more.settings.screen.browse.ExtensionStoresScreen
 import eu.kanade.presentation.more.settings.screen.data.RestoreBackupScreen
 import eu.kanade.presentation.util.AssistContentScreen
@@ -512,6 +513,7 @@ class MainActivity : BaseActivity() {
                 isLaunch = isLaunch,
                 ready = eggikuNotes.isEmpty() && (introDone || !isLaunch),
                 onOpenUpdates = { navigator?.push(EggikuUpdateScreen()) },
+                onOpenLook = { navigator?.push(EggikuLookScreen()) },
             )
             // KMK <--
             if (showChangelog) {

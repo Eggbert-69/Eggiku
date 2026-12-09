@@ -61,6 +61,7 @@ import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.DiskUtil.MAX_FILE_NAME_BYTES
 import eu.kanade.tachiyomi.util.storage.cacheImageDir
 import eu.kanade.tachiyomi.util.system.EggikuFoldState
+import eu.kanade.tachiyomi.util.system.EggikuSuperSaver
 import exh.metadata.metadata.RaisedSearchMetadata
 import exh.source.MERGED_SOURCE_ID
 import exh.source.getMainSource
@@ -795,6 +796,10 @@ class ReaderViewModel @JvmOverloads constructor(
 
     private fun downloadNextChapters() {
         if (downloadAheadAmount == 0) return
+        // KMK -->
+        // Super battery saver: no auto-downloads while reading
+        if (EggikuSuperSaver.isOn()) return
+        // KMK <--
         val manga = manga ?: return
 
         // Only download ahead if current + next chapter is already downloaded too to avoid jank

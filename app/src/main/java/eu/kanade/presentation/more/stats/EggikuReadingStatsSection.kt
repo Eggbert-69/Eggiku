@@ -76,6 +76,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.SectionCard
 import tachiyomi.presentation.core.components.material.AlertDialog
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -320,7 +321,7 @@ private fun StreakCard(data: EggikuReadingData) {
         AnimatedVisibility(
             visible = showCalendar,
             enter = expandVertically(jiggle()) + fadeIn(),
-            exit = shrinkVertically(spring(stiffness = Spring.StiffnessMedium)) + fadeOut(),
+            exit = shrinkVertically(LocalEggikuMotion.current.spring(Spring.StiffnessMedium)) + fadeOut(),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 CompactHeatmap(log = data.log, today = data.today)

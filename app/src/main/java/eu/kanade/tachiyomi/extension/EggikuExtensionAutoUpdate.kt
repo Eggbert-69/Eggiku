@@ -26,6 +26,7 @@ import eu.kanade.tachiyomi.extension.model.findAvailable
 import eu.kanade.tachiyomi.extension.model.isOutdatedComparedTo
 import eu.kanade.tachiyomi.extension.util.ExtensionLoader
 import eu.kanade.tachiyomi.network.NetworkHelper
+import eu.kanade.tachiyomi.util.system.EggikuSuperSaver
 import eu.kanade.tachiyomi.util.system.notify
 import eu.kanade.tachiyomi.util.system.workManager
 import exh.log.xLogE
@@ -93,7 +94,7 @@ object EggikuExtensionAutoUpdate {
 
     class Worker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
-            if (!enabled().get() || !canUpdateSilently()) return Result.success()
+            if (!enabled().get() || !canUpdateSilently() || EggikuSuperSaver.isOn()) return Result.success()
             return try {
                 val updated = runOnce(applicationContext)
                 lastRun().set(System.currentTimeMillis())

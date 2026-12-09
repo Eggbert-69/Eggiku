@@ -11,6 +11,7 @@ import androidx.compose.material3.Shapes
 import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -27,6 +28,7 @@ import com.materialkolor.PaletteStyle
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.domain.ui.model.isMatte
+import eu.kanade.presentation.manga.components.EggikuCoverLaunch
 import eu.kanade.presentation.theme.colorscheme.AmazonianLegacyColorScheme
 import eu.kanade.presentation.theme.colorscheme.ArcReactorColorScheme
 import eu.kanade.presentation.theme.colorscheme.AtomicBloomColorScheme
@@ -133,6 +135,7 @@ import eu.kanade.presentation.theme.colorscheme.WeaponXColorScheme
 import eu.kanade.presentation.theme.colorscheme.WebSlingerColorScheme
 import eu.kanade.presentation.theme.colorscheme.YinYangColorScheme
 import eu.kanade.presentation.theme.colorscheme.YotsubaColorScheme
+import eu.kanade.tachiyomi.util.system.rememberSuperSaver
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.presentation.core.components.LocalLargeBadges
 import tachiyomi.presentation.core.components.material.EggikuBackground
@@ -141,6 +144,7 @@ import tachiyomi.presentation.core.components.material.EggikuComicWallpaper
 import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuGuiLook
 import tachiyomi.presentation.core.components.material.EggikuMotion
+import tachiyomi.presentation.core.components.material.EggikuMotionLevel
 import tachiyomi.presentation.core.components.material.EggikuMotionSpeed
 import tachiyomi.presentation.core.components.material.EggikuTexture
 import tachiyomi.presentation.core.components.material.LocalEggikuBackground
@@ -160,6 +164,7 @@ import tachiyomi.presentation.core.components.material.LocalGlassTint
 import tachiyomi.presentation.core.components.material.LocalGlibGlorb
 import tachiyomi.presentation.core.components.material.eggikuTapIndication
 import tachiyomi.presentation.core.components.material.rememberReduceMotion
+import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.File
@@ -221,7 +226,9 @@ private fun GlassProvider(content: @Composable () -> Unit) {
     // The picked GUI (Settings > Appearance > GUI) sets the look; Custom uses the customizer's Style
     val gui = remember { uiPreferences.effectiveGui() }
     val guiLook = gui.look
-    val glassEnabled = remember(matte) { uiPreferences.glassEffect().get() && !matte }
+    // Super battery saver swaps glass for solid panels and stops animations
+    val superSaver = rememberSuperSaver()
+    val glassEnabled = remember(matte, superSaver) { uiPreferences.glassEffect().get() && !matte && !superSaver }
     val texture = remember(matte) {
         if (matte) {
             EggikuTexture(uiPreferences.matteTexture().get(), uiPreferences.matteTextureStrength().get() / 100f)
@@ -250,10 +257,21 @@ private fun GlassProvider(content: @Composable () -> Unit) {
     }
     // Motion tab; the phone's "Remove animations" turns all of it off
     val systemStill = rememberReduceMotion()
-    val motion = remember(systemStill) {
+    // Look screen > Motion; battery saver or a hot phone steps Full down to Calm, Super battery saver to Off
+    val level by remember { uiPreferences.eggikuMotionLevel() }.collectAsState()
+    val powerPaused = rememberPowerPaused()
+    val motion = remember(systemStill, level, powerPaused, superSaver) {
+        val effective = when {
+            superSaver -> EggikuMotionLevel.OFF
+            powerPaused && level == EggikuMotionLevel.FULL -> EggikuMotionLevel.CALM
+            else -> level
+        }
         EggikuMotion.decode(uiPreferences.eggikuMotion().get())
+            .atLevel(effective)
             .let { if (systemStill) it.copy(speed = EggikuMotionSpeed.INSTANT) else it }
     }
+    // The cover grows into the reader only when big movement is on
+    SideEffect { EggikuCoverLaunch.allowed = !motion.still && !motion.reduceMotion }
     CompositionLocalProvider(
         LocalGlassEnabled provides glassEnabled,
         LocalLargeBadges provides largeBadges,
@@ -439,6 +457,17 @@ private fun BaseTachiyomiTheme(
         // KMK <--
     )
 }
+
+// KMK -->
+/** A theme's colors in light or dark, for previews that show a theme before it's picked (the Look screen) */
+fun eggikuPreviewColorScheme(context: Context, appTheme: AppTheme, isDark: Boolean, isAmoled: Boolean) =
+    getThemeColorScheme(
+        context = context,
+        appTheme = appTheme,
+        isDark = isDark || appTheme == AppTheme.GLIB_GLORB || appTheme == AppTheme.MIDNIGHT_ARCADE,
+        isAmoled = isAmoled || appTheme == AppTheme.GLIB_GLORB,
+    )
+// KMK <--
 
 private fun getThemeColorScheme(
     context: Context,

@@ -145,8 +145,10 @@ import eu.kanade.tachiyomi.ui.reader.viewer.pager.VerticalPagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
 import eu.kanade.tachiyomi.util.system.EggikuRefreshRate
+import eu.kanade.tachiyomi.util.system.EggikuSuperSaver
 import eu.kanade.tachiyomi.util.system.isNightMode
 import eu.kanade.tachiyomi.util.system.openInBrowser
+import eu.kanade.tachiyomi.util.system.rememberSuperSaver
 import eu.kanade.tachiyomi.util.system.toShareIntent
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
@@ -756,6 +758,7 @@ class ReaderActivity : BaseActivity() {
         super.onResume()
         // KMK -->
         EggikuRefreshRate.apply(this)
+        EggikuTranslate.applySaver(EggikuSuperSaver.isOn())
         // KMK <--
         viewModel.restartReadTimer()
 
@@ -915,8 +918,9 @@ class ReaderActivity : BaseActivity() {
 
         // KMK -->
         val edgeGlow by readerPreferences.eggikuEdgeGlow().collectAsState()
+        val superSaver = rememberSuperSaver()
         EggikuEdgeGlow(
-            visible = edgeGlow && !state.menuVisible && state.totalPages > 1 && state.currentPage == state.totalPages,
+            visible = edgeGlow && !superSaver && !state.menuVisible && state.totalPages > 1 && state.currentPage == state.totalPages,
             edge = when (state.viewer) {
                 is WebtoonViewer, is VerticalPagerViewer -> EggikuGlowEdge.Bottom
                 is R2LPagerViewer -> EggikuGlowEdge.Left
@@ -980,6 +984,10 @@ class ReaderActivity : BaseActivity() {
         }
         // SY <--
 
+        // KMK -->
+        // Super battery saver hides tilt to scroll and translation
+        val readerSaver = rememberSuperSaver()
+        // KMK <--
         ReaderAppBars(
             visible = state.menuVisible,
 
@@ -1005,7 +1013,7 @@ class ReaderActivity : BaseActivity() {
             eggTimerActive = eggSession != null,
             onClickEggTimer = { EggikuEggTimer.pickerOpen.value = true },
             tiltActive = tiltActive,
-            onClickTilt = ::toggleEggikuTilt.takeIf { state.viewer is WebtoonViewer },
+            onClickTilt = ::toggleEggikuTilt.takeIf { state.viewer is WebtoonViewer && !readerSaver },
             autoScrollActive = autoScrollActive,
             onClickAutoScroll = ::toggleEggikuAutoScroll,
             guidedActive = guidedActive,
@@ -1022,7 +1030,7 @@ class ReaderActivity : BaseActivity() {
                     // Pages are read once the menu is out of the way
                     setMenuVisibility(false)
                 }
-            },
+            }.takeIf { !readerSaver },
             // KMK <--
             onPageIndexChange = {
                 isScrollingThroughPages = true
@@ -1090,7 +1098,11 @@ class ReaderActivity : BaseActivity() {
         EggikuTiltScroller(
             context = this,
             target = { (viewModel.state.value.viewer as? WebtoonViewer)?.recycler },
-            paused = { viewModel.state.value.menuVisible || viewModel.state.value.viewer !is WebtoonViewer },
+            paused = {
+                viewModel.state.value.menuVisible ||
+                    viewModel.state.value.viewer !is WebtoonViewer ||
+                    EggikuSuperSaver.isOn()
+            },
             speedLevel = { readerPreferences.eggikuTiltSpeed().get() },
         )
     }

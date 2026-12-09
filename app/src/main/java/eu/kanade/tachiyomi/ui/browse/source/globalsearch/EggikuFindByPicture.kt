@@ -45,6 +45,8 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import coil3.compose.AsyncImage
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.EggikuEggLoader
+import eu.kanade.presentation.components.EggikuLoaderJob
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.achievements.EggikuEggHunt
 import eu.kanade.tachiyomi.data.achievements.EggikuHiddenEgg
@@ -252,7 +254,13 @@ class EggikuFindByPictureScreen(private val sharedImage: String? = null) : Scree
                 when (val s = status) {
                     Status.Idle -> Unit
                     Status.Searching -> item(key = "searching") {
-                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) { CircularProgressIndicator() }
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+                            EggikuEggLoader(
+                                job = EggikuLoaderJob.PICTURE,
+                                title = stringResource(KMR.strings.loader_finding_picture),
+                                eggSize = 64.dp,
+                            )
+                        }
                     }
                     Status.Limited -> item(key = "limited") { Text(stringResource(KMR.strings.search_by_picture_limited)) }
                     is Status.Failed -> item(key = "failed") { Text(stringResource(KMR.strings.search_by_picture_failed, s.message.orEmpty())) }

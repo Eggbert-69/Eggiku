@@ -39,7 +39,6 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.drawable.toBitmap
 import eu.kanade.domain.base.BasePreferences
 import eu.kanade.domain.ui.UiPreferences
-import eu.kanade.presentation.more.settings.screen.appearance.EggikuGuiPrompt
 import eu.kanade.tachiyomi.data.eggikuupdate.EggikuUpdates
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -62,7 +61,7 @@ import uy.kohesive.injekt.api.get
  * Eggiku build is out, then gives a new seasonal icon its little welcome.
  */
 @Composable
-fun EggikuLaunchExtras(isLaunch: Boolean, ready: Boolean, onOpenUpdates: () -> Unit) {
+fun EggikuLaunchExtras(isLaunch: Boolean, ready: Boolean, onOpenUpdates: () -> Unit, onOpenLook: () -> Unit) {
     val context = LocalContext.current
     val skipped = remember {
         Injekt.get<PreferenceStore>().getString(Preference.appStateKey("eggiku_update_launch_skipped"), "")
@@ -73,9 +72,9 @@ fun EggikuLaunchExtras(isLaunch: Boolean, ready: Boolean, onOpenUpdates: () -> U
     // Last in line: offer the tour once, after onboarding, the update prompt and the seasonal icon
     var offerTour by rememberSaveable { mutableStateOf(isLaunch && !EggikuTutorial.offeredPref().get()) }
     val onboarded by remember { Injekt.get<BasePreferences>().shownOnboardingFlow() }.collectAsState()
-    // The update that brings GUIs asks once which one you'd like
-    val guiAsked by remember {
-        Injekt.get<UiPreferences>().apply { retireMidnightInk() }.eggikuGuiAsked()
+    // The update that brings the Look screen (and every new user, after onboarding) opens it once
+    val lookShown by remember {
+        Injekt.get<UiPreferences>().apply { retireMidnightInk() }.eggikuLookShown()
     }.collectAsState()
 
     LaunchedEffect(Unit) {
@@ -138,9 +137,11 @@ fun EggikuLaunchExtras(isLaunch: Boolean, ready: Boolean, onOpenUpdates: () -> U
         return
     }
 
-    if (onboarded && !guiAsked) {
-        val theme = remember { Injekt.get<UiPreferences>().appTheme().get() }
-        EggikuGuiPrompt(themeName = theme.titleRes?.let { stringResource(it) } ?: theme.name) {}
+    if (onboarded && !lookShown) {
+        LaunchedEffect(Unit) {
+            Injekt.get<UiPreferences>().eggikuLookShown().set(true)
+            onOpenLook()
+        }
         return
     }
 

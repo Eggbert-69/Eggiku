@@ -522,7 +522,9 @@ private fun MangaAndSourceTitlesLarge(
         // KMK -->
         if (usePanoramaCover && coverRatio.floatValue <= RatioSwitchToPanorama) {
             MangaCover.Panorama(
-                modifier = Modifier.fillMaxWidth(0.65f),
+                // KMK -->
+                modifier = Modifier.fillMaxWidth(0.65f).eggikuCoverSpot(),
+                // KMK <--
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(manga)
                     .crossfade(true)
@@ -540,7 +542,9 @@ private fun MangaAndSourceTitlesLarge(
         } else {
             // KMK <--
             MangaCover.Book(
-                modifier = Modifier.fillMaxWidth(0.65f),
+                // KMK -->
+                modifier = Modifier.fillMaxWidth(0.65f).eggikuCoverSpot(),
+                // KMK <--
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(manga)
                     .crossfade(true)
@@ -610,7 +614,8 @@ private fun MangaAndSourceTitlesSmall(
                 modifier = Modifier
                     .sizeIn(maxHeight = 100.dp)
                     // KMK -->
-                    .align(if (topAlignCover) Alignment.Top else Alignment.CenterVertically),
+                    .align(if (topAlignCover) Alignment.Top else Alignment.CenterVertically)
+                    .eggikuCoverSpot(),
                 // KMK <--
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(manga)
@@ -632,7 +637,8 @@ private fun MangaAndSourceTitlesSmall(
                 modifier = Modifier
                     .sizeIn(maxWidth = 100.dp)
                     // KMK -->
-                    .align(if (topAlignCover) Alignment.Top else Alignment.CenterVertically),
+                    .align(if (topAlignCover) Alignment.Top else Alignment.CenterVertically)
+                    .eggikuCoverSpot(),
                 // KMK <--
                 data = ImageRequest.Builder(LocalContext.current)
                     .data(manga)

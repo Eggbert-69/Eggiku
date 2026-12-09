@@ -1,5 +1,21 @@
 [
   {
+    "build": 80,
+    "date": "2026-12-09",
+    "changes": [
+      "Look screen: GUI and theme are now picked on one screen at the top of Settings > Appearance. A big preview shows your own library (hidden and locked categories left out); swipe it to see the Reader, History and Browse, and use the arrows to change the GUI",
+      "Tapping a theme shows it in the preview first. Nothing changes until you tap Use. Every GUI and theme is still there",
+      "Themes sit in rows you swipe sideways: Favorites (your starred themes, then the ones you used last), Core, Matte, Comic and Hidden. Hold a theme to star it. Chips switch the preview between Light, Dark and AMOLED, and filter to Matte or Animated themes",
+      "Unfolded, the preview sits on the left and the theme rows on the right. Updating opens the Look screen once; new users land on it right after setup",
+      "Motion on the Look screen: Full, Calm (no jiggles, shorter moves) or Off. Battery saver or a hot phone switches Full to Calm by itself",
+      "Every animation now uses one quick spring with a little settle jiggle, on taps, tabs, sheets and finished actions. Opening a series grows its cover into the series page, and starting a chapter grows the cover into the reader",
+      "Fast taps skip straight to the end instead of queuing animations, so flicking between tabs never lags behind",
+      "One loader everywhere: the spinning egg wears a small icon for the job (a speech bubble for translating, arrows for migrating, a magnifying glass for search) with what it's doing and how far along it is",
+      "Super battery saver on the More tab, for road trips: stops animations, holds theme backgrounds still, swaps glass for solid panels and drops the screen to 60Hz",
+      "While it's on, library updates, auto-downloads, smart downloads, backups, Fold sync and extension auto-update skip their runs, and the reader turns off live sharpening, tilt to scroll, the last-page glow and translation. A leaf egg on the More tab shows it's on, and turning it off puts everything back as it was"
+    ]
+  },
+  {
     "build": 79,
     "date": "2026-12-09",
     "changes": [

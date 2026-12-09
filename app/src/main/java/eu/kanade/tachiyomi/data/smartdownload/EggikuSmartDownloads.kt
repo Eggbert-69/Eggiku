@@ -10,6 +10,7 @@ import androidx.work.WorkerParameters
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.EggikuCoolEgg
 import eu.kanade.tachiyomi.ui.library.EggikuContinueReading
+import eu.kanade.tachiyomi.util.system.EggikuSuperSaver
 import eu.kanade.tachiyomi.util.system.workManager
 import logcat.LogPriority
 import tachiyomi.core.common.preference.PreferenceStore
@@ -132,6 +133,8 @@ object EggikuSmartDownloads {
 
     class SmartDownloadWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
         override suspend fun doWork(): Result {
+            // Super battery saver: skip this run
+            if (EggikuSuperSaver.isOn()) return Result.success()
             return try {
                 run(applicationContext)
                 Result.success()

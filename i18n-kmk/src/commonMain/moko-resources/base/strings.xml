@@ -2020,7 +2020,7 @@
     <string name="motion_look_smooth">Smooth</string>
     <string name="motion_look_smooth_line">Soft slides and fades.</string>
     <string name="motion_look_snappy">Snappy</string>
-    <string name="motion_look_snappy_line">Short, quick animations.</string>
+    <string name="motion_look_snappy_line">One quick spring with a little settle jiggle on everything.</string>
     <string name="motion_look_playful">Playful</string>
     <string name="motion_look_playful_line">Bounces, pops and confetti everywhere.</string>
     <string name="motion_look_minimal">Minimal</string>
@@ -2312,4 +2312,45 @@
     <string name="eggling_starve">Starve the child</string>
     <string name="eggling_starve_summary">Chapters you read won\'t feed it, so it keeps its look</string>
     <string name="eggling_mood_starved">Not eating. Staying exactly as it is</string>
+    <!-- Look screen -->
+    <string name="look_title">Look</string>
+    <string name="look_entry_summary">%1$s GUI · %2$s</string>
+    <string name="look_entry_subtitle">GUI, theme and motion in one place, with a preview of your library</string>
+    <string name="look_pick_summary">%1$s · %2$s</string>
+    <string name="look_in_use">In use</string>
+    <string name="look_page_reader">Reader</string>
+    <string name="look_family_core">Core</string>
+    <string name="look_family_comic">Comic</string>
+    <string name="look_family_hidden">Hidden</string>
+    <string name="look_mode_light">Light</string>
+    <string name="look_mode_dark">Dark</string>
+    <string name="look_mode_amoled">AMOLED</string>
+    <string name="look_filter_animated">Animated</string>
+    <string name="look_motion">Motion</string>
+    <string name="look_motion_full">Full</string>
+    <string name="look_motion_calm">Calm</string>
+    <string name="look_motion_off">Off</string>
+    <string name="look_motion_summary">Battery saver and a hot phone switch Full to Calm by themselves.</string>
+    <string name="look_star_hint">Tap a theme to see it in the preview. Hold one to star it.</string>
+    <string name="look_sample_series">Series %1$d</string>
+    <string name="look_sample_source">Source %1$d</string>
+    <string name="look_sample_progress">%1$d of %2$d read</string>
+    <string name="look_sample_chapter">Chapter %1$d</string>
+    <string name="look_continue">Continue reading</string>
+    <string name="look_shelf_reading">Reading now</string>
+    <string name="look_shelf_more">More in your library</string>
+    <string name="look_shelf_popular">Popular</string>
+    <!-- Super battery saver -->
+    <string name="super_saver">Super battery saver</string>
+    <string name="super_saver_off_summary">Stops animations and background work so your phone lasts longer</string>
+    <string name="super_saver_on_summary">On: animations, background work, reader extras and translation are paused</string>
+    <string name="super_saver_badge">Super battery saver is on</string>
+    <!-- Egg loader -->
+    <string name="loader_searching">Searching</string>
+    <string name="loader_searching_detail">%1$d of %2$d sources done</string>
+    <string name="loader_searching_start">Asking your sources</string>
+    <string name="loader_migrating">Migrating</string>
+    <string name="loader_migrating_detail">%1$d of %2$d series moved</string>
+    <string name="loader_finding_picture">Looking for this picture</string>
+    <string name="loader_loading">Loading</string>
 </resources>

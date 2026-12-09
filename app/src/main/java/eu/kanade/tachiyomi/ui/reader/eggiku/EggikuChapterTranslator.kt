@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.model.ViewerChapters
+import eu.kanade.tachiyomi.util.system.EggikuSuperSaver
 import exh.log.xLogE
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -109,7 +110,8 @@ object EggikuChapterTranslator {
         val current = chapters?.currChapter ?: return
         val id = current.chapter.id ?: return
         currentChapterId = id
-        if (!EggikuTranslate.active.value) {
+        // KMK: Super battery saver keeps translation off
+        if (!EggikuTranslate.active.value || EggikuSuperSaver.isOn()) {
             mutableProgress.value = null
             return
         }

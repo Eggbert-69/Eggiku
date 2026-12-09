@@ -16,6 +16,8 @@ import uy.kohesive.injekt.api.get
  */
 object EggikuRefreshRate {
 
+    private const val SAVER_HZ = 60f
+
     fun apply(activity: Activity) {
         val window = activity.window ?: return
         val enabled = try {
@@ -32,6 +34,18 @@ object EggikuRefreshRate {
             }
             ) ?: return
         val attrs = window.attributes
+        // Super battery saver: 60Hz, or the closest the screen has
+        if (EggikuSuperSaver.isOn()) {
+            val current = display.mode
+            val slow = display.supportedModes
+                .filter { it.physicalWidth == current.physicalWidth && it.physicalHeight == current.physicalHeight }
+                .minByOrNull { kotlin.math.abs(it.refreshRate - SAVER_HZ) }
+                ?: return
+            if (attrs.preferredDisplayModeId != slow.modeId) {
+                window.attributes = attrs.apply { preferredDisplayModeId = slow.modeId }
+            }
+            return
+        }
         if (!enabled) {
             if (attrs.preferredDisplayModeId != 0) window.attributes = attrs.apply { preferredDisplayModeId = 0 }
             return

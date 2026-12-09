@@ -20,6 +20,7 @@ import eu.kanade.tachiyomi.data.backup.BackupNotifier
 import eu.kanade.tachiyomi.data.backup.EggikuBackupHealth
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.util.system.EggikuSuperSaver
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.isRunning
 import eu.kanade.tachiyomi.util.system.setForegroundSafely
@@ -42,6 +43,10 @@ class BackupCreateJob(private val context: Context, workerParams: WorkerParamete
         val isAutoBackup = inputData.getBoolean(IS_AUTO_BACKUP_KEY, true)
 
         if (isAutoBackup && BackupRestoreJob.isRunning(context)) return Result.retry()
+        // KMK -->
+        // Super battery saver: skip this automatic backup; the next one goes ahead once it's off
+        if (isAutoBackup && EggikuSuperSaver.isOn()) return Result.success()
+        // KMK <--
 
         val uri = inputData.getString(LOCATION_URI_KEY)?.toUri()
             ?: getAutomaticBackupLocation()

@@ -38,6 +38,7 @@ import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog.drawOrder
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarProgress
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatars
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.i18n.stringResource
 
 // KMK -->
@@ -108,9 +109,11 @@ private fun AvatarLayer(path: String, bounce: Boolean) {
             .build()
     }
     val scale = remember { Animatable(if (bounce) 0.8f else 1f) }
+    // KMK: the shared snappy spring with its settle jiggle
+    val motion = LocalEggikuMotion.current
     if (bounce) {
         LaunchedEffect(path) {
-            scale.animateTo(1f, spring(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow))
+            scale.animateTo(1f, motion.spring(Spring.StiffnessMediumLow))
         }
     }
     AsyncImage(

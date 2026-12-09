@@ -17,6 +17,9 @@ import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuEffectColors
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
 import tachiyomi.presentation.core.components.material.EggikuGui
+import tachiyomi.presentation.core.components.material.EggikuMotion
+import tachiyomi.presentation.core.components.material.EggikuMotionLevel
+import tachiyomi.presentation.core.components.material.EggikuMotionLook
 import tachiyomi.presentation.core.components.material.EggikuTextureKind
 import tachiyomi.presentation.core.components.material.EggikuTopBarStyle
 import java.time.format.DateTimeFormatter
@@ -191,6 +194,35 @@ class UiPreferences(
     /** Themes you've hearted, by name */
     fun favoriteThemes() = preferenceStore.getStringSet("eggiku_favorite_themes", emptySet())
 
+    /** Look screen: the themes you used last, newest first, as names joined by commas */
+    fun recentThemes() = preferenceStore.getString(Preference.appStateKey("eggiku_recent_themes"), "")
+
+    /** Remembers [theme] as the newest of the last few themes used */
+    fun rememberRecentTheme(theme: AppTheme) {
+        val list = listOf(theme.name) + recentThemes().get().split(',').filter { it.isNotBlank() && it != theme.name }
+        recentThemes().set(list.take(RECENT_THEMES).joinToString(","))
+    }
+
+    /** Look screen > Motion: Full, Calm or Off */
+    fun eggikuMotionLevel() = preferenceStore.getEnum("eggiku_motion_level", EggikuMotionLevel.FULL)
+
+    /** The Look screen has been opened once after the update that brought it (or after onboarding) */
+    fun eggikuLookShown() = preferenceStore.getBoolean(Preference.appStateKey("eggiku_look_shown"), false)
+
+    /** Everyone moved once onto the shared snappy spring with the settle jiggle */
+    fun eggikuSnappyMotionMoved() = preferenceStore.getBoolean(Preference.appStateKey("eggiku_snappy_motion_moved"), false)
+
+    /**
+     * Moves everyone once onto the shared snappy spring with the settle jiggle (the Snappy look),
+     * keeping their on/off extras (haptics, Eggling idle, theme reveal, celebrations)
+     */
+    fun moveToSnappyMotionOnce() {
+        if (eggikuSnappyMotionMoved().get()) return
+        val current = EggikuMotion.decode(eggikuMotion().get())
+        eggikuMotion().set(current.withLook(EggikuMotionLook.SNAPPY).encode())
+        eggikuSnappyMotionMoved().set(true)
+    }
+
     /** Switch to a different favorite theme each day */
     fun shuffleFavorites() = preferenceStore.getBoolean("eggiku_shuffle_favorites", false)
 
@@ -271,6 +303,8 @@ class UiPreferences(
     // SY <--
 
     companion object {
+        private const val RECENT_THEMES = 6
+
         fun dateFormat(format: String): DateTimeFormatter = when (format) {
             "" -> DateTimeFormatter.ofLocalizedDate(FormatStyle.SHORT)
             else -> DateTimeFormatter.ofPattern(format, Locale.getDefault())

@@ -151,6 +151,18 @@ object EggikuTranslate {
         return on
     }
 
+    /**
+     * Super battery saver turns translation off while it's on, without changing your on/off choice,
+     * so it comes back as it was when the saver is turned off.
+     */
+    fun applySaver(saverOn: Boolean) {
+        val wanted = !saverOn && activePref.get()
+        if (mutableActive.value == wanted) return
+        mutableActive.value = wanted
+        mutableStatus.value = Status.Idle
+        if (wanted) refreshAll() else pages.toList().forEach { it.hide() }
+    }
+
     internal fun register(page: EggikuPageTranslation) {
         pages += page
     }

@@ -10,6 +10,7 @@ import android.view.ViewConfiguration
 import androidx.annotation.RequiresApi
 import androidx.lifecycle.LifecycleCoroutineScope
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
+import eu.kanade.tachiyomi.util.system.EggikuSuperSaver
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.launchIn
@@ -249,8 +250,10 @@ object EggikuSharpen {
             preferences.eggikuSharpenTextOnly().changes(),
             preferences.eggikuInkBoost().changes(),
             comparing,
-        ) { strength, textOnly, ink, compare ->
-            Settings(if (compare) 0 else strength, textOnly, ink)
+            // Super battery saver turns sharpening off without touching the setting
+            EggikuSuperSaver.pref().changes(),
+        ) { strength, textOnly, ink, compare, saver ->
+            Settings(if (compare || saver) 0 else strength, textOnly, ink)
         }
             .onEach {
                 current = it

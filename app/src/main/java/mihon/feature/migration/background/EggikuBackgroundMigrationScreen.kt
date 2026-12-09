@@ -35,6 +35,8 @@ import androidx.compose.ui.unit.dp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.EggikuEggLoader
+import eu.kanade.presentation.components.EggikuLoaderJob
 import eu.kanade.presentation.manga.components.MangaCover
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
@@ -216,17 +218,17 @@ class EggikuBackgroundMigrationScreen : Screen() {
         ) {
             Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (report.running) {
-                    Text(
-                        text = if (report.paused) {
+                    // The shared egg loader, wearing the migrate arrows
+                    EggikuEggLoader(
+                        job = EggikuLoaderJob.MIGRATE,
+                        title = if (report.paused) {
                             stringResource(KMR.strings.eggiku_bg_migration_paused)
                         } else {
-                            stringResource(KMR.strings.eggiku_bg_migration_progress, report.done, report.total)
+                            stringResource(KMR.strings.loader_migrating)
                         },
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                    )
-                    LinearProgressIndicator(
-                        progress = { if (report.total > 0) report.done.toFloat() / report.total else 0f },
+                        detail = stringResource(KMR.strings.loader_migrating_detail, report.done, report.total),
+                        progress = if (report.total > 0) report.done.toFloat() / report.total else 0f,
+                        eggSize = 64.dp,
                         modifier = Modifier.fillMaxWidth(),
                     )
                     if (report.current.isNotBlank()) {

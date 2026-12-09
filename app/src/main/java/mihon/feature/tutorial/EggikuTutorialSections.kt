@@ -3,7 +3,7 @@ package mihon.feature.tutorial
 import cafe.adriel.voyager.core.screen.Screen
 import cafe.adriel.voyager.navigator.Navigator
 import dev.icerock.moko.resources.StringResource
-import eu.kanade.presentation.more.settings.screen.appearance.EggikuThemePickerScreen
+import eu.kanade.presentation.more.settings.screen.appearance.EggikuLookScreen
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
 import eu.kanade.tachiyomi.ui.history.HistoryTab
 import eu.kanade.tachiyomi.ui.home.HomeScreen
@@ -302,7 +302,7 @@ object EggikuTutorialSections {
             EggikuTutorialStep(
                 title = KMR.strings.tut_settings_themes_title,
                 body = KMR.strings.tut_settings_themes_body,
-                go = { push(it, EggikuThemePickerScreen()) },
+                go = { push(it, EggikuLookScreen()) },
             ),
             EggikuTutorialStep(
                 title = KMR.strings.tut_settings_done_title,

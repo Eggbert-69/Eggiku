@@ -21,10 +21,10 @@ import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import eu.kanade.presentation.more.settings.Preference
 import eu.kanade.presentation.more.settings.screen.appearance.AppLanguageScreen
-import eu.kanade.presentation.more.settings.screen.appearance.EggikuGuiSettingsPicker
-import eu.kanade.presentation.more.settings.screen.appearance.EggikuThemePickerScreen
+import eu.kanade.presentation.more.settings.screen.appearance.EggikuLookScreen
 import eu.kanade.presentation.more.settings.screen.appearance.studio.label
 import eu.kanade.presentation.more.settings.screen.appearance.studio.openThemeCustomizer
+import eu.kanade.presentation.more.settings.screen.appearance.title
 import eu.kanade.presentation.theme.EggikuFont
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.ImmutableMap
@@ -74,17 +74,25 @@ object SettingsAppearanceScreen : SearchableSettings {
     }
 
     // KMK -->
-    /** GUI: the shape, glass and layout of every screen, on top of whatever theme you use */
+    /** Look: GUI, theme and motion picked on one screen with a preview of your library */
     @Composable
     private fun getGuiGroup(): Preference.PreferenceGroup {
+        val navigator = LocalNavigator.currentOrThrow
+        val uiPreferences = remember { Injekt.get<UiPreferences>() }
+        val gui by uiPreferences.eggikuGui().collectAsState()
+        val appTheme by uiPreferences.appTheme().collectAsState()
         return Preference.PreferenceGroup(
-            title = stringResource(KMR.strings.gui_title),
+            title = stringResource(KMR.strings.look_title),
             preferenceItems = persistentListOf(
-                Preference.PreferenceItem.CustomPreference(
-                    title = stringResource(KMR.strings.gui_title),
-                ) {
-                    EggikuGuiSettingsPicker()
-                },
+                Preference.PreferenceItem.TextPreference(
+                    title = stringResource(KMR.strings.look_title),
+                    subtitle = stringResource(
+                        KMR.strings.look_entry_summary,
+                        gui.title(),
+                        appTheme.titleRes?.let { stringResource(it) } ?: appTheme.name,
+                    ),
+                    onClick = { navigator.push(EggikuLookScreen()) },
+                ),
             ),
         )
     }
@@ -109,16 +117,7 @@ object SettingsAppearanceScreen : SearchableSettings {
             title = stringResource(MR.strings.pref_category_theme),
             preferenceItems = persistentListOf(
                 // KMK -->
-                // The full picker (mode, mood filters, previews) lives on its own page
-                Preference.PreferenceItem.TextPreference(
-                    title = stringResource(MR.strings.pref_app_theme),
-                    subtitle = stringResource(
-                        KMR.strings.theme_picker_entry_summary,
-                        appTheme.titleRes?.let { stringResource(it) } ?: appTheme.name,
-                        stringResource(themeModeLabel(themeMode)),
-                    ),
-                    onClick = { navigator.push(EggikuThemePickerScreen()) },
-                ),
+                // GUI and theme are picked on the Look screen, at the top of this page
                 // KMK <--
                 // KMK -->
                 Preference.PreferenceItem.TextPreference(

@@ -155,6 +155,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         // KMK -->
         EggikuThemeShuffle.maybeShuffle()
         EggikuThemePacks.blackReaderOnce()
+        Injekt.get<UiPreferences>().moveToSnappyMotionOnce()
         // KMK <--
 
         setupExhLogging() // EXH logging

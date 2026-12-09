@@ -37,6 +37,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import eu.kanade.presentation.components.EggikuEggLoader
+import eu.kanade.presentation.components.EggikuLoaderJob
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuChapterTranslator
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuChapterTranslator.Progress
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuChapterTranslator.Stage
@@ -73,13 +75,11 @@ fun EggikuChapterTranslatingScreen() {
                 verticalArrangement = Arrangement.spacedBy(16.dp),
                 modifier = Modifier.padding(32.dp),
             ) {
-                SpinningEgg()
-                Text(
-                    stringResource(KMR.strings.translate_chapter_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                )
-                Text(
-                    text = when (shown.stage) {
+                // The shared egg loader, wearing the translation bubble
+                EggikuEggLoader(
+                    job = EggikuLoaderJob.TRANSLATE,
+                    title = stringResource(KMR.strings.translate_chapter_title),
+                    detail = when (shown.stage) {
                         Stage.Loading -> stringResource(KMR.strings.translate_chapter_loading)
                         Stage.Reading -> stringResource(KMR.strings.translate_chapter_reading, shown.done + 1, shown.total)
                         Stage.Translating -> when (shown.engine) {
@@ -88,18 +88,12 @@ fun EggikuChapterTranslatingScreen() {
                             else -> stringResource(KMR.strings.translate_chapter_offline)
                         }
                     },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
+                    progress = if (shown.stage == Stage.Reading && shown.total > 0) {
+                        (shown.done + 1f) / shown.total
+                    } else {
+                        null
+                    },
                 )
-                if (shown.stage == Stage.Reading && shown.total > 0) {
-                    LinearProgressIndicator(
-                        progress = { (shown.done + 1f) / shown.total },
-                        modifier = Modifier.fillMaxWidth(0.7f),
-                    )
-                } else {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth(0.7f))
-                }
                 OutlinedButton(onClick = { EggikuChapterTranslator.skip(shown.chapterId) }) {
                     Text(stringResource(KMR.strings.translate_chapter_skip))
                 }
@@ -114,43 +108,4 @@ fun EggikuChapterTranslatingScreen() {
     }
 }
 
-/** An egg that spins, then settles with a little wobble */
-@Composable
-private fun SpinningEgg() {
-    val transition = rememberInfiniteTransition(label = "egg")
-    val rotation by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = keyframes {
-                durationMillis = 1800
-                0f at 0 using FastOutSlowInEasing
-                360f at 1100 using LinearEasing
-                372f at 1300
-                354f at 1450
-                364f at 1600
-                360f at 1800
-            },
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "spin",
-    )
-    val bob by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = -10f,
-        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "bob",
-    )
-    Icon(
-        imageVector = Icons.Filled.Egg,
-        contentDescription = null,
-        tint = MaterialTheme.colorScheme.primary,
-        modifier = Modifier
-            .size(88.dp)
-            .graphicsLayer {
-                rotationZ = rotation
-                translationY = bob * density
-            },
-    )
-}
 // KMK <--

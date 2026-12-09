@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more
 
+import android.app.Activity
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -43,8 +44,9 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.avatar.rememberEggikuAvatarCatalog
 import eu.kanade.presentation.avatar.rememberMyEggikuAvatar
+import eu.kanade.presentation.components.EggikuLeafEgg
 import eu.kanade.presentation.eggling.EgglingCard
-import eu.kanade.presentation.more.settings.screen.appearance.EggikuThemePickerScreen
+import eu.kanade.presentation.more.settings.screen.appearance.EggikuLookScreen
 import eu.kanade.presentation.more.settings.screen.appearance.studio.openThemeCustomizer
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
 import eu.kanade.presentation.util.relativeTimeSpanString
@@ -60,7 +62,9 @@ import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import eu.kanade.tachiyomi.ui.more.EggikuUpdateScreen
 import eu.kanade.tachiyomi.ui.stats.EggikuAchievementsScreen
 import eu.kanade.tachiyomi.ui.stats.EggikuRankTreeScreen
+import eu.kanade.tachiyomi.util.system.EggikuSuperSaver
 import eu.kanade.tachiyomi.util.system.openInBrowser
+import eu.kanade.tachiyomi.util.system.rememberSuperSaver
 import exh.pref.DelegateSourcePreferences
 import exh.source.ExhPreferences
 import mihon.feature.tutorial.EggikuTutorialScreen
@@ -194,7 +198,18 @@ fun MoreScreen(
         // SY <--
     }
     val health = EggikuBackupHealth.level(lastBackup, backupInterval, backupError, cloudError)
+    val superSaver = rememberSuperSaver()
     val rows = listOf(
+        // For road trips: stops animations and background work until it's turned off again
+        EggikuMoreRow(
+            EggikuLeafEgg,
+            stringResource(KMR.strings.super_saver),
+            summary = stringResource(
+                if (superSaver) KMR.strings.super_saver_on_summary else KMR.strings.super_saver_off_summary,
+            ),
+            checked = superSaver,
+            onClick = { EggikuSuperSaver.set(context as? Activity, !superSaver) },
+        ),
         EggikuMoreRow(
             Icons.Outlined.Settings,
             stringResource(MR.strings.label_settings),
@@ -265,7 +280,7 @@ fun MoreScreen(
     val look: @Composable () -> Unit = {
         EggikuMoreSection(stringResource(KMR.strings.more_section_look)) {
             EggikuMoreLook(
-                onAllThemes = { navigator?.push(EggikuThemePickerScreen()) },
+                onAllThemes = { navigator?.push(EggikuLookScreen()) },
                 onMakeYourOwn = { navigator?.openThemeCustomizer() },
             )
         }

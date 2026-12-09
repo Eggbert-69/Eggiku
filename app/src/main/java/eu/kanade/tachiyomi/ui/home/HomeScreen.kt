@@ -99,6 +99,7 @@ import cafe.adriel.voyager.navigator.tab.TabNavigator
 import eu.kanade.core.preference.asState
 import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.presentation.components.EggikuLeafEgg
 import eu.kanade.presentation.library.components.EggikuOfflineOverlay
 import eu.kanade.presentation.music.EggikuBigPlayerHost
 import eu.kanade.presentation.music.EggikuNowPlayingBar
@@ -113,6 +114,7 @@ import eu.kanade.tachiyomi.ui.libraryUpdateError.LibraryUpdateErrorScreen
 import eu.kanade.tachiyomi.ui.manga.MangaScreen
 import eu.kanade.tachiyomi.ui.more.MoreTab
 import eu.kanade.tachiyomi.ui.updates.UpdatesTab
+import eu.kanade.tachiyomi.util.system.rememberSuperSaver
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.collectLatest
@@ -125,8 +127,10 @@ import soup.compose.material.motion.animation.materialFadeThroughIn
 import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.EggikuGui
+import tachiyomi.presentation.core.components.material.EggikuRapidTaps
 import tachiyomi.presentation.core.components.material.EggikuTabMotion
 import tachiyomi.presentation.core.components.material.LocalEggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuMotion
@@ -140,6 +144,7 @@ import tachiyomi.presentation.core.components.material.eggikuMaterialBase
 import tachiyomi.presentation.core.components.material.eggikuMaterialPill
 import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.i18n.pluralStringResource
+import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -294,8 +299,10 @@ object HomeScreen : Screen() {
                                     // Motion > Tabs
                                     val forward = TABS.indexOfFirst { it::class == targetState::class } >
                                         TABS.indexOfFirst { it::class == initialState::class }
+                                    // Flicking quickly between tabs skips straight to the last one
+                                    val rapid = EggikuRapidTaps.tooSoon("tab")
                                     when {
-                                        motion.still || motion.tab == EggikuTabMotion.INSTANT -> {
+                                        rapid || motion.still || motion.tab == EggikuTabMotion.INSTANT -> {
                                             EnterTransition.None togetherWith ExitTransition.None
                                         }
                                         motion.tab == EggikuTabMotion.SLIDE && !motion.reduceMotion -> {
@@ -781,6 +788,21 @@ object HomeScreen : Screen() {
                             }
                         }
                     }
+                    // KMK -->
+                    // A little leaf egg on More while Super battery saver is on
+                    tab is MoreTab -> {
+                        if (rememberSuperSaver()) {
+                            Badge(containerColor = MaterialTheme.colorScheme.tertiary) {
+                                Icon(
+                                    imageVector = EggikuLeafEgg,
+                                    contentDescription = stringResource(KMR.strings.super_saver_badge),
+                                    tint = MaterialTheme.colorScheme.onTertiary,
+                                    modifier = Modifier.size(10.dp),
+                                )
+                            }
+                        }
+                    }
+                    // KMK <--
                     BrowseTab::class.isInstance(tab) -> {
                         val count by produceState(initialValue = 0) {
                             Injekt.get<SourcePreferences>().extensionUpdatesCount().changes()

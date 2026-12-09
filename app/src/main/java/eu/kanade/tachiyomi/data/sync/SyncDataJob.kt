@@ -15,6 +15,7 @@ import androidx.work.WorkerParameters
 import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.tachiyomi.data.SyncStatus
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.util.system.EggikuSuperSaver
 import eu.kanade.tachiyomi.util.system.isOnline
 import eu.kanade.tachiyomi.util.system.isRunning
 import eu.kanade.tachiyomi.util.system.setForegroundSafely
@@ -37,6 +38,10 @@ class SyncDataJob(private val context: Context, workerParams: WorkerParameters) 
 
     override suspend fun doWork(): Result {
         if (tags.contains(TAG_AUTO)) {
+            // KMK -->
+            // Super battery saver: skip this sync (Fold sync included); the next one goes ahead once it's off
+            if (EggikuSuperSaver.isOn()) return Result.success()
+            // KMK <--
             if (!context.isOnline()) {
                 return Result.retry()
             }

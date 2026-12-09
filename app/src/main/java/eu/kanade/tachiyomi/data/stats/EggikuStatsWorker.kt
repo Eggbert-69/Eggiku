@@ -22,6 +22,7 @@ import eu.kanade.tachiyomi.data.shelves.EggikuUniverseSync
 import eu.kanade.tachiyomi.ui.main.EggikuAppIcons
 import eu.kanade.tachiyomi.ui.main.EggikuOpen
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.util.system.EggikuSuperSaver
 import eu.kanade.tachiyomi.util.system.notify
 import eu.kanade.tachiyomi.util.system.workManager
 import tachiyomi.core.common.i18n.pluralStringResource
@@ -77,14 +78,18 @@ class EggikuStatsWorker(context: Context, params: WorkerParameters) : CoroutineW
             }
         }
         // Share with Claude: refresh the snapshot in Drive once a day
-        runCatching { EggikuClaudeSnapshot.write(applicationContext) }
+        // (Super battery saver skips the Drive upload and the spin-off scan)
+        val saver = EggikuSuperSaver.isOn()
+        if (!saver) runCatching { EggikuClaudeSnapshot.write(applicationContext) }
         // Weekly look for spin-offs, and keep the friend-card picks and seasonal icon current
         try {
             EggikuForYou.refreshMyTopTitles()
             EggikuAppIcons.applySeasonal(applicationContext)
-            EggikuShelfNotifier.scanForSpinoffs(applicationContext)
             // KMK -->
-            EggikuUniverseSync.run(applicationContext)
+            if (!saver) {
+                EggikuShelfNotifier.scanForSpinoffs(applicationContext)
+                EggikuUniverseSync.run(applicationContext)
+            }
             // KMK <--
         } catch (_: Exception) {
             // Extras; try again tomorrow

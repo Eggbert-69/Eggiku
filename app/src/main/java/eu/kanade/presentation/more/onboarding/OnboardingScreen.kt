@@ -35,9 +35,7 @@ fun OnboardingScreen(
     val steps = remember {
         listOf(
             ThemeStep(),
-            // KMK -->
-            GuiStep(),
-            // KMK <--
+            // KMK: the GUI is picked on the Look screen, which opens right after onboarding
             StorageStep(),
             PermissionStep(),
             GuidesStep(onRestoreBackup = onRestoreBackup),

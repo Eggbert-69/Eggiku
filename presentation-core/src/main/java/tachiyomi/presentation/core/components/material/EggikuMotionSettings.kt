@@ -25,6 +25,13 @@ enum class EggikuBounce(val damping: Float) {
     EXTRA(0.4f),
 }
 
+/**
+ * The Motion switch on the Look screen. Full plays your Motion choices; Calm keeps fades but drops
+ * the jiggles and big moves; Off stops everything. Battery saver, a hot phone and Super battery saver
+ * step it down by themselves.
+ */
+enum class EggikuMotionLevel { FULL, CALM, OFF }
+
 /** Opening and closing screens */
 enum class EggikuScreenMotion { SLIDE, FADE_RISE, ZOOM, SHARED }
 
@@ -125,6 +132,20 @@ data class EggikuMotion(
         )
     }
 
+    /** These choices played at [level]: Calm drops the jiggles and big moves, Off stops everything */
+    fun atLevel(level: EggikuMotionLevel): EggikuMotion = when (level) {
+        EggikuMotionLevel.FULL -> this
+        EggikuMotionLevel.CALM -> copy(
+            bounce = EggikuBounce.CALM,
+            reduceMotion = true,
+            speed = if (speed == EggikuMotionSpeed.INSTANT) speed else EggikuMotionSpeed.QUICK,
+            list = EggikuListMotion.OFF,
+            tap = if (tap == EggikuTapMotion.SPRING) EggikuTapMotion.RIPPLE else tap,
+            egglingIdle = false,
+        )
+        EggikuMotionLevel.OFF -> copy(speed = EggikuMotionSpeed.INSTANT, egglingIdle = false, themeReveal = false)
+    }
+
     fun encode(): String = listOf(
         "look" to look.name,
         "speed" to speed.name,
@@ -162,17 +183,19 @@ data class EggikuMotion(
                 badge = EggikuBadgeMotion.SPOTLIGHT,
                 rank = EggikuRankMotion.BURST,
             )
+            // Eggiku's own: one quick spring with a little settle jiggle on everything, and the
+            // cover grows from the Library into the series page
             EggikuMotionLook.SNAPPY -> EggikuMotion(
                 look = look,
                 speed = EggikuMotionSpeed.QUICK,
-                bounce = EggikuBounce.CALM,
-                screen = EggikuScreenMotion.SLIDE,
-                tab = EggikuTabMotion.INSTANT,
-                list = EggikuListMotion.OFF,
-                tap = EggikuTapMotion.RIPPLE,
-                sheet = EggikuSheetMotion.SLIDE,
+                bounce = EggikuBounce.SPRINGY,
+                screen = EggikuScreenMotion.SHARED,
+                tab = EggikuTabMotion.BOUNCE,
+                list = EggikuListMotion.FADE,
+                tap = EggikuTapMotion.SPRING,
+                sheet = EggikuSheetMotion.POP,
                 pageTurn = EggikuPageTurn.SLIDE,
-                readerMenu = EggikuReaderMenuMotion.SLIDE,
+                readerMenu = EggikuReaderMenuMotion.FLOAT,
                 badge = EggikuBadgeMotion.STAMP,
                 rank = EggikuRankMotion.BURST,
             )
@@ -208,12 +231,12 @@ data class EggikuMotion(
         }
 
         fun decode(raw: String): EggikuMotion {
-            if (raw.isBlank()) return preset(EggikuMotionLook.SMOOTH)
+            if (raw.isBlank()) return preset(EggikuMotionLook.SNAPPY)
             val map = raw.split(';').mapNotNull { part ->
                 val at = part.indexOf('=')
                 if (at <= 0) null else part.substring(0, at) to part.substring(at + 1)
             }.toMap()
-            val look = enumOr(map["look"], EggikuMotionLook.SMOOTH)
+            val look = enumOr(map["look"], EggikuMotionLook.SNAPPY)
             val d = preset(look)
             return EggikuMotion(
                 look = look,
@@ -242,6 +265,23 @@ data class EggikuMotion(
 }
 
 val LocalEggikuMotion = staticCompositionLocalOf { EggikuMotion() }
+
+/**
+ * Fast taps skip to the end: when a tab or screen change starts very soon after the last one, it
+ * snaps there instead of queuing another animation behind it.
+ */
+object EggikuRapidTaps {
+    private const val WINDOW_MS = 350L
+    private val last = mutableMapOf<String, Long>()
+
+    /** Records a change of [kind] and says whether it came hard on the heels of the previous one */
+    fun tooSoon(kind: String): Boolean {
+        val now = System.currentTimeMillis()
+        val previous = last[kind] ?: 0L
+        last[kind] = now
+        return now - previous < WINDOW_MS
+    }
+}
 
 /** Where the last finger came down, as a fraction of the screen (for Zoom and the theme reveal) */
 object EggikuLastTap {
