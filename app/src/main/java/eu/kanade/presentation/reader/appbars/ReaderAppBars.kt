@@ -334,7 +334,7 @@ fun ReaderAppBars(
             EggikuReaderMusicPlayer(state = musicState, atTop = true, modifier = Modifier.align(Alignment.TopCenter))
             // Floating Islands: the reading tools in a glass rail down the side
             if (guiMenus && gui == EggikuGui.FLOATING_ISLANDS) {
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = visible,
                     enter = readerBarEnter(BarEdge.END),
                     exit = readerBarExit(BarEdge.END),
