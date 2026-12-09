@@ -1,5 +1,6 @@
 package eu.kanade.presentation.library.components
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -15,13 +16,13 @@ import androidx.compose.foundation.layout.calculateEndPadding
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.pager.rememberPagerState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -37,11 +38,9 @@ import kotlinx.coroutines.launch
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.library.model.LibraryManga
-import tachiyomi.presentation.core.components.material.EggikuLayout
-import tachiyomi.presentation.core.components.material.LocalEggikuCorners
+import tachiyomi.presentation.core.components.material.EggikuGui
 import tachiyomi.presentation.core.components.material.PullRefresh
-import tachiyomi.presentation.core.components.material.eggikuLayout
-import tachiyomi.presentation.core.components.material.glass
+import tachiyomi.presentation.core.components.material.eggikuGui
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -111,8 +110,42 @@ fun LibraryContent(
         // KMK <--
 
         val scope = rememberCoroutineScope()
-        val layout = eggikuLayout
         var isRefreshing by remember(pagerState.currentPage) { mutableStateOf(false) }
+        // KMK -->
+        val gui = eggikuGui
+        // Aurora shows every category as a shelf; "See all" opens one as the usual pages
+        var auroraSeeAll by rememberSaveable { mutableStateOf(false) }
+        val auroraShelves = gui == EggikuGui.AURORA && !auroraSeeAll && searchQuery.isNullOrEmpty()
+        BackHandler(enabled = gui == EggikuGui.AURORA && auroraSeeAll) { auroraSeeAll = false }
+        val onMangaClick: (Category, LibraryManga) -> Unit = { category, manga ->
+            if (selection.isNotEmpty()) {
+                onToggleSelection(category, manga)
+            } else {
+                onClickManga(manga.manga.id)
+            }
+        }
+        if (auroraShelves) {
+            AuroraShelves(
+                categories = categories,
+                getItemsForCategory = getItemsForCategory,
+                getItemCountForCategory = getItemCountForCategory,
+                selection = selection,
+                onClick = onMangaClick,
+                onLongClick = onToggleRangeSelection,
+                onSeeAll = { page ->
+                    auroraSeeAll = true
+                    scope.launch { pagerState.scrollToPage(page) }
+                },
+                contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
+                header = {
+                    AuroraHero(items = continueReadingItems, onResume = onResumeReading, onOpen = onClickManga)
+                    CookingRow(items = cookingItems, onOpen = onClickManga)
+                },
+            )
+            LaunchedEffect(pagerState.currentPage) { onChangeCurrentPage(pagerState.currentPage) }
+            return@Column
+        }
+        // KMK <--
 
         // KMK -->
         AnimatedVisibility(
@@ -125,13 +158,27 @@ fun LibraryContent(
                 fadeOut(tween(160)),
         ) {
             Column {
-                // Each GUI's big Library title
-                EggikuLibraryHeader(layout = layout)
-                ContinueReadingRow(
-                    items = continueReadingItems,
-                    onResume = onResumeReading,
-                    onOpen = onClickManga,
-                )
+                // KMK -->
+                // Each GUI's take on "pick up where you left off"
+                when (gui) {
+                    EggikuGui.FLOATING_ISLANDS -> IslandsPickUpCard(
+                        items = continueReadingItems,
+                        onResume = onResumeReading,
+                        onOpen = onClickManga,
+                    )
+                    EggikuGui.MIDNIGHT_INK -> InkLede(
+                        items = continueReadingItems,
+                        onResume = onResumeReading,
+                        onOpen = onClickManga,
+                    )
+                    EggikuGui.AURORA -> Unit
+                    EggikuGui.CUSTOM -> ContinueReadingRow(
+                        items = continueReadingItems,
+                        onResume = onResumeReading,
+                        onOpen = onClickManga,
+                    )
+                }
+                // KMK <--
                 CookingRow(
                     items = cookingItems,
                     onOpen = onClickManga,
@@ -155,32 +202,24 @@ fun LibraryContent(
                 // KMK <--
             }
             // KMK -->
-            // Ink: text tabs on a thin line; Aurora: one segmented glass control; the rest: colour pills
-            val onCategoryClick: (Int) -> Unit = {
-                scope.launch {
-                    pagerState.animateScrollToPage(it)
-                }
-            }
-            when {
-                layout.isInk -> EggikuInkCategoryTabs(
+            if (gui == EggikuGui.MIDNIGHT_INK) {
+                InkCategoryTabs(
                     categories = categories,
                     pagerState = pagerState,
                     getItemCountForCategory = getItemCountForCategory,
-                    onTabItemClick = onCategoryClick,
+                    onTabItemClick = { scope.launch { pagerState.animateScrollToPage(it) } },
                     onLongClickCategory = { colorPickFor = it },
                 )
-                layout == EggikuLayout.AURORA -> EggikuSegmentedCategories(
+            } else {
+                EggikuCategoryPills(
                     categories = categories,
                     pagerState = pagerState,
                     getItemCountForCategory = getItemCountForCategory,
-                    onTabItemClick = onCategoryClick,
-                    onLongClickCategory = { colorPickFor = it },
-                )
-                else -> EggikuCategoryPills(
-                    categories = categories,
-                    pagerState = pagerState,
-                    getItemCountForCategory = getItemCountForCategory,
-                    onTabItemClick = onCategoryClick,
+                    onTabItemClick = {
+                        scope.launch {
+                            pagerState.animateScrollToPage(it)
+                        }
+                    },
                     onLongClickCategory = { colorPickFor = it },
                 )
             }
@@ -188,21 +227,6 @@ fun LibraryContent(
         }
 
         PullRefresh(
-            // KMK -->
-            // Aurora GUIs: your series sit together in one frosted panel
-            modifier = if (layout == EggikuLayout.AURORA) {
-                Modifier
-                    .padding(start = 8.dp, top = 4.dp, end = 8.dp)
-                    .glass(
-                        shape = RoundedCornerShape(
-                            topStart = LocalEggikuCorners.current.bar,
-                            topEnd = LocalEggikuCorners.current.bar,
-                        ),
-                    )
-            } else {
-                Modifier
-            },
-            // KMK <--
             refreshing = isRefreshing,
             enabled = selection.isEmpty(),
             onRefresh = {
@@ -227,13 +251,9 @@ fun LibraryContent(
                 getDisplayMode = getDisplayMode,
                 getColumnsForOrientation = getColumnsForOrientation,
                 getItemsForCategory = getItemsForCategory,
-                onClickManga = { category, manga ->
-                    if (selection.isNotEmpty()) {
-                        onToggleSelection(category, manga)
-                    } else {
-                        onClickManga(manga.manga.id)
-                    }
-                },
+                // KMK -->
+                onClickManga = onMangaClick,
+                // KMK <--
                 onLongClickManga = onToggleRangeSelection,
                 onClickContinueReading = onContinueReadingClicked,
             )

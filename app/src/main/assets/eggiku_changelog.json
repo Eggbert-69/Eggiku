@@ -1,5 +1,19 @@
 [
   {
+    "build": 76,
+    "date": "2026-12-08",
+    "changes": [
+      "GUIs cut down to four that really change how the app looks: Classic (Eggiku as it was), Floating Islands, Midnight Ink and Aurora. Picks from the last build carry over to the closest one",
+      "Floating Islands: big bold titles with the buttons in a glass capsule, a big pick up card in the Library, a This week card in History, glass source tiles in Browse, and a tab bar where the tab you're on grows into a coloured pill with its name",
+      "Midnight Ink reads like a magazine: an Eggiku masthead with the tabs across the top and no bottom bar, huge serif titles, the series you're reading as a lead story, numbered library rows with no covers, a serif History timeline with the time in the margin, and Browse sources as a table",
+      "Aurora: every library category is a shelf of covers you swipe sideways, under a big panel in the cover's colour for what you're reading. History opens with a ring for the days you read this week and Jump back in cards. Browse sources sit in frosted panels ringed by their speed. Search gets its own round button beside the tab bar",
+      "Browse in every GUI: one big Search every source bar with find by picture, your saved and recent searches, More like what you read last, and each source's speed from your searches. The source filter is behind the filter button",
+      "New title pages: Floating Islands puts the cover beside the title on a header in the cover's colour with a glass stats row, Midnight Ink uses a huge serif title over thin lines, and Aurora slides a frosted sheet over the cover. All show read time, chapters and your rating with a big Continue button, and every Eggiku card and the chapter list stay below",
+      "Reader menus: Floating Islands floats the title in a glass capsule, puts auto-scroll, tilt, panel by panel and the egg timer in a side rail, and the page slider and buttons in one capsule. Midnight Ink uses words (Prev, Chapters, Translate, More, Next) with a thin page line, and More opens every other button. Aurora floats the title in a small pill with round chapter buttons either side of the slider",
+      "Light and dark: Floating Islands and Aurora follow your dark mode setting. Midnight Ink is always pure black. The day and night pair is gone"
+    ]
+  },
+  {
     "build": 75,
     "date": "2026-12-08",
     "changes": [

@@ -4,7 +4,6 @@ import android.app.Activity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.app.ActivityCompat
 import eu.kanade.domain.ui.UiPreferences
-import eu.kanade.domain.ui.model.isScheduledDarkNow
 import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import tachiyomi.presentation.core.components.material.EggikuBackgroundStyle
 import tachiyomi.presentation.core.components.material.EggikuCorners
@@ -15,13 +14,8 @@ import uy.kohesive.injekt.api.get
 
 // KMK -->
 
-/** The GUI on screen now: the picked one, or Pearl Islands in the daytime when the day pair is on */
-fun UiPreferences.effectiveGui(): EggikuGui {
-    val picked = eggikuGui().get()
-    val look = picked.look ?: return picked
-    if (eggikuGuiDayPair().get() && look.dark && !isScheduledDarkNow()) return EggikuGui.PEARL_ISLANDS
-    return picked
-}
+/** The GUI on screen now */
+fun UiPreferences.effectiveGui(): EggikuGui = eggikuGui().get()
 
 /** True black when dark: the setting, or a GUI that's true black on every theme */
 fun UiPreferences.eggikuTrueBlack(): Boolean = themeDarkAmoled().get() || effectiveGui().look?.trueBlack == true
@@ -41,9 +35,7 @@ object EggikuGuiApply {
         prefs.glassEffect().set(true)
         prefs.glassStrength().set(look.glassStrength)
         prefs.glassTint().set(look.glassTint)
-        prefs.flatTabBar().set(look.flatTabBar)
         prefs.topBarStyle().set(look.topBar)
-        prefs.compactLists().set(look.compactLists)
         // A background picture of your own stays
         if (prefs.backgroundStyle().get() != EggikuBackgroundStyle.PICTURE) {
             prefs.backgroundStyle().set(if (look.mesh) EggikuBackgroundStyle.MESH else EggikuBackgroundStyle.PLAIN)
@@ -60,11 +52,10 @@ object EggikuGuiApply {
         }
     }
 
-    /** Light or dark as the GUI wants it, or null to follow Settings > Appearance > Dark mode */
+    /** Dark for GUIs that are always dark (Midnight Ink), or null to follow Settings > Appearance > Dark mode */
     fun nightMode(): Int? {
-        if (prefs.eggikuGui().get() == EggikuGui.CUSTOM) return null
-        val look = prefs.effectiveGui().look ?: return null
-        return if (look.dark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
+        val dark = prefs.effectiveGui().look?.dark ?: return null
+        return if (dark) AppCompatDelegate.MODE_NIGHT_YES else AppCompatDelegate.MODE_NIGHT_NO
     }
 
     /**
@@ -76,8 +67,6 @@ object EggikuGuiApply {
         glass: Boolean,
         glassStrength: Int,
         glassTint: Int,
-        flatTabBar: Boolean,
-        compactLists: Boolean,
         topBar: EggikuTopBarStyle,
     ) {
         val look = prefs.eggikuGui().get().look ?: return
@@ -85,8 +74,6 @@ object EggikuGuiApply {
             glass &&
             glassStrength == look.glassStrength &&
             glassTint == look.glassTint &&
-            flatTabBar == look.flatTabBar &&
-            compactLists == look.compactLists &&
             topBar == look.topBar
         if (!same) prefs.eggikuGui().set(EggikuGui.CUSTOM)
     }

@@ -1,11 +1,9 @@
 package eu.kanade.presentation.library.components
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -21,28 +19,22 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.EggikuGlyphText
@@ -54,10 +46,6 @@ import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.i18n.kmk.KMR
-import tachiyomi.presentation.core.components.material.EggikuGui
-import tachiyomi.presentation.core.components.material.EggikuLayout
-import tachiyomi.presentation.core.components.material.LocalEggikuGui
-import tachiyomi.presentation.core.components.material.eggikuLayout
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.domain.manga.model.MangaCover as MangaCoverModel
@@ -84,27 +72,6 @@ fun ContinueReadingRow(
     val items = items.filterNot { it.libraryManga.id in dismissed }
     if (items.isEmpty()) return
 
-    // The Gallery GUI puts one big cover in the spotlight instead
-    if (LocalEggikuGui.current == EggikuGui.GALLERY) {
-        GallerySpotlight(items = items, onResume = onResume, onOpen = onOpen, modifier = modifier)
-        return
-    }
-
-    // Islands and Aurora GUIs: the last one you read gets a big "pick up where you left off" card
-    val layout = eggikuLayout
-    val bigCard = layout == EggikuLayout.ISLANDS || layout == EggikuLayout.AURORA
-    if (bigCard) {
-        val first = items.first()
-        EggikuPickUpCard(
-            item = first,
-            aurora = layout == EggikuLayout.AURORA,
-            onResume = { onResume(first.libraryManga) },
-            onOpen = { onOpen(first.libraryManga.manga.id) },
-        )
-    }
-    val rowItems = if (bigCard) items.drop(1) else items
-    if (rowItems.isEmpty()) return
-
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -120,7 +87,7 @@ fun ContinueReadingRow(
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             items(
-                items = rowItems,
+                items = items,
                 key = { "continue-reading-${it.id}" },
             ) { item ->
                 val id = item.libraryManga.id
@@ -239,112 +206,6 @@ private fun ContinueReadingItem(
     }
 }
 private const val PICK_BACK_UP_AFTER_MS = 14L * 24 * 60 * 60 * 1000
-
-private fun LibraryItem.coverModel(): MangaCoverModel {
-    val manga = libraryManga.manga
-    return MangaCoverModel(
-        mangaId = manga.id,
-        sourceId = manga.source,
-        isMangaFavorite = manga.favorite,
-        ogUrl = manga.thumbnailUrl,
-        lastModified = manga.coverLastModified,
-    )
-}
-
-/**
- * Gallery GUI: the series you're reading as one big cover glowing in its own color, a Resume button,
- * and a strip of the others to swap it for.
- */
-@Composable
-private fun GallerySpotlight(
-    items: List<LibraryItem>,
-    onResume: (LibraryManga) -> Unit,
-    onOpen: (Long) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    var pickedId by rememberSaveable { mutableLongStateOf(items.first().libraryManga.id) }
-    val current = items.firstOrNull { it.libraryManga.id == pickedId } ?: items.first()
-    val cover = current.coverModel()
-    val accent = MaterialTheme.colorScheme.primary
-    val glow by animateColorAsState(
-        targetValue = cover.vibrantCoverColor?.let { Color(it) } ?: accent,
-        label = "spotlightGlow",
-    )
-    val manga = current.libraryManga.manga
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(top = 12.dp, bottom = 8.dp),
-    ) {
-        Box(contentAlignment = Alignment.Center) {
-            Box(
-                Modifier
-                    .size(280.dp)
-                    .background(Brush.radialGradient(listOf(glow.copy(alpha = 0.5f), Color.Transparent))),
-            )
-            MangaCover.Book(
-                data = cover,
-                contentDescription = manga.title,
-                modifier = Modifier
-                    .width(150.dp)
-                    .clip(MaterialTheme.shapes.medium)
-                    .combinedClickable(
-                        onClick = { onResume(current.libraryManga) },
-                        onLongClick = { onOpen(manga.id) },
-                    ),
-            )
-        }
-        Text(
-            text = manga.title,
-            style = MaterialTheme.typography.headlineSmall,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 4.dp),
-        )
-        Text(
-            text = stringResource(KMR.strings.continue_reading_unread, current.libraryManga.unreadCount.toInt()),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Button(
-            onClick = { onResume(current.libraryManga) },
-            modifier = Modifier.padding(top = 12.dp),
-        ) {
-            Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
-            Text(stringResource(KMR.strings.gui_gallery_resume), modifier = Modifier.padding(start = 6.dp))
-        }
-        if (items.size > 1) {
-            LazyRow(
-                contentPadding = PaddingValues(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.padding(top = 16.dp),
-            ) {
-                items(items = items, key = { "spotlight-${it.libraryManga.id}" }) { item ->
-                    val selected = item.libraryManga.id == current.libraryManga.id
-                    MangaCover.Book(
-                        data = item.coverModel(),
-                        contentDescription = item.libraryManga.manga.title,
-                        modifier = Modifier
-                            .width(52.dp)
-                            .clip(MaterialTheme.shapes.small)
-                            .border(
-                                width = if (selected) 2.dp else 0.dp,
-                                color = if (selected) MaterialTheme.colorScheme.onSurface else Color.Transparent,
-                                shape = MaterialTheme.shapes.small,
-                            )
-                            .graphicsLayer { alpha = if (selected) 1f else 0.7f }
-                            .combinedClickable(
-                                onClick = { pickedId = item.libraryManga.id },
-                                onLongClick = { onOpen(item.libraryManga.manga.id) },
-                            ),
-                    )
-                }
-            }
-        }
-    }
-}
 
 /** Eggiku: series with a cook timer running, with how long is left */
 @Composable

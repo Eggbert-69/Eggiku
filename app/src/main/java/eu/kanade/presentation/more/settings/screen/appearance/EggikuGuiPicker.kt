@@ -67,7 +67,6 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.theme.EggikuGuiApply
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
-import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuGui
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -82,12 +81,8 @@ fun EggikuGui.title(): String = stringResource(
     when (this) {
         EggikuGui.FLOATING_ISLANDS -> KMR.strings.gui_floating_islands
         EggikuGui.MIDNIGHT_INK -> KMR.strings.gui_midnight_ink
-        EggikuGui.AURORA_GLASS -> KMR.strings.gui_aurora_glass
-        EggikuGui.INK_GLASS -> KMR.strings.gui_ink_glass
-        EggikuGui.NIGHT_AURORA -> KMR.strings.gui_night_aurora
-        EggikuGui.PEARL_ISLANDS -> KMR.strings.gui_pearl_islands
-        EggikuGui.GALLERY -> KMR.strings.gui_gallery
-        EggikuGui.CUSTOM -> KMR.strings.gui_custom
+        EggikuGui.AURORA -> KMR.strings.gui_aurora
+        EggikuGui.CUSTOM -> KMR.strings.gui_classic
     },
 )
 
@@ -97,12 +92,8 @@ fun EggikuGui.description(): String = stringResource(
     when (this) {
         EggikuGui.FLOATING_ISLANDS -> KMR.strings.gui_floating_islands_summary
         EggikuGui.MIDNIGHT_INK -> KMR.strings.gui_midnight_ink_summary
-        EggikuGui.AURORA_GLASS -> KMR.strings.gui_aurora_glass_summary
-        EggikuGui.INK_GLASS -> KMR.strings.gui_ink_glass_summary
-        EggikuGui.NIGHT_AURORA -> KMR.strings.gui_night_aurora_summary
-        EggikuGui.PEARL_ISLANDS -> KMR.strings.gui_pearl_islands_summary
-        EggikuGui.GALLERY -> KMR.strings.gui_gallery_summary
-        EggikuGui.CUSTOM -> KMR.strings.gui_custom_summary
+        EggikuGui.AURORA -> KMR.strings.gui_aurora_summary
+        EggikuGui.CUSTOM -> KMR.strings.gui_classic_summary
     },
 )
 
@@ -115,31 +106,20 @@ fun applyEggikuGui(activity: Activity?, gui: EggikuGui) {
 private val CoverColors = listOf(Color(0xFF2B4A6F), Color(0xFF5B3A29), Color(0xFF3F5B4A), Color(0xFF4A3F6B))
 
 /**
- * A little phone showing a GUI's Library, painted in the current theme's accent. [width] sets the
- * size; everything inside scales with it.
+ * A little phone showing a GUI's Library in the current theme's colors. [width] sets the size;
+ * everything inside scales with it.
  */
 @Composable
 fun EggikuGuiPreview(gui: EggikuGui, selected: Boolean, width: Dp, modifier: Modifier = Modifier) {
-    val look = gui.look ?: return
-    val accent = MaterialTheme.colorScheme.primary
+    val scheme = MaterialTheme.colorScheme
+    val accent = scheme.primary
     val k = width.value / 100f
     fun d(v: Float): Dp = (v * k).dp
-    val background = when (gui) {
-        EggikuGui.PEARL_ISLANDS -> Color(0xFFF6F1E8)
-        EggikuGui.AURORA_GLASS -> Color(0xFFEDE7F6)
-        EggikuGui.FLOATING_ISLANDS -> Color(0xFF08080A)
-        else -> Color.Black
-    }
-    val ink = if (look.dark) Color(0xFFF2EEE6) else Color(0xFF1C1917)
-    val glass = if (look.dark) Color.White.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.6f)
-    val edge = if (look.dark) Color.White.copy(alpha = 0.16f) else Color.White
-    val cardRadius = when (look.corners) {
-        EggikuCorners.SHARP -> d(3f)
-        EggikuCorners.SOFT -> d(8f)
-        EggikuCorners.BUBBLY -> d(11f)
-    }
+    val ink = gui == EggikuGui.MIDNIGHT_INK
+    val background = if (ink) Color.Black else scheme.background
+    val text = if (ink) Color(0xFFEDE6D6) else scheme.onBackground
     val shape = RoundedCornerShape(d(16f))
-    val ring by animateColorAsState(if (selected) accent else ink.copy(alpha = 0.18f), label = "guiRing")
+    val ring by animateColorAsState(if (selected) accent else text.copy(alpha = 0.18f), label = "guiRing")
     val ringWidth by animateDpAsState(if (selected) 3.dp else 1.dp, label = "guiRingWidth")
     Box(
         modifier = modifier
@@ -148,93 +128,233 @@ fun EggikuGuiPreview(gui: EggikuGui, selected: Boolean, width: Dp, modifier: Mod
             .background(background)
             .border(ringWidth, ring, shape),
     ) {
-        // Glows behind the glass: the accent, plus color clouds for the aurora GUIs
-        Glow(accent, d(110f), Modifier.offset(x = d(35f), y = d(-35f)), if (gui == EggikuGui.MIDNIGHT_INK) 0f else 0.5f)
-        if (look.mesh) {
-            Glow(Color(0xFFFF8A65), d(100f), Modifier.offset(x = d(-40f), y = d(70f)), 0.55f)
-            Glow(MaterialTheme.colorScheme.tertiary, d(100f), Modifier.offset(x = d(30f), y = d(110f)), 0.5f)
+        when (gui) {
+            EggikuGui.FLOATING_ISLANDS -> IslandsMini(accent, text, k)
+            EggikuGui.MIDNIGHT_INK -> InkMini(text, k)
+            EggikuGui.AURORA -> AuroraMini(accent, text, scheme.tertiary, k)
+            EggikuGui.CUSTOM -> ClassicMini(accent, text, scheme.surfaceContainer, k)
         }
-        Column(modifier = Modifier.padding(top = d(16f), start = d(9f), end = d(9f))) {
-            Text(
-                text = stringResource(MR.strings.label_library),
-                color = ink,
-                fontSize = (if (look.serif) 17f * k else 14f * k).sp,
-                lineHeight = (18f * k).sp,
-                fontFamily = if (look.serif) FontFamily.Serif else null,
-                fontWeight = if (look.serif) FontWeight.Normal else FontWeight.Bold,
-                maxLines = 1,
+    }
+}
+
+@Composable
+private fun MiniTitle(text: String, color: Color, k: Float, serif: Boolean = false, size: Float = 14f) {
+    Text(
+        text = text,
+        color = color,
+        fontSize = (size * k).sp,
+        lineHeight = (size * 1.15f * k).sp,
+        fontFamily = if (serif) FontFamily.Serif else null,
+        fontWeight = if (serif) FontWeight.Normal else FontWeight.Bold,
+        maxLines = 1,
+    )
+}
+
+@Composable
+private fun Block(width: Dp, height: Dp, color: Color, radius: Dp, modifier: Modifier = Modifier) {
+    Box(
+        modifier
+            .size(width, height)
+            .clip(RoundedCornerShape(radius))
+            .background(color),
+    )
+}
+
+@Composable
+private fun BoxScope.IslandsMini(accent: Color, text: Color, k: Float) {
+    fun d(v: Float): Dp = (v * k).dp
+    val glass = text.copy(alpha = 0.08f)
+    Glow(accent, d(110f), Modifier.offset(x = d(35f), y = d(-35f)), 0.45f)
+    Column(modifier = Modifier.padding(top = d(14f), start = d(9f), end = d(9f))) {
+        MiniTitle(stringResource(MR.strings.label_library), text, k)
+        Row(
+            modifier = Modifier
+                .padding(top = d(6f))
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(d(10f)))
+                .background(glass)
+                .border(1.dp, text.copy(alpha = 0.14f), RoundedCornerShape(d(10f)))
+                .padding(d(5f)),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(d(5f)),
+        ) {
+            Block(d(20f), d(29f), CoverColors[0], d(4f))
+            Box(
+                Modifier
+                    .weight(1f)
+                    .height(d(4f))
+                    .clip(CircleShape)
+                    .background(accent),
             )
-            Spacer(Modifier.height(d(7f)))
-            when (gui) {
-                EggikuGui.GALLERY -> {
+        }
+        repeat(2) { row ->
+            Row(modifier = Modifier.padding(top = d(6f)), horizontalArrangement = Arrangement.spacedBy(d(5f))) {
+                repeat(3) {
                     Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .padding(top = d(6f))
-                            .size(d(54f), d(78f))
-                            .background(Brush.radialGradient(listOf(accent.copy(alpha = 0.6f), Color.Transparent)))
-                            .padding(d(4f))
-                            .clip(RoundedCornerShape(d(5f)))
-                            .background(CoverColors[0]),
+                        Modifier
+                            .weight(1f)
+                            .height(d(30f))
+                            .clip(RoundedCornerShape(d(6f)))
+                            .background(CoverColors[(it + row + 1) % 4]),
                     )
-                    Box(
-                        modifier = Modifier
-                            .align(Alignment.CenterHorizontally)
-                            .padding(top = d(8f))
-                            .size(d(40f), d(4f))
-                            .clip(CircleShape)
-                            .background(ink.copy(alpha = 0.7f)),
-                    )
-                }
-                EggikuGui.MIDNIGHT_INK -> repeat(3) { ListLine(ink, CoverColors[it + 1], ink.copy(alpha = 0.2f), k) }
-                else -> {
-                    val cardShape = RoundedCornerShape(cardRadius)
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(cardShape)
-                            .background(glass)
-                            .border(1.dp, edge, cardShape)
-                            .padding(d(5f)),
-                        verticalAlignment = Alignment.Bottom,
-                        horizontalArrangement = Arrangement.spacedBy(d(5f)),
-                    ) {
-                        Box(
-                            Modifier
-                                .size(d(20f), d(29f))
-                                .clip(RoundedCornerShape(d(3f)))
-                                .background(CoverColors[0]),
-                        )
-                        Box(
-                            Modifier
-                                .weight(1f)
-                                .height(d(4f))
-                                .clip(CircleShape)
-                                .background(accent),
-                        )
-                    }
-                    if (gui == EggikuGui.FLOATING_ISLANDS || gui == EggikuGui.PEARL_ISLANDS) {
-                        Row(
-                            modifier = Modifier.padding(top = d(6f)),
-                            horizontalArrangement = Arrangement.spacedBy(d(5f)),
-                        ) {
-                            repeat(3) {
-                                Box(
-                                    Modifier
-                                        .weight(1f)
-                                        .height(d(34f))
-                                        .clip(RoundedCornerShape(cardRadius / 2))
-                                        .background(CoverColors[it + 1]),
-                                )
-                            }
-                        }
-                    } else {
-                        repeat(3) { ListLine(ink, CoverColors[it + 1], ink.copy(alpha = 0.1f), k) }
-                    }
                 }
             }
         }
-        TabBar(look.flatTabBar, look.dark, accent, ink, k)
+    }
+    val pill = RoundedCornerShape(d(8f))
+    Box(
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(d(7f))
+            .fillMaxWidth()
+            .height(d(15f))
+            .clip(pill)
+            .background(text.copy(alpha = 0.1f))
+            .border(1.dp, text.copy(alpha = 0.12f), pill),
+    ) {
+        Block(d(26f), d(9f), accent, d(5f), Modifier.padding(d(2f)))
+    }
+}
+
+@Composable
+private fun InkMini(text: Color, k: Float) {
+    fun d(v: Float): Dp = (v * k).dp
+    val copper = Color(0xFFD08A5E)
+    Column(modifier = Modifier.padding(top = d(10f), start = d(8f), end = d(8f))) {
+        Box(Modifier.align(Alignment.CenterHorizontally)) { MiniTitle("Eggiku", text, k, serif = true, size = 9f) }
+        Box(
+            Modifier
+                .padding(top = d(4f))
+                .fillMaxWidth()
+                .height(1.dp)
+                .background(text),
+        )
+        Row(modifier = Modifier.padding(top = d(3f)), horizontalArrangement = Arrangement.spacedBy(d(5f))) {
+            repeat(5) {
+                Block(d(11f), d(2f), if (it == 0) text else text.copy(alpha = 0.4f), 0.dp)
+            }
+        }
+        Block(d(11f), d(1.5f), copper, 0.dp, Modifier.padding(top = d(2f)))
+        Box(Modifier.padding(top = d(7f))) {
+            MiniTitle(stringResource(MR.strings.label_library), text, k, serif = true, size = 19f)
+        }
+        repeat(5) { i ->
+            Row(
+                modifier = Modifier.padding(top = d(6f)),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(d(5f)),
+            ) {
+                Text(
+                    text = "0${i + 1}",
+                    color = text.copy(alpha = 0.5f),
+                    fontSize = (6f * k).sp,
+                    fontFamily = FontFamily.Serif,
+                )
+                Box(
+                    Modifier
+                        .weight(1f)
+                        .height(d(3f))
+                        .background(text.copy(alpha = 0.6f)),
+                )
+            }
+            Box(
+                Modifier
+                    .padding(top = d(4f))
+                    .fillMaxWidth()
+                    .height(1.dp)
+                    .background(text.copy(alpha = 0.15f)),
+            )
+        }
+    }
+}
+
+@Composable
+private fun BoxScope.AuroraMini(accent: Color, text: Color, cloud: Color, k: Float) {
+    fun d(v: Float): Dp = (v * k).dp
+    Glow(Color(0xFFFF8A65), d(110f), Modifier.offset(x = d(-40f), y = d(90f)), 0.45f)
+    Glow(cloud, d(110f), Modifier.offset(x = d(30f), y = d(120f)), 0.45f)
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(d(72f))
+            .background(Brush.verticalGradient(listOf(CoverColors[0], CoverColors[0].copy(alpha = 0f)))),
+    )
+    Column(modifier = Modifier.padding(top = d(26f), start = d(8f), end = d(8f))) {
+        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(d(6f))) {
+            Block(d(28f), d(40f), Color(0xFF3A5F8A), d(5f))
+            Column(verticalArrangement = Arrangement.spacedBy(d(3f))) {
+                Block(d(34f), d(4f), Color.White, d(2f))
+                Block(d(24f), d(8f), text, d(4f))
+            }
+        }
+        repeat(2) { shelf ->
+            Block(d(30f), d(4f), text.copy(alpha = 0.8f), d(2f), Modifier.padding(top = d(9f)))
+            Row(modifier = Modifier.padding(top = d(4f)), horizontalArrangement = Arrangement.spacedBy(d(4f))) {
+                repeat(4) { Block(d(20f), d(29f), CoverColors[(it + shelf) % 4], d(4f)) }
+            }
+        }
+    }
+    Row(
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .padding(d(7f))
+            .fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(d(4f)),
+    ) {
+        Box(
+            Modifier
+                .weight(1f)
+                .height(d(15f))
+                .clip(RoundedCornerShape(d(8f)))
+                .background(text.copy(alpha = 0.12f)),
+        ) {
+            Block(d(18f), d(11f), text.copy(alpha = 0.25f), d(6f), Modifier.padding(d(2f)))
+        }
+        Block(d(15f), d(15f), accent, d(8f))
+    }
+}
+
+@Composable
+private fun BoxScope.ClassicMini(accent: Color, text: Color, bar: Color, k: Float) {
+    fun d(v: Float): Dp = (v * k).dp
+    Column {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .background(bar)
+                .padding(start = d(8f), top = d(14f), bottom = d(5f)),
+        ) {
+            MiniTitle(stringResource(MR.strings.label_library), text, k, size = 11f)
+        }
+        Row(modifier = Modifier.padding(d(6f)), horizontalArrangement = Arrangement.spacedBy(d(4f))) {
+            repeat(4) { Block(d(18f), d(5f), if (it == 0) accent else text.copy(alpha = 0.2f), d(3f)) }
+        }
+        repeat(3) { row ->
+            Row(
+                modifier = Modifier.padding(start = d(6f), end = d(6f), top = d(4f)),
+                horizontalArrangement = Arrangement.spacedBy(d(4f)),
+            ) {
+                repeat(3) {
+                    Box(
+                        Modifier
+                            .weight(1f)
+                            .height(d(32f))
+                            .clip(RoundedCornerShape(d(4f)))
+                            .background(CoverColors[(it + row) % 4]),
+                    )
+                }
+            }
+        }
+    }
+    Row(
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .fillMaxWidth()
+            .background(bar)
+            .padding(vertical = d(5f)),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+    ) {
+        repeat(5) { Block(d(9f), d(7f), if (it == 0) accent else text.copy(alpha = 0.35f), d(4f)) }
     }
 }
 
@@ -246,82 +366,6 @@ private fun Glow(color: Color, size: Dp, modifier: Modifier, alpha: Float) {
             .size(size)
             .background(Brush.radialGradient(listOf(color.copy(alpha = alpha), Color.Transparent))),
     )
-}
-
-@Composable
-private fun ListLine(ink: Color, cover: Color, rule: Color, k: Float) {
-    fun d(v: Float): Dp = (v * k).dp
-    Column(modifier = Modifier.padding(top = d(5f))) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(d(5f))) {
-            Box(
-                Modifier
-                    .size(d(10f), d(14f))
-                    .clip(RoundedCornerShape(d(2f)))
-                    .background(cover),
-            )
-            Box(
-                Modifier
-                    .weight(1f)
-                    .height(d(3f))
-                    .clip(CircleShape)
-                    .background(ink.copy(alpha = 0.55f)),
-            )
-        }
-        Box(
-            Modifier
-                .padding(top = d(5f))
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(rule),
-        )
-    }
-}
-
-@Composable
-private fun BoxScope.TabBar(flat: Boolean, dark: Boolean, accent: Color, ink: Color, k: Float) {
-    fun d(v: Float): Dp = (v * k).dp
-    if (flat) {
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .fillMaxWidth()
-                .height(d(16f))
-                .background(ink.copy(alpha = 0.04f)),
-        ) {
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(ink.copy(alpha = 0.2f)),
-            )
-            Box(
-                Modifier
-                    .padding(start = d(9f), top = d(6f))
-                    .size(d(14f), d(2f))
-                    .background(accent),
-            )
-        }
-    } else {
-        val pill = RoundedCornerShape(d(8f))
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(d(7f))
-                .fillMaxWidth()
-                .height(d(15f))
-                .clip(pill)
-                .background(if (dark) Color(0xD9222020) else Color.White.copy(alpha = 0.85f))
-                .border(1.dp, ink.copy(alpha = 0.12f), pill),
-        ) {
-            Box(
-                Modifier
-                    .padding(d(2f))
-                    .size(d(24f), d(9f))
-                    .clip(RoundedCornerShape(d(5f)))
-                    .background(accent),
-            )
-        }
-    }
 }
 
 /** One GUI to tap: its preview with the name under it */
@@ -395,11 +439,7 @@ fun EggikuGuiSettingsPicker() {
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            text = if (picked == EggikuGui.CUSTOM) {
-                stringResource(KMR.strings.gui_custom_summary)
-            } else {
-                picked.title() + " · " + picked.description()
-            },
+            text = picked.title() + " · " + picked.description(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(horizontal = 16.dp),

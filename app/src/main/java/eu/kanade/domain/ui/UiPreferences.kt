@@ -196,11 +196,12 @@ class UiPreferences(
     /** The day (epoch day) the favorites were last shuffled */
     fun shuffleDay() = preferenceStore.getLong(Preference.appStateKey("eggiku_shuffle_day"), 0L)
 
-    /** The GUI picked in Settings > Appearance > GUI; Custom follows the theme customizer */
-    fun eggikuGui() = preferenceStore.getEnum("eggiku_gui", EggikuGui.CUSTOM)
-
-    /** Use Pearl Islands in the daytime (outside the dark schedule's hours) */
-    fun eggikuGuiDayPair() = preferenceStore.getBoolean("eggiku_gui_day_pair", false)
+    /** The GUI picked in Settings > Appearance > GUI; Classic (CUSTOM) follows the theme customizer */
+    fun eggikuGui() = preferenceStore.getEnum(
+        "eggiku_gui_v2",
+        // A pick from the first GUI update carries over
+        EggikuGui.fromLegacy(preferenceStore.getString("eggiku_gui", "").get()),
+    )
 
     /** The "pick your new look" prompt was shown (or onboarding already asked) */
     fun eggikuGuiAsked() = preferenceStore.getBoolean(Preference.appStateKey("eggiku_gui_asked"), false)

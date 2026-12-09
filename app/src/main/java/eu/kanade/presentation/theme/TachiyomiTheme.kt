@@ -233,8 +233,8 @@ private fun GlassProvider(content: @Composable () -> Unit) {
     // apply them, so nothing at the root of the app changes while you're using it
     val corners = remember { guiLook?.corners ?: uiPreferences.eggikuCorners().get() }
     val glassStrength = remember { guiLook?.glassStrength ?: uiPreferences.glassStrength().get() }
-    val flatTabBar = remember { guiLook?.flatTabBar ?: uiPreferences.flatTabBar().get() }
-    val compactLists = remember { guiLook?.compactLists ?: uiPreferences.compactLists().get() }
+    val flatTabBar = remember { uiPreferences.flatTabBar().get() }
+    val compactLists = remember { uiPreferences.compactLists().get() }
     val glassTint = remember { guiLook?.glassTint ?: uiPreferences.glassTint().get() }
     val glassGrain = remember { uiPreferences.glassGrain().get() }
     val topBar = remember { guiLook?.topBar ?: uiPreferences.topBarStyle().get() }

@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
@@ -37,13 +38,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -67,6 +70,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
@@ -84,6 +88,8 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -103,7 +109,6 @@ import eu.kanade.presentation.util.Screen
 import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.data.offline.EggikuOffline
 import eu.kanade.tachiyomi.ui.browse.BrowseTab
-import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.download.DownloadQueueScreen
 import eu.kanade.tachiyomi.ui.history.HistoryTab
 import eu.kanade.tachiyomi.ui.library.LibraryTab
@@ -124,9 +129,8 @@ import soup.compose.material.motion.animation.materialFadeThroughOut
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.EggikuEffect
-import tachiyomi.presentation.core.components.material.EggikuLayout
+import tachiyomi.presentation.core.components.material.EggikuGui
 import tachiyomi.presentation.core.components.material.EggikuTabMotion
-import tachiyomi.presentation.core.components.material.IconButton
 import tachiyomi.presentation.core.components.material.LocalEggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
@@ -134,11 +138,11 @@ import tachiyomi.presentation.core.components.material.LocalScaffoldExtraBottomI
 import tachiyomi.presentation.core.components.material.NavigationBar
 import tachiyomi.presentation.core.components.material.NavigationRail
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.eggikuGui
 import tachiyomi.presentation.core.components.material.eggikuInkLabel
-import tachiyomi.presentation.core.components.material.eggikuLayout
 import tachiyomi.presentation.core.components.material.eggikuMaterialBase
 import tachiyomi.presentation.core.components.material.eggikuMaterialPill
-import tachiyomi.presentation.core.components.material.eggikuSerifLabel
+import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
@@ -184,9 +188,17 @@ object HomeScreen : Screen() {
             // Provide usable navigator to content screen
             CompositionLocalProvider(LocalNavigator provides navigator) {
                 // KMK -->
+                val gui = eggikuGui
+                val tabletUi = isTabletUi()
                 Box(Modifier.fillMaxSize()) {
                     // KMK <--
                     Scaffold(
+                        // KMK -->
+                        // Midnight Ink: a masthead with the tabs across the top instead of a bottom bar
+                        topBar = {
+                            if (gui == EggikuGui.MIDNIGHT_INK && !tabletUi) InkMasthead()
+                        },
+                        // KMK <--
                         startBar = {
                             if (isTabletUi()) {
                                 NavigationRail(
@@ -222,36 +234,42 @@ object HomeScreen : Screen() {
                                     )
                                     // KMK <--
                                     AnimatedVisibility(
-                                        visible = bottomNavVisible,
+                                        // KMK -->
+                                        visible = bottomNavVisible && gui != EggikuGui.MIDNIGHT_INK,
+                                        // KMK <--
                                         enter = expandVertically(),
                                         exit = shrinkVertically(),
                                     ) {
-                                        NavigationBar(
-                                            // KMK -->
-                                            modifier = Modifier.eggikuTabSlide(),
-                                            // Aurora GUIs: search gets its own round button beside the tabs
-                                            eggikuTrailing = if (eggikuLayout == EggikuLayout.AURORA) {
-                                                {
-                                                    IconButton(onClick = { navigator.push(GlobalSearchScreen()) }) {
-                                                        Icon(
-                                                            imageVector = Icons.Outlined.Search,
-                                                            contentDescription = stringResource(MR.strings.action_search),
-                                                        )
-                                                    }
-                                                }
-                                            } else {
-                                                null
-                                            },
-                                            // KMK <--
-                                        ) {
-                                            TABS
-                                                // SY -->
-                                                .fastFilter { it.isEnabled() }
-                                                // SY <--
-                                                .fastForEach {
-                                                    NavigationBarItem(it/* SY --> */, alwaysShowLabel/* SY <-- */)
-                                                }
+                                        // KMK -->
+                                        when (gui) {
+                                            EggikuGui.FLOATING_ISLANDS -> NavigationBar(
+                                                modifier = Modifier.eggikuTabSlide(),
+                                            ) {
+                                                TABS.fastFilter { it.isEnabled() }.fastForEach { IslandsNavItem(it) }
+                                            }
+                                            EggikuGui.AURORA -> AuroraNavBar(
+                                                TABS.fastFilter { it.isEnabled() },
+                                            )
+                                            else -> Unit
                                         }
+                                        if (gui == EggikuGui.CUSTOM) {
+                                            // KMK <--
+                                            NavigationBar(
+                                                // KMK -->
+                                                modifier = Modifier.eggikuTabSlide(),
+                                                // KMK <--
+                                            ) {
+                                                TABS
+                                                    // SY -->
+                                                    .fastFilter { it.isEnabled() }
+                                                    // SY <--
+                                                    .fastForEach {
+                                                        NavigationBarItem(it/* SY --> */, alwaysShowLabel/* SY <-- */)
+                                                    }
+                                            }
+                                            // KMK -->
+                                        }
+                                        // KMK <--
                                     }
                                     // KMK -->
                                 }
@@ -489,65 +507,20 @@ object HomeScreen : Screen() {
         // Offline: Updates and Browse need the internet, so they fade back
         val online by EggikuOffline.online.collectAsState()
         val needsInternet = !online && (tab is UpdatesTab || tab is BrowseTab)
-        val itemModifier = modifier
-            .graphicsLayer { alpha = if (needsInternet) 0.38f else 1f }
-            .onGloballyPositioned { slideBounds[slideKey] = it.boundsInRoot() }
-            .eggikuTutorialTarget(EggikuTutorial.tabTarget(tab))
-            .semantics(mergeDescendants = true) {
-                role = Role.Tab
-                this.selected = selected
-                onClick {
-                    if (!selected) tabNavigator.current = tab else scope.launch { tab.onReselect(navigator) }
-                    true
-                }
-            }
-            .then(if (rail) Modifier.width(80.dp).padding(vertical = 6.dp) else Modifier.fillMaxHeight())
-        // Each GUI draws its tabs its own way; the side rail keeps the classic look
-        val layout = eggikuLayout
-        if (!rail && layout == EggikuLayout.INK) {
-            InkNavItem(tab = tab, amount = amount, modifier = itemModifier)
-            return
-        }
-        if (!rail && (layout == EggikuLayout.INK_GLASS || layout == EggikuLayout.GALLERY)) {
-            SlimNavItem(tab = tab, amount = amount, modifier = itemModifier)
-            return
-        }
-        if (!rail && layout == EggikuLayout.ISLANDS) {
-            // The tab you're on grows into a coloured pill with its name
-            Box(modifier = itemModifier, contentAlignment = Alignment.Center) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .height(40.dp)
-                        .clip(CircleShape)
-                        .then(
-                            if (materialPill != null) {
-                                Modifier.background(materialPill, CircleShape, alpha = amount.coerceIn(0f, 1f))
-                            } else {
-                                Modifier.background(colors.secondaryContainer.copy(alpha = amount.coerceIn(0f, 1f)))
-                            },
-                        )
-                        .padding(horizontal = 12.dp),
-                ) {
-                    CompositionLocalProvider(LocalContentColor provides contentColor) {
-                        NavigationIconItem(tab)
-                    }
-                    AnimatedVisibility(visible = shownSelected) {
-                        Text(
-                            text = tab.options.title,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = contentColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(start = 6.dp),
-                        )
-                    }
-                }
-            }
-            return
-        }
         Column(
-            modifier = itemModifier,
+            modifier = modifier
+                .graphicsLayer { alpha = if (needsInternet) 0.38f else 1f }
+                .onGloballyPositioned { slideBounds[slideKey] = it.boundsInRoot() }
+                .eggikuTutorialTarget(EggikuTutorial.tabTarget(tab))
+                .semantics(mergeDescendants = true) {
+                    role = Role.Tab
+                    this.selected = selected
+                    onClick {
+                        if (!selected) tabNavigator.current = tab else scope.launch { tab.onReselect(navigator) }
+                        true
+                    }
+                }
+                .then(if (rail) Modifier.width(80.dp).padding(vertical = 6.dp) else Modifier.fillMaxHeight()),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
@@ -599,6 +572,250 @@ object HomeScreen : Screen() {
     }
     // KMK <--
 
+    // KMK -->
+    /** Tap or reselect a tab, like the regular tab bar */
+    @Composable
+    private fun rememberTabClick(tab: eu.kanade.presentation.util.Tab): () -> Unit {
+        val tabNavigator = LocalTabNavigator.current
+        val navigator = LocalNavigator.currentOrThrow
+        val scope = rememberCoroutineScope()
+        return {
+            if (tabNavigator.current::class != tab::class) {
+                tabNavigator.current = tab
+            } else {
+                scope.launch { tab.onReselect(navigator) }
+            }
+        }
+    }
+
+    /**
+     * Floating Islands: the tab you're on grows into a colored pill with its icon and name; the others
+     * are just icons. Slide along the bar to move between tabs, as with the regular bar.
+     */
+    @Composable
+    private fun RowScope.IslandsNavItem(tab: eu.kanade.presentation.util.Tab) {
+        val tabNavigator = LocalTabNavigator.current
+        val selected = tabNavigator.current::class == tab::class
+        val slideKey = tab::class.java.name
+        slideTabs[slideKey] = tab
+        DisposableEffect(slideKey) { onDispose { slideBounds.remove(slideKey) } }
+        val shownSelected = slideHover?.let { it == slideKey } ?: selected
+        val motion = LocalEggikuMotion.current
+        val amount by animateFloatAsState(
+            targetValue = if (shownSelected) 1f else 0f,
+            animationSpec = if (motion.still) snap() else motion.spring(Spring.StiffnessMediumLow),
+            label = "islandsPill",
+        )
+        val colors = MaterialTheme.colorScheme
+        val shown = amount.coerceIn(0f, 1f)
+        val online by EggikuOffline.online.collectAsState()
+        val needsInternet = !online && (tab is UpdatesTab || tab is BrowseTab)
+        val onClick = rememberTabClick(tab)
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .weight(1f + amount * 1.2f)
+                .fillMaxHeight()
+                .graphicsLayer { alpha = if (needsInternet) 0.38f else 1f }
+                .onGloballyPositioned { slideBounds[slideKey] = it.boundsInRoot() }
+                .eggikuTutorialTarget(EggikuTutorial.tabTarget(tab))
+                .semantics(mergeDescendants = true) {
+                    role = Role.Tab
+                    this.selected = selected
+                    onClick {
+                        onClick()
+                        true
+                    }
+                },
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .height(44.dp)
+                    .graphicsLayer { clip = false }
+                    .background(colors.primary.copy(alpha = shown), CircleShape)
+                    .padding(horizontal = 12.dp),
+            ) {
+                CompositionLocalProvider(LocalContentColor provides lerp(colors.onSurfaceVariant, colors.onPrimary, shown)) {
+                    NavigationIconItem(tab)
+                    if (shown > 0.5f) {
+                        Text(
+                            text = tab.options.title,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            modifier = Modifier
+                                .padding(start = 6.dp)
+                                .graphicsLayer { alpha = (shown - 0.5f) * 2f },
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Aurora: a frosted capsule with the tabs and their names, and Browse split off into its own round
+     * button beside it.
+     */
+    @Composable
+    private fun AuroraNavBar(tabs: List<eu.kanade.presentation.util.Tab>) {
+        val tabNavigator = LocalTabNavigator.current
+        val colors = MaterialTheme.colorScheme
+        val browse = tabs.firstOrNull { it is BrowseTab }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(start = 16.dp, top = 4.dp, end = 16.dp, bottom = 10.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .weight(1f)
+                    .height(64.dp)
+                    .glass(shape = CircleShape)
+                    .padding(horizontal = 6.dp)
+                    .selectableGroup(),
+            ) {
+                tabs.filter { it !is BrowseTab }.fastForEach { tab ->
+                    val selected = tabNavigator.current::class == tab::class
+                    val onClick = rememberTabClick(tab)
+                    val pill by animateColorAsState(
+                        if (selected) colors.onSurface.copy(alpha = 0.12f) else Color.Transparent,
+                        label = "auroraPill",
+                    )
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(54.dp)
+                            .clip(CircleShape)
+                            .background(pill)
+                            .eggikuTutorialTarget(EggikuTutorial.tabTarget(tab))
+                            .selectable(selected = selected, role = Role.Tab, onClick = onClick),
+                    ) {
+                        CompositionLocalProvider(
+                            LocalContentColor provides if (selected) colors.onSurface else colors.onSurfaceVariant,
+                        ) {
+                            NavigationIconItem(tab)
+                            Text(
+                                text = tab.options.title,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
+                }
+            }
+            if (browse != null) {
+                val selected = tabNavigator.current::class == browse::class
+                val onClick = rememberTabClick(browse)
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .size(64.dp)
+                        .then(
+                            if (selected) {
+                                Modifier.background(colors.primary, CircleShape)
+                            } else {
+                                Modifier.glass(shape = CircleShape)
+                            },
+                        )
+                        .clip(CircleShape)
+                        .eggikuTutorialTarget(EggikuTutorial.tabTarget(browse))
+                        .selectable(selected = selected, role = Role.Tab, onClick = onClick),
+                ) {
+                    CompositionLocalProvider(
+                        LocalContentColor provides if (selected) colors.onPrimary else colors.onSurface,
+                    ) {
+                        NavigationIconItem(browse)
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Midnight Ink: today's date, the Eggiku wordmark, and the tabs as spaced-out capitals on a thin
+     * line, underlined under the one you're on.
+     */
+    @Composable
+    private fun InkMasthead() {
+        val tabNavigator = LocalTabNavigator.current
+        val colors = MaterialTheme.colorScheme
+        val date = remember {
+            java.time.LocalDate.now()
+                .format(java.time.format.DateTimeFormatter.ofPattern("EEE · MMM d", java.util.Locale.getDefault()))
+                .uppercase(java.util.Locale.getDefault())
+        }
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(colors.background)
+                .statusBarsPadding()
+                .padding(horizontal = 22.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(40.dp),
+            ) {
+                Text(
+                    text = date,
+                    style = eggikuInkLabel(MaterialTheme.typography.labelSmall),
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.align(Alignment.CenterStart),
+                )
+                Text(
+                    text = stringResource(MR.strings.app_name),
+                    style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif),
+                    modifier = Modifier.align(Alignment.Center),
+                )
+            }
+            HorizontalDivider(thickness = 1.dp, color = colors.onBackground)
+            Row(
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectableGroup(),
+            ) {
+                TABS.fastFilter { it.isEnabled() }.fastForEach { tab ->
+                    val selected = tabNavigator.current::class == tab::class
+                    val onClick = rememberTabClick(tab)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .eggikuTutorialTarget(EggikuTutorial.tabTarget(tab))
+                            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+                            .padding(top = 12.dp),
+                    ) {
+                        Text(
+                            text = tab.options.title.uppercase(),
+                            style = eggikuInkLabel(MaterialTheme.typography.labelSmall),
+                            color = if (selected) colors.onBackground else colors.onSurfaceVariant,
+                            maxLines = 1,
+                        )
+                        Box(
+                            Modifier
+                                .padding(top = 7.dp)
+                                .width(24.dp)
+                                .height(2.dp)
+                                .background(if (selected) colors.primary else Color.Transparent),
+                        )
+                    }
+                }
+            }
+            HorizontalDivider(thickness = 0.5.dp, color = colors.onBackground.copy(alpha = 0.16f))
+        }
+    }
+    // KMK <--
+
     @Composable
     private fun RowScope.NavigationBarItem(
         tab: eu.kanade.presentation.util.Tab,
@@ -607,15 +824,7 @@ object HomeScreen : Screen() {
         // SY <--
     ) {
         // KMK -->
-        // Floating and Pearl Islands: the tab you're on widens to fit its name
-        val islands = eggikuLayout == EggikuLayout.ISLANDS
-        val selected = LocalTabNavigator.current.current::class == tab::class
-        val weight by animateFloatAsState(
-            targetValue = if (islands && selected) 1.9f else 1f,
-            animationSpec = LocalEggikuMotion.current.tween(200),
-            label = "tabWeight",
-        )
-        EggikuNavItem(tab, alwaysShowLabel, rail = false, modifier = Modifier.weight(weight))
+        EggikuNavItem(tab, alwaysShowLabel, rail = false, modifier = Modifier.weight(1f))
         // KMK <--
     }
 
@@ -630,104 +839,6 @@ object HomeScreen : Screen() {
         EggikuNavItem(tab, alwaysShowLabel, rail = true)
         // KMK <--
     }
-
-    // KMK -->
-    /** Midnight Ink: the tab's name in spaced capitals, underlined when you're on it */
-    @Composable
-    private fun InkNavItem(tab: eu.kanade.presentation.util.Tab, amount: Float, modifier: Modifier) {
-        val colors = MaterialTheme.colorScheme
-        val badge = tabBadgeCount(tab)
-        val color = lerp(colors.onSurfaceVariant.copy(alpha = 0.6f), colors.onSurface, amount.coerceIn(0f, 1f))
-        Column(
-            modifier = modifier,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                text = tab.options.title.uppercase() + if (badge > 0) " $badge" else "",
-                style = eggikuInkLabel(MaterialTheme.typography.labelSmall),
-                color = color,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.eggikuTabTapAnimation(tab),
-            )
-            Box(
-                modifier = Modifier
-                    .padding(top = 6.dp)
-                    .width(22.dp)
-                    .height(1.5.dp)
-                    .graphicsLayer {
-                        scaleX = amount.coerceIn(0f, 1f)
-                        alpha = amount.coerceIn(0f, 1f)
-                    }
-                    .background(colors.onSurface),
-            )
-        }
-    }
-
-    /** Ink Glass and Gallery: a small icon over a serif label, with a dot under the tab you're on */
-    @Composable
-    private fun SlimNavItem(tab: eu.kanade.presentation.util.Tab, amount: Float, modifier: Modifier) {
-        val colors = MaterialTheme.colorScheme
-        val color = lerp(colors.onSurface.copy(alpha = 0.55f), colors.onSurface, amount.coerceIn(0f, 1f))
-        Column(
-            modifier = modifier,
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            CompositionLocalProvider(LocalContentColor provides color) {
-                Box(
-                    modifier = Modifier.graphicsLayer {
-                        scaleX = 0.82f
-                        scaleY = 0.82f
-                    },
-                ) {
-                    NavigationIconItem(tab)
-                }
-            }
-            Text(
-                text = tab.options.title,
-                style = eggikuSerifLabel(MaterialTheme.typography.labelSmall),
-                color = color,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Box(
-                modifier = Modifier
-                    .padding(top = 2.dp)
-                    .size(3.dp)
-                    .graphicsLayer { alpha = amount.coerceIn(0f, 1f) }
-                    .background(colors.primary, CircleShape),
-            )
-        }
-    }
-
-    /** New chapters on Updates, extension updates on Browse; 0 for the other tabs */
-    @Composable
-    private fun tabBadgeCount(tab: eu.kanade.presentation.util.Tab): Int {
-        return when {
-            tab is UpdatesTab -> {
-                val count by produceState(initialValue = 0) {
-                    val pref = Injekt.get<LibraryPreferences>()
-                    combine(
-                        pref.newShowUpdatesCount().changes(),
-                        pref.newUpdatesCount().changes(),
-                    ) { show, count -> if (show) count else 0 }
-                        .collectLatest { value = it }
-                }
-                count
-            }
-            BrowseTab::class.isInstance(tab) -> {
-                val count by produceState(initialValue = 0) {
-                    Injekt.get<SourcePreferences>().extensionUpdatesCount().changes()
-                        .collectLatest { value = it }
-                }
-                count
-            }
-            else -> 0
-        }
-    }
-    // KMK <--
 
     @Composable
     private fun NavigationIconItem(tab: eu.kanade.presentation.util.Tab) {

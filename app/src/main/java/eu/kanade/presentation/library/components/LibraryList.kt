@@ -12,8 +12,8 @@ import eu.kanade.tachiyomi.ui.library.LibraryItem
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
-import tachiyomi.presentation.core.components.material.EggikuLayout
-import tachiyomi.presentation.core.components.material.eggikuLayout
+import tachiyomi.presentation.core.components.material.EggikuGui
+import tachiyomi.presentation.core.components.material.eggikuGui
 import tachiyomi.presentation.core.util.plus
 
 @Composable
@@ -28,7 +28,7 @@ internal fun LibraryList(
     onGlobalSearchClicked: () -> Unit,
 ) {
     // KMK -->
-    val layout = eggikuLayout
+    val ink = eggikuGui == EggikuGui.MIDNIGHT_INK
     // KMK <--
     FastScrollLazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -45,16 +45,11 @@ internal fun LibraryList(
         }
 
         // KMK -->
-        if (layout.isInk) {
-            // Midnight Ink: numbered editorial rows with thin lines; Ink Glass: the same in glass cards
-            itemsIndexed(
-                items = items,
-                contentType = { _, _ -> "library_ink_item" },
-            ) { index, libraryItem ->
-                EggikuInkListRow(
+        if (ink) {
+            itemsIndexed(items = items, contentType = { _, _ -> "library_ink_item" }) { index, libraryItem ->
+                InkListRow(
                     number = index + 1,
                     item = libraryItem,
-                    glassCard = layout == EggikuLayout.INK_GLASS,
                     isSelected = libraryItem.libraryManga.manga.id in selection,
                     onClick = { onClick(libraryItem.libraryManga) },
                     onLongClick = { onLongClick(libraryItem.libraryManga) },

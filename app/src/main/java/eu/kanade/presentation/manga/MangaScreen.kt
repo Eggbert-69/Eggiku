@@ -73,10 +73,12 @@ import eu.kanade.presentation.components.relativeDateText
 import eu.kanade.presentation.manga.components.ChapterDownloadAction
 import eu.kanade.presentation.manga.components.ChapterHeader
 import eu.kanade.presentation.manga.components.EggikuCookTimerCard
+import eu.kanade.presentation.manga.components.EggikuGuiTitleHero
 import eu.kanade.presentation.manga.components.EggikuRatingRow
 import eu.kanade.presentation.manga.components.EggikuReadTimeCard
 import eu.kanade.presentation.manga.components.EggikuShelfCard
 import eu.kanade.presentation.manga.components.EggikuTimelineCard
+import eu.kanade.presentation.manga.components.EggikuTitleProgress
 import eu.kanade.presentation.manga.components.ExpandableMangaDescription
 import eu.kanade.presentation.manga.components.MangaActionRow
 import eu.kanade.presentation.manga.components.MangaBottomActionMenu
@@ -131,8 +133,10 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.TwoPanelBox
 import tachiyomi.presentation.core.components.VerticalFastScroller
+import tachiyomi.presentation.core.components.material.EggikuGui
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.eggikuGui
 import tachiyomi.presentation.core.components.material.eggikuListCard
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -629,6 +633,30 @@ private fun MangaScreenSmallImpl(
                         key = MangaScreenItem.INFO_BOX,
                         contentType = MangaScreenItem.INFO_BOX,
                     ) {
+                        // KMK -->
+                        // Each GUI has its own top for a title page; Classic keeps the usual box
+                        val gui = eggikuGui
+                        if (gui != EggikuGui.CUSTOM) {
+                            val progress = remember(state.chapters) {
+                                EggikuTitleProgress(
+                                    read = state.chapters.count { it.chapter.read },
+                                    total = state.chapters.size,
+                                    started = state.chapters.fastAny { it.chapter.read },
+                                )
+                            }
+                            EggikuGuiTitleHero(
+                                gui = gui,
+                                manga = state.manga,
+                                sourceName = remember { state.source.getNameForMangaInfo(state.mergedData?.sources) },
+                                progress = progress,
+                                appBarPadding = topPadding,
+                                onContinue = onContinueReading,
+                                onCoverClick = onCoverClicked,
+                                onSourceClick = onSourceClick,
+                            )
+                            return@item
+                        }
+                        // KMK <--
                         MangaInfoBox(
                             isTabletUi = false,
                             appBarPadding = topPadding,

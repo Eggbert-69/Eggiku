@@ -25,7 +25,6 @@ import eu.kanade.presentation.more.settings.screen.appearance.EggikuThemePickerS
 import eu.kanade.presentation.more.settings.screen.appearance.studio.label
 import eu.kanade.presentation.more.settings.screen.appearance.studio.openThemeCustomizer
 import eu.kanade.presentation.theme.EggikuFont
-import eu.kanade.presentation.theme.EggikuGuiApply
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
@@ -58,7 +57,7 @@ object SettingsAppearanceScreen : SearchableSettings {
 
         return listOf(
             // KMK -->
-            getGuiGroup(uiPreferences = uiPreferences),
+            getGuiGroup(),
             // KMK <--
             getThemeGroup(uiPreferences = uiPreferences),
             // KMK -->
@@ -75,8 +74,7 @@ object SettingsAppearanceScreen : SearchableSettings {
     // KMK -->
     /** GUI: the shape, glass and layout of every screen, on top of whatever theme you use */
     @Composable
-    private fun getGuiGroup(uiPreferences: UiPreferences): Preference.PreferenceGroup {
-        val context = LocalContext.current
+    private fun getGuiGroup(): Preference.PreferenceGroup {
         return Preference.PreferenceGroup(
             title = stringResource(KMR.strings.gui_title),
             preferenceItems = persistentListOf(
@@ -85,16 +83,6 @@ object SettingsAppearanceScreen : SearchableSettings {
                 ) {
                     EggikuGuiSettingsPicker()
                 },
-                Preference.PreferenceItem.SwitchPreference(
-                    preference = uiPreferences.eggikuGuiDayPair(),
-                    title = stringResource(KMR.strings.gui_day_pair),
-                    subtitle = stringResource(KMR.strings.gui_day_pair_summary),
-                    onValueChanged = {
-                        uiPreferences.eggikuGuiDayPair().set(it)
-                        EggikuGuiApply.restart(context as? Activity)
-                        true
-                    },
-                ),
             ),
         )
     }

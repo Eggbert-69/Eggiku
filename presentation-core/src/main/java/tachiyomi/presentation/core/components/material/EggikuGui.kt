@@ -1,13 +1,18 @@
 package tachiyomi.presentation.core.components.material
 
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
 // KMK -->
 
 /**
- * Eggiku GUI: the shape, glass and layout of every screen (Settings > Appearance > GUI). Colors
- * always come from the theme, so every GUI works with every theme.
+ * Eggiku GUI: how every screen is laid out (Settings > Appearance > GUI). Colors always come from the
+ * theme, so every GUI works with every theme.
  */
 @Immutable
 data class EggikuGuiLook(
@@ -16,45 +21,39 @@ data class EggikuGuiLook(
     val glassStrength: Int,
     /** 0..100 */
     val glassTint: Int,
-    val flatTabBar: Boolean,
     val topBar: EggikuTopBarStyle,
-    val compactLists: Boolean,
     /** Moving theme-colored clouds behind everything */
     val mesh: Boolean,
     /** Serif headings and titles */
     val serif: Boolean,
-    /** true: always dark, false: always light */
-    val dark: Boolean,
+    /** true: always dark; null: follows Settings > Appearance > Dark mode */
+    val dark: Boolean?,
     /** Pure black backgrounds when dark */
     val trueBlack: Boolean,
 )
 
 enum class EggikuGui(val look: EggikuGuiLook?) {
-    /** Dark glass bubbles floating over everything */
+    /** Glass cards and grids, with a floating tab bar */
     FLOATING_ISLANDS(
         EggikuGuiLook(
             corners = EggikuCorners.BUBBLY,
             glassStrength = 50,
             glassTint = 15,
-            flatTabBar = false,
             topBar = EggikuTopBarStyle.FROSTED,
-            compactLists = false,
             mesh = false,
             serif = false,
-            dark = true,
+            dark = null,
             trueBlack = false,
         ),
     ),
 
-    /** Pure black, big serif type, thin lines */
+    /** A magazine: masthead and tabs on top, numbered lists, serif type, thin lines */
     MIDNIGHT_INK(
         EggikuGuiLook(
             corners = EggikuCorners.SHARP,
             glassStrength = 10,
             glassTint = 0,
-            flatTabBar = true,
             topBar = EggikuTopBarStyle.FADE,
-            compactLists = true,
             mesh = false,
             serif = true,
             dark = true,
@@ -62,96 +61,47 @@ enum class EggikuGui(val look: EggikuGuiLook?) {
         ),
     ),
 
-    /** Bright frosted glass over color clouds */
-    AURORA_GLASS(
-        EggikuGuiLook(
-            corners = EggikuCorners.BUBBLY,
-            glassStrength = 75,
-            glassTint = 10,
-            flatTabBar = false,
-            topBar = EggikuTopBarStyle.FROSTED,
-            compactLists = false,
-            mesh = true,
-            serif = false,
-            dark = false,
-            trueBlack = false,
-        ),
-    ),
-
-    /** Serif titles inside dark floating glass */
-    INK_GLASS(
-        EggikuGuiLook(
-            corners = EggikuCorners.SOFT,
-            glassStrength = 45,
-            glassTint = 8,
-            flatTabBar = false,
-            topBar = EggikuTopBarStyle.FROSTED,
-            compactLists = false,
-            mesh = false,
-            serif = true,
-            dark = true,
-            trueBlack = true,
-        ),
-    ),
-
-    /** Color clouds glowing on true black */
-    NIGHT_AURORA(
+    /** Streaming-style shelves of covers over color clouds */
+    AURORA(
         EggikuGuiLook(
             corners = EggikuCorners.BUBBLY,
             glassStrength = 70,
             glassTint = 10,
-            flatTabBar = false,
             topBar = EggikuTopBarStyle.FROSTED,
-            compactLists = false,
             mesh = true,
             serif = false,
-            dark = true,
+            dark = null,
             trueBlack = true,
         ),
     ),
 
-    /** Milky glass on a light background, made for daytime */
-    PEARL_ISLANDS(
-        EggikuGuiLook(
-            corners = EggikuCorners.BUBBLY,
-            glassStrength = 40,
-            glassTint = 10,
-            flatTabBar = false,
-            topBar = EggikuTopBarStyle.FROSTED,
-            compactLists = false,
-            mesh = false,
-            serif = false,
-            dark = false,
-            trueBlack = false,
-        ),
-    ),
-
-    /** Cover art first, glowing in its own color */
-    GALLERY(
-        EggikuGuiLook(
-            corners = EggikuCorners.SOFT,
-            glassStrength = 50,
-            glassTint = 0,
-            flatTabBar = false,
-            topBar = EggikuTopBarStyle.FADE,
-            compactLists = false,
-            mesh = false,
-            serif = true,
-            dark = true,
-            trueBlack = true,
-        ),
-    ),
-
-    /** Whatever you set up in the theme customizer */
+    /** Classic: Eggiku's layouts from before GUIs, with your own theme customizer Style */
     CUSTOM(null),
     ;
 
     companion object {
         /** The ones you can pick, in order */
-        val styles: List<EggikuGui> = entries.filter { it.look != null }
+        val styles: List<EggikuGui> = listOf(CUSTOM, FLOATING_ISLANDS, MIDNIGHT_INK, AURORA)
+
+        /** Picks from the first GUI update, mapped onto the GUIs that are left */
+        fun fromLegacy(name: String): EggikuGui = when (name) {
+            "FLOATING_ISLANDS", "PEARL_ISLANDS" -> FLOATING_ISLANDS
+            "MIDNIGHT_INK", "INK_GLASS" -> MIDNIGHT_INK
+            "AURORA_GLASS", "NIGHT_AURORA", "GALLERY" -> AURORA
+            else -> CUSTOM
+        }
     }
 }
 
-/** The GUI on screen right now (Custom when none was picked) */
+/** The GUI on screen right now (Classic when none was picked) */
 val LocalEggikuGui = staticCompositionLocalOf { EggikuGui.CUSTOM }
+
+/** Small spaced-out capitals, for Midnight Ink's tabs, labels and buttons */
+fun eggikuInkLabel(base: TextStyle): TextStyle = base.copy(fontWeight = FontWeight.SemiBold, letterSpacing = 1.6.sp)
+
+/** The GUI on screen right now */
+val eggikuGui: EggikuGui
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalEggikuGui.current
 // KMK <--

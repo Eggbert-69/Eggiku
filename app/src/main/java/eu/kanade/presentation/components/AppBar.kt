@@ -8,7 +8,10 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -24,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TooltipAnchorPosition
@@ -53,6 +57,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.VisualTransformation
@@ -63,9 +68,11 @@ import kotlinx.collections.immutable.ImmutableList
 import mihon.feature.tutorial.EggikuTutorial
 import mihon.feature.tutorial.eggikuTutorialTarget
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.material.EggikuGui
 import tachiyomi.presentation.core.components.material.EggikuTopBarStyle
 import tachiyomi.presentation.core.components.material.LocalEggikuTopBar
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
+import tachiyomi.presentation.core.components.material.eggikuGui
 import tachiyomi.presentation.core.components.material.eggikuPop
 import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.i18n.stringResource
@@ -143,11 +150,21 @@ fun AppBar(
 
     // KMK -->
     goHome: (() -> Boolean?)? = null,
+    /** Main tabs get their GUI's big header; off while searching */
+    guiHeader: Boolean = true,
     // KMK <--
 
     scrollBehavior: TopAppBarScrollBehavior? = null,
 ) {
     // KMK -->
+    // A GUI's main tabs (no back button) open with a big title instead of a toolbar
+    val gui = eggikuGui
+    if (gui != EggikuGui.CUSTOM && guiHeader && !isActionMode && navigateUp == null && goHome == null &&
+        backgroundColor == null
+    ) {
+        EggikuGuiTabHeader(gui = gui, modifier = modifier, titleContent = titleContent, actions = actions)
+        return
+    }
     // Top bar look from the theme customizer; screens that pick their own bar color keep it
     val scheme = MaterialTheme.colorScheme
     val topBar = if (backgroundColor == null && !isActionMode) LocalEggikuTopBar.current else EggikuTopBarStyle.FROSTED
@@ -224,6 +241,78 @@ fun AppBar(
         )
     }
 }
+
+// KMK -->
+/**
+ * A GUI's header for the main tabs. Floating Islands: a big bold title with the buttons in a glass
+ * capsule. Midnight Ink: a huge serif title on black with plain buttons. Aurora: a bold title with a
+ * frosted capsule.
+ */
+@Composable
+private fun EggikuGuiTabHeader(
+    gui: EggikuGui,
+    modifier: Modifier,
+    titleContent: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val type = MaterialTheme.typography
+    val ink = gui == EggikuGui.MIDNIGHT_INK
+    val titleStyle = when (gui) {
+        EggikuGui.MIDNIGHT_INK -> type.displaySmall.copy(
+            fontFamily = FontFamily.Serif,
+            fontWeight = FontWeight.Normal,
+            fontSize = 46.sp,
+            lineHeight = 50.sp,
+            letterSpacing = (-1.5).sp,
+        )
+        EggikuGui.AURORA -> type.headlineMedium.copy(
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 30.sp,
+            letterSpacing = (-0.5).sp,
+        )
+        else -> type.headlineLarge.copy(
+            fontWeight = FontWeight.ExtraBold,
+            fontSize = 34.sp,
+            letterSpacing = (-1).sp,
+        )
+    }
+    val background = if (ink) {
+        Modifier.background(colors.background)
+    } else {
+        Modifier.background(
+            Brush.verticalGradient(
+                0f to colors.background.copy(alpha = 0.94f),
+                0.75f to colors.background.copy(alpha = 0.7f),
+                1f to Color.Transparent,
+            ),
+        )
+    }
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier
+            .fillMaxWidth()
+            .then(background)
+            .statusBarsPadding()
+            .padding(start = if (ink) 22.dp else 20.dp, end = 12.dp, top = if (ink) 14.dp else 10.dp, bottom = 10.dp),
+    ) {
+        Box(modifier = Modifier.weight(1f)) {
+            ProvideTextStyle(titleStyle.copy(color = colors.onBackground)) {
+                titleContent()
+            }
+        }
+        if (ink) {
+            Row(verticalAlignment = Alignment.CenterVertically, content = actions)
+        } else {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.glass(shape = CircleShape),
+                content = actions,
+            )
+        }
+    }
+}
+// KMK <--
 
 @Composable
 fun AppBarTitle(
@@ -380,6 +469,9 @@ fun SearchToolbar(
 
     AppBar(
         modifier = modifier,
+        // KMK -->
+        guiHeader = searchQuery == null,
+        // KMK <--
         titleContent = {
             if (searchQuery == null) return@AppBar titleContent()
 

@@ -29,8 +29,8 @@ import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.i18n.MR
-import tachiyomi.presentation.core.components.material.EggikuLayout
-import tachiyomi.presentation.core.components.material.eggikuLayout
+import tachiyomi.presentation.core.components.material.EggikuGui
+import tachiyomi.presentation.core.components.material.eggikuGui
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.util.plus
 
@@ -61,7 +61,6 @@ fun LibraryPager(
             EggikuCategoryLock.lockNow()
         }
     }
-    val galleryTiles = eggikuLayout == EggikuLayout.GALLERY
     // KMK <--
     HorizontalPager(
         modifier = Modifier.fillMaxSize(),
@@ -100,7 +99,11 @@ fun LibraryPager(
             return@HorizontalPager
         }
 
-        val displayMode by getDisplayMode(page)
+        // KMK -->
+        // Midnight Ink is always the numbered list
+        val pickedMode by getDisplayMode(page)
+        val displayMode = if (eggikuGui == EggikuGui.MIDNIGHT_INK) LibraryDisplayMode.List else pickedMode
+        // KMK <--
         val columns by if (displayMode != LibraryDisplayMode.List) {
             val configuration = LocalConfiguration.current
             val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -110,14 +113,6 @@ fun LibraryPager(
             remember { mutableIntStateOf(0) }
         }
 
-        // KMK -->
-        // Gallery GUI: fewer, wider cover tiles
-        val shownColumns = if (galleryTiles) {
-            if (columns == 0) 2 else (columns - 1).coerceAtLeast(2)
-        } else {
-            columns
-        }
-        // KMK <--
         val onClickManga: (LibraryManga) -> Unit = { onClickManga(category, it) }
         val onLongClickManga: (LibraryManga) -> Unit = { onLongClickManga(category, it) }
 
@@ -138,7 +133,7 @@ fun LibraryPager(
                 LibraryCompactGrid(
                     items = items,
                     showTitle = displayMode is LibraryDisplayMode.CompactGrid,
-                    columns = shownColumns,
+                    columns = columns,
                     contentPadding = contentPadding,
                     selection = selection,
                     onClick = onClickManga,
@@ -151,7 +146,7 @@ fun LibraryPager(
             LibraryDisplayMode.ComfortableGrid -> {
                 LibraryComfortableGrid(
                     items = items,
-                    columns = shownColumns,
+                    columns = columns,
                     contentPadding = contentPadding,
                     selection = selection,
                     onClick = onClickManga,
@@ -165,7 +160,7 @@ fun LibraryPager(
             LibraryDisplayMode.ComfortableGridPanorama -> {
                 LibraryComfortableGrid(
                     items = items,
-                    columns = shownColumns,
+                    columns = columns,
                     contentPadding = contentPadding,
                     selection = selection,
                     onClick = onClickManga,

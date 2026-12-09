@@ -51,9 +51,11 @@ import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.components.Scroller.STICKY_HEADER_KEY_PREFIX
 import tachiyomi.presentation.core.components.material.AlertDialog
+import tachiyomi.presentation.core.components.material.EggikuGui
 import tachiyomi.presentation.core.components.material.Icon
 import tachiyomi.presentation.core.components.material.IconButton
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
+import tachiyomi.presentation.core.components.material.eggikuGui
 import tachiyomi.presentation.core.components.material.eggikuHeaderColor
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -93,6 +95,16 @@ fun SourcesScreen(
             modifier = Modifier.padding(contentPadding),
         )
         // KMK -->
+        // A GUI's Browse: one search bar for everything, searches, "more like", and styled sources
+        eggikuGui != EggikuGui.CUSTOM -> EggikuGuiSources(
+            gui = eggikuGui,
+            state = state,
+            contentPadding = contentPadding,
+            onClickItem = onClickItem,
+            onClickPin = onClickPin,
+            onLongClickItem = onLongClickItem,
+            onChangeSearchQuery = onChangeSearchQuery,
+        )
         else -> Box(
             modifier = Modifier.padding(contentPadding),
         ) {

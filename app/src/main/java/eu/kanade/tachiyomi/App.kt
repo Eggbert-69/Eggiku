@@ -341,10 +341,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         // KMK -->
         // Scheduled dark mode: switch if the schedule crossed a boundary while the app was away
         val themeMode = Injekt.get<UiPreferences>().themeMode().get()
-        // Same for a GUI's day pair: Pearl Islands in the daytime
-        if (themeMode == ThemeMode.SCHEDULED || Injekt.get<UiPreferences>().eggikuGuiDayPair().get()) {
-            setAppCompatDelegateThemeMode(themeMode)
-        }
+        if (themeMode == ThemeMode.SCHEDULED) setAppCompatDelegateThemeMode(themeMode)
         // KMK <--
 
         val syncPreferences: SyncPreferences = Injekt.get()

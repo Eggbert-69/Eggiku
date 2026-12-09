@@ -309,8 +309,6 @@ class EggikuThemeStudioScreenModel(
             glass = style.glass,
             glassStrength = style.glassStrength,
             glassTint = style.glassTint,
-            flatTabBar = style.flatTabBar,
-            compactLists = style.compactLists,
             topBar = style.topBar,
         )
         mutableState.update { it.copy(savedStyle = style) }
