@@ -37,9 +37,12 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -147,15 +150,32 @@ private fun rememberEffectClock(): FloatState {
         if (!motion) return@LaunchedEffect
         val offset = (time.floatValue * NANOS).toLong()
         val start = withFrameNanos { it } - offset
+        // KMK -->
+        // Backgrounds drift slowly, so ~30 fps is plenty: on the Fold's 120 Hz screen this redraws (and
+        // re-blurs the glass on top) a quarter as often, while scrolling and taps stay at full speed
+        var last = 0L
         while (true) {
-            withFrameNanos { now -> time.floatValue = (now - start) / NANOS }
+            withFrameNanos { now ->
+                if (now - last >= FRAME_NANOS) {
+                    last = now
+                    time.floatValue = (now - start) / NANOS
+                }
+            }
         }
+        // KMK <--
     }
     return time
 }
 
 private const val STILL_TIME = 7.3f
 private const val NANOS = 1_000_000_000f
+
+// KMK -->
+private const val RAINBOW_STEPS_PER_SECOND = 15f
+
+/** 26 ms lands on every 2nd frame at 60 Hz and every 4th at 120 Hz */
+private const val FRAME_NANOS = 26_000_000L
+// KMK <--
 private const val TAU = 6.2831855f
 
 /** Fixed random values for each moving thing */
@@ -222,16 +242,38 @@ private class FxColors(
     /** White on dark themes, a deep accent on light ones */
     val light: Color = if (dark) Color.White else lerp(ink, primary, 0.35f)
 
+    // KMK -->
+    /** The same colours, for the hero scenes (drawn on the Android canvas) */
+    val heroPalette: EggikuHeroPalette by lazy(LazyThreadSafetyMode.NONE) {
+        EggikuHeroPalette(primary.toArgb(), secondary.toArgb(), tertiary.toArgb(), light.toArgb(), background.toArgb())
+    }
+
+    private var rainbowCache: FxColors? = null
+    private var rainbowStep = -1
+    // KMK <--
+
     /** The same, in the colors picked under Effect colors */
     fun recolor(mode: EggikuEffectColors, t: Float): FxColors = when (mode) {
         EggikuEffectColors.THEME -> this
         EggikuEffectColors.MONO -> FxColors(light, light, light, ink, background)
         EggikuEffectColors.RAINBOW -> {
-            val value = if (dark) 1f else 0.7f
-            fun hue(offset: Float) = Color(
-                android.graphics.Color.HSVToColor(floatArrayOf(((t * 24f + offset) % 360f + 360f) % 360f, 0.6f, value)),
-            )
-            FxColors(hue(0f), hue(120f), hue(240f), ink, background)
+            // KMK -->
+            // Hues only shift a few degrees a second, so the colours are reused between small steps
+            val step = (t * RAINBOW_STEPS_PER_SECOND).toInt()
+            rainbowCache?.takeIf { rainbowStep == step } ?: run {
+                val value = if (dark) 1f else 0.7f
+                val hsv = floatArrayOf(0f, 0.6f, value)
+                val base = step / RAINBOW_STEPS_PER_SECOND * 24f
+                fun hue(offset: Float): Color {
+                    hsv[0] = ((base + offset) % 360f + 360f) % 360f
+                    return Color(android.graphics.Color.HSVToColor(hsv))
+                }
+                FxColors(hue(0f), hue(120f), hue(240f), ink, background).also {
+                    rainbowCache = it
+                    rainbowStep = step
+                }
+            }
+            // KMK <--
         }
     }
 }
@@ -254,6 +296,10 @@ fun EggikuEffectBackdrop(modifier: Modifier = Modifier) {
     val glyphs = if (effect == EggikuEffect.MATRIX) rememberGlyphs() else emptyList()
     val colorMode = LocalEggikuEffectColors.current
     val clock = rememberEffectClock()
+    // KMK -->
+    val heroScene = effect.heroScene()
+    val heroWall = remember(heroScene) { heroScene?.let { EggikuHeroWall() } }
+    // KMK <--
     Canvas(modifier.fillMaxSize()) {
         val t = clock.floatValue
         val a = strength.alpha
@@ -309,11 +355,26 @@ fun EggikuEffectBackdrop(modifier: Modifier = Modifier) {
             EggikuEffect.EGG_CARTON -> drawCartonDimples(colors, a)
             EggikuEffect.PARCHMENT_QUILL -> drawInkSpecks(t, parts, colors, a)
             // KMK -->
-            else -> when (effect.material()) {
-                EggikuMaterialKind.ARCANE -> drawArcaneMotes(t, parts, colors, a)
-                EggikuMaterialKind.METAL -> drawMetalSheen(t, parts, colors, a, glints = true)
-                EggikuMaterialKind.SATIN -> drawMetalSheen(t, parts, colors, a, glints = false)
-                null -> Unit
+            else -> if (heroScene != null && heroWall != null) {
+                drawIntoCanvas {
+                    heroWall.draw(
+                        it.nativeCanvas,
+                        heroScene,
+                        t,
+                        size.width,
+                        size.height,
+                        density,
+                        a,
+                        colors.heroPalette,
+                    )
+                }
+            } else {
+                when (effect.material()) {
+                    EggikuMaterialKind.ARCANE -> drawArcaneMotes(t, parts, colors, a)
+                    EggikuMaterialKind.METAL -> drawMetalSheen(t, parts, colors, a, glints = true)
+                    EggikuMaterialKind.SATIN -> drawMetalSheen(t, parts, colors, a, glints = false)
+                    null -> Unit
+                }
             }
             // KMK <--
         }

@@ -1,5 +1,15 @@
 [
   {
+    "build": 78,
+    "date": "2026-12-09",
+    "changes": [
+      "Hero scenes: 11 Comic Universe themes now have their own moving background behind the glass. Web-Slinger, Arc Reactor, Vibranium, Mystic Sanctum, Chaos Hex, Speed Force, Lunar Vengeance, Emerald Oath, Beautiful Chaos, Unbreakable and Imperial Ruin",
+      "Hero scenes are drawn in each theme's own colours and follow Effect strength and Effect colors (theme, rainbow or mono). With animations off they show a still frame",
+      "Smoother and cooler: theme backgrounds now update about 30 times a second instead of at the screen's full refresh rate, so the frosted glass re-blurs far less often. Scrolling and taps still run at full speed",
+      "Rainbow effect colours no longer make new colours every frame"
+    ]
+  },
+  {
     "build": 77,
     "date": "2026-12-08",
     "changes": [
