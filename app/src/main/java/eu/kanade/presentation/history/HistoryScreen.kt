@@ -41,9 +41,6 @@ import eu.kanade.presentation.history.components.AuroraWeekRing
 import eu.kanade.presentation.history.components.EggikuHistoryDropdown
 import eu.kanade.presentation.history.components.EggikuWeek
 import eu.kanade.presentation.history.components.HistoryItem
-import eu.kanade.presentation.history.components.InkDayHeader
-import eu.kanade.presentation.history.components.InkHistoryRow
-import eu.kanade.presentation.history.components.InkWeekQuote
 import eu.kanade.presentation.history.components.IslandsWeekCard
 import eu.kanade.presentation.manga.components.rememberEggikuSeriesReadTimes
 import eu.kanade.presentation.theme.TachiyomiPreviewTheme
@@ -203,12 +200,11 @@ private fun HistoryScreenContent(
         contentPadding = contentPadding,
     ) {
         // KMK -->
-        // Each GUI opens History with this week: a card, a pull quote or a ring
+        // Each GUI opens History with this week: a card or a ring
         if (gui != EggikuGui.CUSTOM && !selectionMode) {
             item(key = "gui-week", contentType = "gui-week") {
                 when (gui) {
                     EggikuGui.FLOATING_ISLANDS -> IslandsWeekCard(week)
-                    EggikuGui.MIDNIGHT_INK -> InkWeekQuote(week)
                     EggikuGui.AURORA -> Column {
                         AuroraWeekRing(week)
                         AuroraJumpBackIn(
@@ -250,50 +246,18 @@ private fun HistoryScreenContent(
                         }
                         "$chapters$time"
                     }
-                    // A big day heading with the day's totals in a small pill; Midnight Ink: serif on a rule
-                    if (gui == EggikuGui.MIDNIGHT_INK) {
-                        InkDayHeader(
-                            day = relativeDateText(item.date),
-                            totals = totalText,
-                            modifier = Modifier.animateItemFastScroll(),
-                        )
-                    } else {
-                        EggikuHistoryDayHeader(
-                            day = relativeDateText(item.date),
-                            totals = totalText,
-                            modifier = Modifier.animateItemFastScroll(),
-                        )
-                    }
+                    // A big day heading with the day's totals in a small pill
+                    EggikuHistoryDayHeader(
+                        day = relativeDateText(item.date),
+                        totals = totalText,
+                        modifier = Modifier.animateItemFastScroll(),
+                    )
                     // KMK <--
                 }
                 is HistoryUiModel.Item -> {
                     val value = item.item
                     // KMK -->
                     val isSelected = remember(state.selection) { value.chapterId in state.selection }
-                    // Midnight Ink: the time in the margin and the title in serif, no cover
-                    if (gui == EggikuGui.MIDNIGHT_INK) {
-                        InkHistoryRow(
-                            history = value,
-                            selected = isSelected,
-                            readTime = seriesReadTimes[value.mangaId]
-                                ?.takeIf { it >= 1_000 }
-                                ?.milliseconds
-                                ?.toDurationString(readTimeContext, ""),
-                            onClick = {
-                                if (selectionMode) {
-                                    onHistorySelected(value, HistorySelectionOptions(!isSelected, fromLongPress = false))
-                                } else {
-                                    onClickResume(value)
-                                }
-                            },
-                            onLongClick = {
-                                onHistorySelected(value, HistorySelectionOptions(!isSelected, fromLongPress = true))
-                            },
-                            onClickDelete = { onClickDelete(value) },
-                            modifier = Modifier.animateItemFastScroll(),
-                        )
-                        return@items
-                    }
                     // KMK <--
                     // KMK -->
                     // The entry plus its "6 chapters · 48m" dropdown share one card

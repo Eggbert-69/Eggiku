@@ -166,11 +166,6 @@ fun LibraryContent(
                         onResume = onResumeReading,
                         onOpen = onClickManga,
                     )
-                    EggikuGui.MIDNIGHT_INK -> InkLede(
-                        items = continueReadingItems,
-                        onResume = onResumeReading,
-                        onOpen = onClickManga,
-                    )
                     EggikuGui.AURORA -> Unit
                     EggikuGui.CUSTOM -> ContinueReadingRow(
                         items = continueReadingItems,
@@ -202,27 +197,17 @@ fun LibraryContent(
                 // KMK <--
             }
             // KMK -->
-            if (gui == EggikuGui.MIDNIGHT_INK) {
-                InkCategoryTabs(
-                    categories = categories,
-                    pagerState = pagerState,
-                    getItemCountForCategory = getItemCountForCategory,
-                    onTabItemClick = { scope.launch { pagerState.animateScrollToPage(it) } },
-                    onLongClickCategory = { colorPickFor = it },
-                )
-            } else {
-                EggikuCategoryPills(
-                    categories = categories,
-                    pagerState = pagerState,
-                    getItemCountForCategory = getItemCountForCategory,
-                    onTabItemClick = {
-                        scope.launch {
-                            pagerState.animateScrollToPage(it)
-                        }
-                    },
-                    onLongClickCategory = { colorPickFor = it },
-                )
-            }
+            EggikuCategoryPills(
+                categories = categories,
+                pagerState = pagerState,
+                getItemCountForCategory = getItemCountForCategory,
+                onTabItemClick = {
+                    scope.launch {
+                        pagerState.animateScrollToPage(it)
+                    }
+                },
+                onLongClickCategory = { colorPickFor = it },
+            )
             // KMK <--
         }
 

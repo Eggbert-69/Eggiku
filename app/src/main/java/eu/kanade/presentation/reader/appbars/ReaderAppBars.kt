@@ -30,7 +30,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.surfaceColorAtElevation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -44,6 +43,7 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.reader.components.ChapterNavigator
 import eu.kanade.presentation.reader.music.EggikuReaderMusic
 import eu.kanade.presentation.reader.music.EggikuReaderMusicPlayer
+import eu.kanade.presentation.reader.music.playerOnScreen
 import eu.kanade.presentation.reader.music.rememberEggikuReaderMusicState
 import eu.kanade.tachiyomi.data.music.EggikuAudioOutput
 import eu.kanade.tachiyomi.data.music.EggikuMusicPreferences
@@ -194,6 +194,8 @@ fun ReaderAppBars(
     val musicState = rememberEggikuReaderMusicState()
     val musicContext = LocalContext.current
     val musicScope = rememberCoroutineScope()
+    // The music button hides while the mini player is already on screen
+    val musicPlayerOnScreen = musicState.playerOnScreen()
     val audioOutputButton by remember { Injekt.get<EggikuMusicPreferences>().audioOutputButton() }.collectAsState()
     // KMK <--
     val isRtl = viewer is R2LPagerViewer
@@ -208,10 +210,9 @@ fun ReaderAppBars(
     val oneHandMode by remember { Injekt.get<ReaderPreferences>().eggikuOneHandMode() }.collectAsState()
     // One-hand mode moves the title bar and the chapter slider down to the bottom, in thumb reach
     val effectiveNavBarType = if (oneHandMode) NavBarType.Bottom else navBarType
-    // A GUI's own reader menus (Floating Islands, Midnight Ink, Aurora); one-hand mode keeps the usual ones
+    // A GUI's own reader menus (Floating Islands, Aurora); one-hand mode keeps the usual ones
     val gui = eggikuGui
     val guiMenus = gui != EggikuGui.CUSTOM && !oneHandMode
-    var inkMoreOpen by remember { mutableStateOf(false) }
     val guiMenu = EggikuReaderMenu(
         mangaTitle = mangaTitle,
         chapterTitle = chapterTitle,
@@ -443,7 +444,7 @@ fun ReaderAppBars(
                     onClickShare = onShare,
                     onClickPageLayout = onClickPageLayout,
                     onClickShiftPage = onClickShiftPage,
-                    onClickMusic = { musicState.onMusicButton(musicContext, musicScope) },
+                    onClickMusic = { musicState.onMusicButton(musicContext, musicScope) }.takeUnless { musicPlayerOnScreen },
                     onClickAudioOutput = {
                         if (!EggikuAudioOutput.show(musicContext)) {
                             musicContext.toast(KMR.strings.audio_output_unavailable)
@@ -476,12 +477,6 @@ fun ReaderAppBars(
                         )
                     }
                     when (gui) {
-                        EggikuGui.MIDNIGHT_INK -> InkReaderBottom(
-                            menu = guiMenu,
-                            moreOpen = inkMoreOpen,
-                            onToggleMore = { inkMoreOpen = !inkMoreOpen },
-                            more = { readerButtons(Modifier.fillMaxWidth()) },
-                        )
                         EggikuGui.AURORA -> AuroraReaderBottom(guiMenu) { readerButtons(Modifier.fillMaxWidth()) }
                         else -> IslandsReaderBottom(guiMenu) { readerButtons(Modifier.fillMaxWidth()) }
                     }
@@ -563,7 +558,7 @@ fun ReaderAppBars(
                     onClickShiftPage = onClickShiftPage,
                     // SY <--
                     // KMK -->
-                    onClickMusic = { musicState.onMusicButton(musicContext, musicScope) },
+                    onClickMusic = { musicState.onMusicButton(musicContext, musicScope) }.takeUnless { musicPlayerOnScreen },
                     onClickAudioOutput = {
                         if (!EggikuAudioOutput.show(musicContext)) {
                             musicContext.toast(KMR.strings.audio_output_unavailable)

@@ -2252,8 +2252,6 @@
     <string name="gui_summary">Changes the shape, glass and layout of every screen. Your theme\'s colours carry over to all of them.</string>
     <string name="gui_floating_islands">Floating Islands</string>
     <string name="gui_floating_islands_summary">Glass cards and cover grids, with a tab bar floating at the bottom</string>
-    <string name="gui_midnight_ink">Midnight Ink</string>
-    <string name="gui_midnight_ink_summary">A magazine: tabs across the top, numbered lists, serif type and thin lines on pure black</string>
     <string name="gui_aurora">Aurora</string>
     <string name="gui_aurora_summary">Shelves of covers you swipe through, a big hero for what you\'re reading, colour clouds behind frosted glass</string>
     <string name="gui_classic">Classic</string>

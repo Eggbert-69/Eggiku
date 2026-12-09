@@ -1,5 +1,16 @@
 [
   {
+    "build": 77,
+    "date": "2026-12-08",
+    "changes": [
+      "Midnight Ink is gone. If you were using it, Eggiku asks you to pick a GUI again",
+      "Aurora: locked folders stay hidden until you unlock them, and show as a locked row you can tap to unlock",
+      "Reader: the music button hides while the music player is already on screen",
+      "Comic Universe themes recoloured to match the characters' real suits. Dark and AMOLED use the actual reds, blues and yellows instead of pastel versions. Light mode darkens bright yellows and whites just enough to stay readable",
+      "Discover: tapping a recommendation from a tracker opens the source picker to find it again, instead of bouncing back to Browse"
+    ]
+  },
+  {
     "build": 76,
     "date": "2026-12-08",
     "changes": [

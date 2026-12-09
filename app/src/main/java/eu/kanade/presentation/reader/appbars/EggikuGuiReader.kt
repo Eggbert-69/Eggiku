@@ -2,8 +2,6 @@ package eu.kanade.presentation.reader.appbars
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -30,7 +28,6 @@ import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material.icons.outlined.UnfoldMore
 import androidx.compose.material.icons.outlined.ViewDay
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -39,21 +36,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.EggikuGui
 import tachiyomi.presentation.core.components.material.Slider
-import tachiyomi.presentation.core.components.material.eggikuInkLabel
 import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -110,47 +101,13 @@ private fun BackButton(onClick: () -> Unit) {
 }
 
 /**
- * The top of the reader menu: a floating glass capsule (Floating Islands), a black bar with a serif
- * title (Midnight Ink) or a small centered pill (Aurora).
+ * The top of the reader menu: a floating glass capsule (Floating Islands) or a small centered pill
+ * (Aurora).
  */
 @Composable
 fun EggikuGuiReaderTop(gui: EggikuGui, menu: EggikuReaderMenu) {
     val colors = MaterialTheme.colorScheme
     when (gui) {
-        EggikuGui.MIDNIGHT_INK -> Column(modifier = Modifier.background(colors.background)) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .statusBarsPadding()
-                    .fillMaxWidth()
-                    .height(60.dp)
-                    .padding(horizontal = 6.dp),
-            ) {
-                BackButton(menu.navigateUp)
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(onClick = menu.onClickTitle),
-                ) {
-                    Text(
-                        text = menu.mangaTitle.orEmpty(),
-                        fontFamily = FontFamily.Serif,
-                        fontSize = 20.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        text = menu.chapterTitle.orEmpty().uppercase(),
-                        style = eggikuInkLabel(MaterialTheme.typography.labelSmall),
-                        color = colors.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                BookmarkButton(menu)
-            }
-            HorizontalDivider(thickness = 0.5.dp, color = colors.onBackground.copy(alpha = 0.2f))
-        }
         EggikuGui.AURORA -> Box(
             contentAlignment = Alignment.Center,
             modifier = Modifier
@@ -264,107 +221,6 @@ fun IslandsReaderRail(menu: EggikuReaderMenu, modifier: Modifier = Modifier) {
     ) {
         tools.forEach { (icon, label, state) ->
             RailButton(icon, stringResource(label), state.first, state.second)
-        }
-    }
-}
-
-/** A thin page bar you tap or drag along, for Midnight Ink */
-@Composable
-private fun HairlineSlider(menu: EggikuReaderMenu, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    val total = menu.totalPages.coerceAtLeast(1)
-    val track = colors.onBackground.copy(alpha = 0.2f)
-    val fill = colors.primary
-    fun pageAt(x: Float, width: Int): Int {
-        val fraction = (x / width.coerceAtLeast(1)).coerceIn(0f, 1f)
-        val f = if (menu.isRtl) 1f - fraction else fraction
-        return (f * (total - 1)).toInt().coerceIn(0, total - 1)
-    }
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .height(28.dp)
-            .pointerInput(total, menu.isRtl) {
-                detectTapGestures { menu.onPageIndexChange(pageAt(it.x, size.width)) }
-            }
-            .pointerInput(total, menu.isRtl) {
-                detectHorizontalDragGestures { change, _ ->
-                    change.consume()
-                    menu.onPageIndexChange(pageAt(change.position.x, size.width))
-                }
-            }
-            .drawBehind {
-                val y = size.height / 2
-                val progress = if (total > 1) (menu.currentPage - 1f) / (total - 1) else 1f
-                val start = if (menu.isRtl) size.width else 0f
-                val end = if (menu.isRtl) size.width * (1f - progress) else size.width * progress
-                drawLine(track, Offset(0f, y), Offset(size.width, y), strokeWidth = 1.dp.toPx())
-                drawLine(fill, Offset(start, y), Offset(end, y), strokeWidth = 2.dp.toPx())
-                drawCircle(colors.onBackground, radius = 6.dp.toPx(), center = Offset(end, y))
-            },
-    )
-}
-
-@Composable
-private fun InkTextButton(text: String, enabled: Boolean = true, active: Boolean = false, onClick: () -> Unit) {
-    val colors = MaterialTheme.colorScheme
-    Text(
-        text = text.uppercase(),
-        style = eggikuInkLabel(MaterialTheme.typography.labelSmall),
-        color = when {
-            !enabled -> colors.onSurfaceVariant.copy(alpha = 0.4f)
-            active -> colors.primary
-            else -> colors.onBackground
-        },
-        modifier = Modifier
-            .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 6.dp, vertical = 14.dp),
-    )
-}
-
-/**
- * Midnight Ink: a black bar with the page count, a thin page line and words for buttons. More opens
- * every other reader button.
- */
-@Composable
-fun InkReaderBottom(
-    menu: EggikuReaderMenu,
-    moreOpen: Boolean,
-    onToggleMore: () -> Unit,
-    more: @Composable () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(colors.background)
-            .windowInsetsPadding(WindowInsets.navigationBars)
-            .padding(horizontal = 18.dp),
-    ) {
-        HorizontalDivider(thickness = 0.5.dp, color = colors.onBackground.copy(alpha = 0.2f))
-        if (moreOpen) more()
-        if (menu.totalPages > 1) {
-            Row(modifier = Modifier.padding(top = 10.dp)) {
-                Text(
-                    text = stringResource(KMR.strings.gui_page_of, menu.currentPageText, menu.totalPages).uppercase(),
-                    style = eggikuInkLabel(MaterialTheme.typography.labelSmall),
-                    color = colors.onSurfaceVariant,
-                )
-            }
-            HairlineSlider(menu)
-        }
-        Row(
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            InkTextButton(stringResource(KMR.strings.gui_prev), enabled = menu.enabledPrevious, onClick = menu.onPreviousChapter)
-            InkTextButton(stringResource(MR.strings.chapters), onClick = menu.onClickChapterList)
-            menu.onClickTranslate?.let {
-                InkTextButton(stringResource(KMR.strings.gui_translate), active = menu.translateActive, onClick = it)
-            }
-            InkTextButton(stringResource(KMR.strings.gui_more), active = moreOpen, onClick = onToggleMore)
-            InkTextButton(stringResource(KMR.strings.gui_next_short), enabled = menu.enabledNext, onClick = menu.onNextChapter)
         }
     }
 }

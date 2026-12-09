@@ -75,6 +75,8 @@ fun SourcesScreen(
     // KMK -->
     @Suppress("UNUSED_PARAMETER") modifier: Modifier = Modifier,
     onChangeSearchQuery: (String?) -> Unit,
+    /** Picking a source to search a title in (from Discover or migration): keep the plain source list */
+    pickingSource: Boolean = false,
     // KMK <--
 ) {
     // KMK -->
@@ -96,7 +98,7 @@ fun SourcesScreen(
         )
         // KMK -->
         // A GUI's Browse: one search bar for everything, searches, "more like", and styled sources
-        eggikuGui != EggikuGui.CUSTOM -> EggikuGuiSources(
+        eggikuGui != EggikuGui.CUSTOM && !pickingSource -> EggikuGuiSources(
             gui = eggikuGui,
             state = state,
             contentPadding = contentPadding,

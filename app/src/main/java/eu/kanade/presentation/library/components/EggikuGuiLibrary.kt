@@ -5,7 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -21,19 +20,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.PagerState
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -44,19 +44,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.category.visualName
 import eu.kanade.presentation.manga.components.MangaCover
+import eu.kanade.tachiyomi.ui.library.EggikuCategoryLock
 import eu.kanade.tachiyomi.ui.library.LibraryItem
+import kotlinx.coroutines.delay
 import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.i18n.kmk.KMR
-import tachiyomi.presentation.core.components.material.eggikuInkLabel
 import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.domain.manga.model.MangaCover as MangaCoverModel
@@ -235,224 +234,6 @@ private fun ProgressBar(progress: Float, color: Color, track: Color, height: Int
 }
 
 /**
- * Midnight Ink: the series you're reading as a magazine lead story. A big serif title, an italic line
- * on where you are, and the cover on the right. The others are listed underneath.
- */
-@Composable
-fun InkLede(
-    items: List<LibraryItem>,
-    onResume: (LibraryManga) -> Unit,
-    onOpen: (Long) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    if (items.isEmpty()) return
-    val (current, pick) = rememberPicked(items)
-    val manga = current.libraryManga
-    val colors = MaterialTheme.colorScheme
-    Column(modifier = modifier.padding(horizontal = 22.dp, vertical = 8.dp)) {
-        HorizontalDivider(thickness = 1.dp, color = colors.onBackground)
-        Row(
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier
-                .fillMaxWidth()
-                .combinedClickable(onClick = { onResume(manga) }, onLongClick = { onOpen(manga.id) })
-                .padding(vertical = 18.dp),
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = stringResource(KMR.strings.gui_continue_reading).uppercase(),
-                    style = eggikuInkLabel(MaterialTheme.typography.labelSmall),
-                    color = colors.primary,
-                )
-                Text(
-                    text = manga.manga.title,
-                    fontFamily = FontFamily.Serif,
-                    fontSize = 34.sp,
-                    lineHeight = 36.sp,
-                    letterSpacing = (-1).sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                Text(
-                    text = stringResource(
-                        KMR.strings.gui_ink_lede_line,
-                        manga.readCount.toInt(),
-                        manga.unreadCount.toInt(),
-                    ),
-                    fontFamily = FontFamily.Serif,
-                    fontStyle = FontStyle.Italic,
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                Text(
-                    text = stringResource(KMR.strings.gui_resume) + "  →",
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-            }
-            MangaCover.Book(
-                data = manga.coverModel(),
-                contentDescription = manga.manga.title,
-                modifier = Modifier.width(86.dp),
-            )
-        }
-        val others = items.filter { it.libraryManga.id != manga.id }.take(4)
-        if (others.isNotEmpty()) {
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier
-                    .horizontalScroll(rememberScrollState())
-                    .padding(bottom = 12.dp),
-            ) {
-                Text(
-                    text = stringResource(KMR.strings.gui_also_reading).uppercase(),
-                    style = eggikuInkLabel(MaterialTheme.typography.labelSmall),
-                    color = colors.onSurfaceVariant,
-                )
-                others.forEach { item ->
-                    Text(
-                        text = item.libraryManga.manga.title,
-                        fontFamily = FontFamily.Serif,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 1,
-                        modifier = Modifier.clickable { pick(item.libraryManga.id) },
-                    )
-                }
-            }
-        }
-        HorizontalDivider(thickness = 0.5.dp, color = colors.onBackground.copy(alpha = 0.16f))
-    }
-}
-
-/** Midnight Ink: categories as plain words with their counts, underlined when picked */
-@Composable
-fun InkCategoryTabs(
-    categories: List<Category>,
-    pagerState: PagerState,
-    getItemCountForCategory: (Category) -> Int?,
-    onTabItemClick: (Int) -> Unit,
-    onLongClickCategory: (Category) -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 22.dp, vertical = 10.dp),
-    ) {
-        categories.forEachIndexed { index, category ->
-            val selected = pagerState.currentPage == index
-            Column(
-                modifier = Modifier.combinedClickable(
-                    role = Role.Tab,
-                    onClick = { onTabItemClick(index) },
-                    onLongClick = { onLongClickCategory(category) },
-                ),
-            ) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(
-                        text = category.visualName,
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                        color = if (selected) colors.onBackground else colors.onSurfaceVariant,
-                    )
-                    getItemCountForCategory(category)?.let {
-                        Text(
-                            text = " $it",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = colors.onSurfaceVariant,
-                        )
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .padding(top = 4.dp)
-                        .fillMaxWidth()
-                        .height(1.dp)
-                        .background(if (selected) colors.onBackground else Color.Transparent),
-                )
-            }
-        }
-    }
-}
-
-/**
- * Midnight Ink: a numbered library row. The number, the title in serif, where you are, and how many
- * new chapters, all on thin lines and no covers.
- */
-@Composable
-fun InkListRow(
-    number: Int,
-    item: LibraryItem,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    onClickContinueReading: (() -> Unit)?,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    val manga = item.libraryManga
-    val unread = if (item.unreadCount >= 0) item.unreadCount else manga.unreadCount
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(if (isSelected) colors.primary.copy(alpha = 0.14f) else Color.Transparent)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 22.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.padding(vertical = 13.dp),
-        ) {
-            Text(
-                text = number.toString().padStart(2, '0'),
-                fontFamily = FontFamily.Serif,
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onSurfaceVariant,
-                modifier = Modifier.width(26.dp),
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = manga.manga.title,
-                    fontFamily = FontFamily.Serif,
-                    fontSize = 20.sp,
-                    lineHeight = 24.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Text(
-                    text = stringResource(KMR.strings.gui_read_of, manga.readCount.toInt(), manga.totalChapters.toInt()),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
-            }
-            if (unread > 0) {
-                Text(
-                    text = stringResource(KMR.strings.gui_new_count, unread.toInt()).uppercase(),
-                    style = eggikuInkLabel(MaterialTheme.typography.labelSmall),
-                    color = colors.primary,
-                    modifier = if (onClickContinueReading != null) {
-                        Modifier
-                            .clip(CircleShape)
-                            .clickable(onClick = onClickContinueReading)
-                            .padding(8.dp)
-                    } else {
-                        Modifier
-                    },
-                )
-            }
-        }
-        HorizontalDivider(thickness = 0.5.dp, color = colors.onBackground.copy(alpha = 0.16f))
-    }
-}
-
-/**
  * Aurora: a big panel in the cover's own color for what you're reading, with the cover, title and
  * Resume. Dots switch between the series you've got going.
  */
@@ -570,12 +351,53 @@ fun AuroraShelves(
     header: @Composable () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
+    // Locked folders show only their name with a lock until they're unlocked, like Classic's tabs
+    val lockedCategories by remember { EggikuCategoryLock.lockedCategories().changes() }
+        .collectAsState(EggikuCategoryLock.lockedCategories().get())
+    val unlockedUntil by EggikuCategoryLock.unlockedState.collectAsState()
+    LaunchedEffect(unlockedUntil) {
+        val remaining = unlockedUntil - System.currentTimeMillis()
+        if (unlockedUntil != Long.MAX_VALUE && remaining > 0) {
+            delay(remaining)
+            EggikuCategoryLock.lockNow()
+        }
+    }
     LazyColumn(
         contentPadding = contentPadding,
         modifier = Modifier.fillMaxSize(),
     ) {
         item(key = "aurora-hero") { header() }
         categories.forEachIndexed { index, category ->
+            if (category.id.toString() in lockedCategories && System.currentTimeMillis() >= unlockedUntil) {
+                item(key = "shelf-locked-${category.id}") {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier
+                            .padding(horizontal = 16.dp, vertical = 10.dp)
+                            .fillMaxWidth()
+                            .glass(shape = RoundedCornerShape(22.dp))
+                            .clip(RoundedCornerShape(22.dp))
+                            .clickable { onSeeAll(index) }
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                    ) {
+                        Icon(Icons.Filled.Lock, contentDescription = null, tint = colors.onSurfaceVariant)
+                        Text(
+                            text = category.visualName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.weight(1f),
+                        )
+                        Text(
+                            text = stringResource(KMR.strings.locked_category_unlock),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = colors.primary,
+                        )
+                    }
+                }
+                return@forEachIndexed
+            }
             val shelfItems = getItemsForCategory(category)
             if (shelfItems.isEmpty()) return@forEachIndexed
             item(key = "shelf-head-${category.id}") {

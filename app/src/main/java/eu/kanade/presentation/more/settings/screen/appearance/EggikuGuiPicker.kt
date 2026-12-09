@@ -80,7 +80,6 @@ import uy.kohesive.injekt.api.get
 fun EggikuGui.title(): String = stringResource(
     when (this) {
         EggikuGui.FLOATING_ISLANDS -> KMR.strings.gui_floating_islands
-        EggikuGui.MIDNIGHT_INK -> KMR.strings.gui_midnight_ink
         EggikuGui.AURORA -> KMR.strings.gui_aurora
         EggikuGui.CUSTOM -> KMR.strings.gui_classic
     },
@@ -91,7 +90,6 @@ fun EggikuGui.title(): String = stringResource(
 fun EggikuGui.description(): String = stringResource(
     when (this) {
         EggikuGui.FLOATING_ISLANDS -> KMR.strings.gui_floating_islands_summary
-        EggikuGui.MIDNIGHT_INK -> KMR.strings.gui_midnight_ink_summary
         EggikuGui.AURORA -> KMR.strings.gui_aurora_summary
         EggikuGui.CUSTOM -> KMR.strings.gui_classic_summary
     },
@@ -115,9 +113,8 @@ fun EggikuGuiPreview(gui: EggikuGui, selected: Boolean, width: Dp, modifier: Mod
     val accent = scheme.primary
     val k = width.value / 100f
     fun d(v: Float): Dp = (v * k).dp
-    val ink = gui == EggikuGui.MIDNIGHT_INK
-    val background = if (ink) Color.Black else scheme.background
-    val text = if (ink) Color(0xFFEDE6D6) else scheme.onBackground
+    val background = scheme.background
+    val text = scheme.onBackground
     val shape = RoundedCornerShape(d(16f))
     val ring by animateColorAsState(if (selected) accent else text.copy(alpha = 0.18f), label = "guiRing")
     val ringWidth by animateDpAsState(if (selected) 3.dp else 1.dp, label = "guiRingWidth")
@@ -130,7 +127,6 @@ fun EggikuGuiPreview(gui: EggikuGui, selected: Boolean, width: Dp, modifier: Mod
     ) {
         when (gui) {
             EggikuGui.FLOATING_ISLANDS -> IslandsMini(accent, text, k)
-            EggikuGui.MIDNIGHT_INK -> InkMini(text, k)
             EggikuGui.AURORA -> AuroraMini(accent, text, scheme.tertiary, k)
             EggikuGui.CUSTOM -> ClassicMini(accent, text, scheme.surfaceContainer, k)
         }
@@ -213,58 +209,6 @@ private fun BoxScope.IslandsMini(accent: Color, text: Color, k: Float) {
             .border(1.dp, text.copy(alpha = 0.12f), pill),
     ) {
         Block(d(26f), d(9f), accent, d(5f), Modifier.padding(d(2f)))
-    }
-}
-
-@Composable
-private fun InkMini(text: Color, k: Float) {
-    fun d(v: Float): Dp = (v * k).dp
-    val copper = Color(0xFFD08A5E)
-    Column(modifier = Modifier.padding(top = d(10f), start = d(8f), end = d(8f))) {
-        Box(Modifier.align(Alignment.CenterHorizontally)) { MiniTitle("Eggiku", text, k, serif = true, size = 9f) }
-        Box(
-            Modifier
-                .padding(top = d(4f))
-                .fillMaxWidth()
-                .height(1.dp)
-                .background(text),
-        )
-        Row(modifier = Modifier.padding(top = d(3f)), horizontalArrangement = Arrangement.spacedBy(d(5f))) {
-            repeat(5) {
-                Block(d(11f), d(2f), if (it == 0) text else text.copy(alpha = 0.4f), 0.dp)
-            }
-        }
-        Block(d(11f), d(1.5f), copper, 0.dp, Modifier.padding(top = d(2f)))
-        Box(Modifier.padding(top = d(7f))) {
-            MiniTitle(stringResource(MR.strings.label_library), text, k, serif = true, size = 19f)
-        }
-        repeat(5) { i ->
-            Row(
-                modifier = Modifier.padding(top = d(6f)),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(d(5f)),
-            ) {
-                Text(
-                    text = "0${i + 1}",
-                    color = text.copy(alpha = 0.5f),
-                    fontSize = (6f * k).sp,
-                    fontFamily = FontFamily.Serif,
-                )
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .height(d(3f))
-                        .background(text.copy(alpha = 0.6f)),
-                )
-            }
-            Box(
-                Modifier
-                    .padding(top = d(4f))
-                    .fillMaxWidth()
-                    .height(1.dp)
-                    .background(text.copy(alpha = 0.15f)),
-            )
-        }
     }
 }
 

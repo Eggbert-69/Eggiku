@@ -57,7 +57,6 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.VisualTransformation
@@ -245,8 +244,7 @@ fun AppBar(
 // KMK -->
 /**
  * A GUI's header for the main tabs. Floating Islands: a big bold title with the buttons in a glass
- * capsule. Midnight Ink: a huge serif title on black with plain buttons. Aurora: a bold title with a
- * frosted capsule.
+ * capsule. Aurora: a bold title with a frosted capsule.
  */
 @Composable
 private fun EggikuGuiTabHeader(
@@ -257,15 +255,7 @@ private fun EggikuGuiTabHeader(
 ) {
     val colors = MaterialTheme.colorScheme
     val type = MaterialTheme.typography
-    val ink = gui == EggikuGui.MIDNIGHT_INK
     val titleStyle = when (gui) {
-        EggikuGui.MIDNIGHT_INK -> type.displaySmall.copy(
-            fontFamily = FontFamily.Serif,
-            fontWeight = FontWeight.Normal,
-            fontSize = 46.sp,
-            lineHeight = 50.sp,
-            letterSpacing = (-1.5).sp,
-        )
         EggikuGui.AURORA -> type.headlineMedium.copy(
             fontWeight = FontWeight.ExtraBold,
             fontSize = 30.sp,
@@ -277,39 +267,31 @@ private fun EggikuGuiTabHeader(
             letterSpacing = (-1).sp,
         )
     }
-    val background = if (ink) {
-        Modifier.background(colors.background)
-    } else {
-        Modifier.background(
-            Brush.verticalGradient(
-                0f to colors.background.copy(alpha = 0.94f),
-                0.75f to colors.background.copy(alpha = 0.7f),
-                1f to Color.Transparent,
-            ),
-        )
-    }
+    val background = Modifier.background(
+        Brush.verticalGradient(
+            0f to colors.background.copy(alpha = 0.94f),
+            0.75f to colors.background.copy(alpha = 0.7f),
+            1f to Color.Transparent,
+        ),
+    )
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .then(background)
             .statusBarsPadding()
-            .padding(start = if (ink) 22.dp else 20.dp, end = 12.dp, top = if (ink) 14.dp else 10.dp, bottom = 10.dp),
+            .padding(start = 20.dp, end = 12.dp, top = 10.dp, bottom = 10.dp),
     ) {
         Box(modifier = Modifier.weight(1f)) {
             ProvideTextStyle(titleStyle.copy(color = colors.onBackground)) {
                 titleContent()
             }
         }
-        if (ink) {
-            Row(verticalAlignment = Alignment.CenterVertically, content = actions)
-        } else {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.glass(shape = CircleShape),
-                content = actions,
-            )
-        }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.glass(shape = CircleShape),
+            content = actions,
+        )
     }
 }
 // KMK <--

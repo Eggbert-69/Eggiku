@@ -4,7 +4,6 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -12,8 +11,6 @@ import eu.kanade.tachiyomi.ui.library.LibraryItem
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.model.MangaCover
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
-import tachiyomi.presentation.core.components.material.EggikuGui
-import tachiyomi.presentation.core.components.material.eggikuGui
 import tachiyomi.presentation.core.util.plus
 
 @Composable
@@ -27,9 +24,6 @@ internal fun LibraryList(
     searchQuery: String?,
     onGlobalSearchClicked: () -> Unit,
 ) {
-    // KMK -->
-    val ink = eggikuGui == EggikuGui.MIDNIGHT_INK
-    // KMK <--
     FastScrollLazyColumn(
         modifier = Modifier.fillMaxSize(),
         contentPadding = contentPadding + PaddingValues(vertical = 8.dp),
@@ -44,25 +38,6 @@ internal fun LibraryList(
             }
         }
 
-        // KMK -->
-        if (ink) {
-            itemsIndexed(items = items, contentType = { _, _ -> "library_ink_item" }) { index, libraryItem ->
-                InkListRow(
-                    number = index + 1,
-                    item = libraryItem,
-                    isSelected = libraryItem.libraryManga.manga.id in selection,
-                    onClick = { onClick(libraryItem.libraryManga) },
-                    onLongClick = { onLongClick(libraryItem.libraryManga) },
-                    onClickContinueReading = if (onClickContinueReading != null && libraryItem.unreadCount > 0) {
-                        { onClickContinueReading(libraryItem.libraryManga) }
-                    } else {
-                        null
-                    },
-                )
-            }
-            return@FastScrollLazyColumn
-        }
-        // KMK <--
         items(
             items = items,
             contentType = { "library_list_item" },

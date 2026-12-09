@@ -205,6 +205,15 @@ class UiPreferences(
 
     /** The "pick your new look" prompt was shown (or onboarding already asked) */
     fun eggikuGuiAsked() = preferenceStore.getBoolean(Preference.appStateKey("eggiku_gui_asked"), false)
+
+    /** Midnight Ink was removed: anyone still on it goes to Classic and gets asked to pick again */
+    fun retireMidnightInk() {
+        val raw = preferenceStore.getString("eggiku_gui_v2", "")
+        if (raw.get() == "MIDNIGHT_INK") {
+            raw.set(EggikuGui.CUSTOM.name)
+            eggikuGuiAsked().set(false)
+        }
+    }
     // KMK <--
 
     fun relativeTime() = preferenceStore.getBoolean("relative_time_v2", true)

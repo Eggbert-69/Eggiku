@@ -38,7 +38,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
@@ -46,7 +45,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -88,7 +86,6 @@ import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
@@ -139,12 +136,10 @@ import tachiyomi.presentation.core.components.material.NavigationBar
 import tachiyomi.presentation.core.components.material.NavigationRail
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.eggikuGui
-import tachiyomi.presentation.core.components.material.eggikuInkLabel
 import tachiyomi.presentation.core.components.material.eggikuMaterialBase
 import tachiyomi.presentation.core.components.material.eggikuMaterialPill
 import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.i18n.pluralStringResource
-import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -189,16 +184,9 @@ object HomeScreen : Screen() {
             CompositionLocalProvider(LocalNavigator provides navigator) {
                 // KMK -->
                 val gui = eggikuGui
-                val tabletUi = isTabletUi()
                 Box(Modifier.fillMaxSize()) {
                     // KMK <--
                     Scaffold(
-                        // KMK -->
-                        // Midnight Ink: a masthead with the tabs across the top instead of a bottom bar
-                        topBar = {
-                            if (gui == EggikuGui.MIDNIGHT_INK && !tabletUi) InkMasthead()
-                        },
-                        // KMK <--
                         startBar = {
                             if (isTabletUi()) {
                                 NavigationRail(
@@ -234,9 +222,7 @@ object HomeScreen : Screen() {
                                     )
                                     // KMK <--
                                     AnimatedVisibility(
-                                        // KMK -->
-                                        visible = bottomNavVisible && gui != EggikuGui.MIDNIGHT_INK,
-                                        // KMK <--
+                                        visible = bottomNavVisible,
                                         enter = expandVertically(),
                                         exit = shrinkVertically(),
                                     ) {
@@ -741,79 +727,6 @@ object HomeScreen : Screen() {
         }
     }
 
-    /**
-     * Midnight Ink: today's date, the Eggiku wordmark, and the tabs as spaced-out capitals on a thin
-     * line, underlined under the one you're on.
-     */
-    @Composable
-    private fun InkMasthead() {
-        val tabNavigator = LocalTabNavigator.current
-        val colors = MaterialTheme.colorScheme
-        val date = remember {
-            java.time.LocalDate.now()
-                .format(java.time.format.DateTimeFormatter.ofPattern("EEE · MMM d", java.util.Locale.getDefault()))
-                .uppercase(java.util.Locale.getDefault())
-        }
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .background(colors.background)
-                .statusBarsPadding()
-                .padding(horizontal = 22.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(40.dp),
-            ) {
-                Text(
-                    text = date,
-                    style = eggikuInkLabel(MaterialTheme.typography.labelSmall),
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier.align(Alignment.CenterStart),
-                )
-                Text(
-                    text = stringResource(MR.strings.app_name),
-                    style = MaterialTheme.typography.titleLarge.copy(fontFamily = FontFamily.Serif),
-                    modifier = Modifier.align(Alignment.Center),
-                )
-            }
-            HorizontalDivider(thickness = 1.dp, color = colors.onBackground)
-            Row(
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .selectableGroup(),
-            ) {
-                TABS.fastFilter { it.isEnabled() }.fastForEach { tab ->
-                    val selected = tabNavigator.current::class == tab::class
-                    val onClick = rememberTabClick(tab)
-                    Column(
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        modifier = Modifier
-                            .eggikuTutorialTarget(EggikuTutorial.tabTarget(tab))
-                            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-                            .padding(top = 12.dp),
-                    ) {
-                        Text(
-                            text = tab.options.title.uppercase(),
-                            style = eggikuInkLabel(MaterialTheme.typography.labelSmall),
-                            color = if (selected) colors.onBackground else colors.onSurfaceVariant,
-                            maxLines = 1,
-                        )
-                        Box(
-                            Modifier
-                                .padding(top = 7.dp)
-                                .width(24.dp)
-                                .height(2.dp)
-                                .background(if (selected) colors.primary else Color.Transparent),
-                        )
-                    }
-                }
-            }
-            HorizontalDivider(thickness = 0.5.dp, color = colors.onBackground.copy(alpha = 0.16f))
-        }
-    }
     // KMK <--
 
     @Composable

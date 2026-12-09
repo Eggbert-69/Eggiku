@@ -3,7 +3,6 @@ package eu.kanade.presentation.history.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -19,23 +18,15 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -47,10 +38,8 @@ import eu.kanade.tachiyomi.ui.history.EggikuHistoryReads
 import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
-import tachiyomi.presentation.core.components.material.eggikuInkLabel
 import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.i18n.stringResource
-import java.text.DateFormat
 import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.format.TextStyle
@@ -182,134 +171,6 @@ fun IslandsWeekCard(week: EggikuWeek, modifier: Modifier = Modifier) {
                 }
             }
         }
-    }
-}
-
-/** Midnight Ink: the week as a pull quote. A huge serif number with an italic line under it */
-@Composable
-fun InkWeekQuote(week: EggikuWeek, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    Column(modifier = modifier.padding(horizontal = 22.dp, vertical = 8.dp)) {
-        HorizontalDivider(thickness = 1.dp, color = colors.onBackground)
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            modifier = Modifier.padding(vertical = 16.dp),
-        ) {
-            Text(
-                text = week.timeMs.duration(),
-                fontFamily = FontFamily.Serif,
-                fontSize = 52.sp,
-                lineHeight = 54.sp,
-                letterSpacing = (-2).sp,
-                color = colors.primary,
-            )
-            Text(
-                text = stringResource(KMR.strings.gui_ink_week_line, week.chapters, week.streak),
-                fontFamily = FontFamily.Serif,
-                fontStyle = FontStyle.Italic,
-                style = MaterialTheme.typography.bodyLarge,
-                color = colors.onSurfaceVariant,
-            )
-        }
-        HorizontalDivider(thickness = 0.5.dp, color = colors.onBackground.copy(alpha = 0.16f))
-    }
-}
-
-/** Midnight Ink: a day's heading in serif, on a full-strength rule */
-@Composable
-fun InkDayHeader(day: String, totals: String?, modifier: Modifier = Modifier) {
-    val colors = MaterialTheme.colorScheme
-    Column(modifier = modifier.padding(start = 22.dp, end = 22.dp, top = 22.dp)) {
-        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(bottom = 8.dp)) {
-            Text(
-                text = day,
-                fontFamily = FontFamily.Serif,
-                fontSize = 24.sp,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            totals?.let {
-                Text(
-                    text = it.uppercase(),
-                    style = eggikuInkLabel(MaterialTheme.typography.labelSmall),
-                    color = colors.onSurfaceVariant,
-                )
-            }
-        }
-        HorizontalDivider(thickness = 1.dp, color = colors.onBackground)
-    }
-}
-
-/**
- * Midnight Ink: a history entry. The time in the margin, the title in serif, the chapter under it,
- * and a thin line. No cover.
- */
-@Composable
-fun InkHistoryRow(
-    history: HistoryWithRelations,
-    selected: Boolean,
-    readTime: String?,
-    onClick: () -> Unit,
-    onLongClick: () -> Unit,
-    onClickDelete: () -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    val colors = MaterialTheme.colorScheme
-    val time = history.readAt?.let { DateFormat.getTimeInstance(DateFormat.SHORT).format(it) }.orEmpty()
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .background(if (selected) colors.primary.copy(alpha = 0.14f) else Color.Transparent)
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(start = 22.dp, end = 10.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(14.dp),
-            modifier = Modifier.padding(vertical = 10.dp),
-        ) {
-            Text(
-                text = time.uppercase(),
-                style = eggikuInkLabel(MaterialTheme.typography.labelSmall),
-                color = colors.onSurfaceVariant,
-                maxLines = 1,
-                modifier = Modifier.width(64.dp),
-            )
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = history.title,
-                    fontFamily = FontFamily.Serif,
-                    fontSize = 19.sp,
-                    lineHeight = 23.sp,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                val chapter = stringResource(
-                    MR.strings.display_mode_chapter,
-                    formatChapterNumber(history.chapterNumber),
-                )
-                Text(
-                    text = listOfNotNull(chapter, readTime).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = colors.onSurfaceVariant,
-                )
-            }
-            IconButton(onClick = onClickDelete) {
-                Icon(
-                    imageVector = Icons.Outlined.Delete,
-                    contentDescription = stringResource(MR.strings.action_delete),
-                    tint = colors.onSurfaceVariant,
-                    modifier = Modifier.size(20.dp),
-                )
-            }
-        }
-        HorizontalDivider(
-            thickness = 0.5.dp,
-            color = colors.onBackground.copy(alpha = 0.16f),
-            modifier = Modifier.padding(end = 12.dp),
-        )
     }
 }
 

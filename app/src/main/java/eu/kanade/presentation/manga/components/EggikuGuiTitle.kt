@@ -21,7 +21,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,8 +37,6 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -54,7 +51,6 @@ import tachiyomi.domain.manga.model.Manga
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.EggikuGui
-import tachiyomi.presentation.core.components.material.eggikuInkLabel
 import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -81,8 +77,8 @@ private fun statusText(status: Long): String? = when (status) {
 
 /**
  * The top of a title page for each GUI, in place of the usual cover-and-title box:
- * Floating Islands has a header in the cover's color with a glass stats row, Midnight Ink a huge serif
- * title over thin lines, Aurora a frosted sheet over the cover. Each has a big Continue button.
+ * Floating Islands has a header in the cover's color with a glass stats row, Aurora a frosted sheet
+ * over the cover. Each has a big Continue button.
  * Everything else on the page (rating, buttons, description, Eggiku cards, chapters) stays below.
  */
 @Composable
@@ -124,9 +120,6 @@ fun EggikuGuiTitleHero(
     val glowTarget = cover.vibrantCoverColor?.let { Color(it) } ?: MaterialTheme.colorScheme.primary
     val glow by animateColorAsState(glowTarget, label = "titleGlow")
     when (gui) {
-        EggikuGui.MIDNIGHT_INK -> InkHero(
-            manga, cover, kicker, stats, continueText, appBarPadding, onContinue, onCoverClick, onSourceClick,
-        )
         EggikuGui.AURORA -> AuroraHero(
             manga, cover, glow, kicker, stats, continueText, appBarPadding, onContinue, onCoverClick, onSourceClick,
         )
@@ -260,99 +253,6 @@ private fun IslandsHero(
                 }
             }
             ContinueButton(continueText, onContinue, colors.primary, colors.onPrimary)
-        }
-    }
-}
-
-/** Midnight Ink: a huge serif title beside a small cover, stats between thin lines, a cream bar */
-@Composable
-private fun InkHero(
-    manga: Manga,
-    cover: MangaCoverModel,
-    kicker: String,
-    stats: List<Pair<String, String>>,
-    continueText: String,
-    appBarPadding: Dp,
-    onContinue: () -> Unit,
-    onCoverClick: () -> Unit,
-    onSourceClick: () -> Unit,
-) {
-    val colors = MaterialTheme.colorScheme
-    Column(modifier = Modifier.padding(start = 22.dp, end = 22.dp, top = appBarPadding + 8.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalAlignment = Alignment.Bottom) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = kicker.uppercase(),
-                    style = eggikuInkLabel(MaterialTheme.typography.labelSmall),
-                    color = colors.primary,
-                    modifier = Modifier.clickable(onClick = onSourceClick),
-                )
-                Text(
-                    text = manga.title,
-                    fontFamily = FontFamily.Serif,
-                    fontSize = 44.sp,
-                    lineHeight = 46.sp,
-                    letterSpacing = (-1.5).sp,
-                    maxLines = 4,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-                manga.author?.takeIf { it.isNotBlank() }?.let {
-                    Text(
-                        text = stringResource(KMR.strings.gui_by_author, it),
-                        fontFamily = FontFamily.Serif,
-                        fontStyle = FontStyle.Italic,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = colors.onSurfaceVariant,
-                        modifier = Modifier.padding(top = 6.dp),
-                    )
-                }
-            }
-            MangaCover.Book(
-                data = cover,
-                contentDescription = manga.title,
-                modifier = Modifier
-                    .width(96.dp)
-                    .clickable(onClick = onCoverClick),
-            )
-        }
-        HorizontalDivider(thickness = 1.dp, color = colors.onBackground, modifier = Modifier.padding(top = 20.dp))
-        Row(modifier = Modifier.height(IntrinsicSize.Min)) {
-            stats.forEachIndexed { index, (value, label) ->
-                if (index > 0) VerticalDivider(thickness = 0.5.dp, color = colors.onBackground.copy(alpha = 0.2f))
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(start = if (index > 0) 12.dp else 0.dp, top = 12.dp, bottom = 12.dp),
-                ) {
-                    Text(text = value, fontFamily = FontFamily.Serif, fontSize = 22.sp, maxLines = 1)
-                    Text(
-                        text = label.uppercase(),
-                        style = eggikuInkLabel(MaterialTheme.typography.labelSmall),
-                        color = colors.onSurfaceVariant,
-                    )
-                }
-            }
-        }
-        HorizontalDivider(thickness = 0.5.dp, color = colors.onBackground.copy(alpha = 0.2f))
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .padding(top = 18.dp, bottom = 8.dp)
-                .fillMaxWidth()
-                .height(58.dp)
-                .background(colors.onBackground)
-                .clickable(onClick = onContinue)
-                .padding(horizontal = 20.dp),
-        ) {
-            Text(
-                text = continueText,
-                color = colors.background,
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.SemiBold,
-                modifier = Modifier.weight(1f),
-            )
-            Text("→", color = colors.background, fontSize = 20.sp)
         }
     }
 }

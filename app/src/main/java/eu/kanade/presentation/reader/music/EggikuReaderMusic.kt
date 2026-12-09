@@ -69,6 +69,15 @@ class EggikuReaderMusicState {
 @Composable
 fun rememberEggikuReaderMusicState() = remember { EggikuReaderMusicState() }
 
+/** True while the mini player (capsule or note) is on screen; the menu's music button is redundant then */
+@Composable
+fun EggikuReaderMusicState.playerOnScreen(): Boolean {
+    val preferences = remember { Injekt.get<EggikuMusicPreferences>() }
+    val miniPlayer by preferences.miniPlayer().collectPrefAsState()
+    val nowPlaying by EggikuMusic.nowPlaying.collectAsState()
+    return miniPlayer && shown && nowPlaying != null
+}
+
 /**
  * Eggiku: decides when the reader's mini player shows up.
  * - On its own for a few seconds when you start reading with music playing, or when the series'

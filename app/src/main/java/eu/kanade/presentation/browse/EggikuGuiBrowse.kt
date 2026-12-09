@@ -46,12 +46,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontFamily
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.browse.components.SourceIcon
@@ -71,7 +68,6 @@ import tachiyomi.domain.source.model.Source
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.EggikuGui
-import tachiyomi.presentation.core.components.material.eggikuInkLabel
 import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -132,7 +128,7 @@ private fun groups(items: List<SourceUiModel>, languageName: (SourceUiModel.Head
 /**
  * Browse > Sources for the GUIs: one big search bar for every source (with find by picture), your
  * saved and recent searches, "more like" what you read last, then your sources in the GUI's style:
- * glass tiles (Floating Islands), a table (Midnight Ink) or a frosted panel (Aurora).
+ * glass tiles (Floating Islands) or a frosted panel (Aurora).
  */
 @Composable
 fun EggikuGuiSources(
@@ -160,8 +156,7 @@ fun EggikuGuiSources(
             if (header.isCategory) header.language else LocaleHelper.getSourceDisplayName(header.language, context)
         }
     }
-    val ink = gui == EggikuGui.MIDNIGHT_INK
-    val side = if (ink) 22.dp else 16.dp
+    val side = 16.dp
 
     LazyColumn(
         contentPadding = contentPadding,
@@ -178,37 +173,23 @@ fun EggikuGuiSources(
             item(key = "gui-searches") {
                 Column(modifier = Modifier.padding(top = 18.dp)) {
                     SectionTitle(gui, stringResource(KMR.strings.gui_saved_searches))
-                    if (ink) {
-                        searches.take(4).forEach { query ->
-                            InkLine(onClick = { navigator.push(GlobalSearchScreen(query)) }) {
-                                Text(
-                                    text = query,
-                                    fontFamily = FontFamily.Serif,
-                                    fontSize = 18.sp,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Text("→", color = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-                    } else {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier
-                                .horizontalScroll(rememberScrollState())
-                                .padding(horizontal = side),
-                        ) {
-                            searches.forEach { query ->
-                                Text(
-                                    text = query,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    modifier = Modifier
-                                        .glass(shape = CircleShape)
-                                        .clip(CircleShape)
-                                        .clickable { navigator.push(GlobalSearchScreen(query)) }
-                                        .padding(horizontal = 14.dp, vertical = 9.dp),
-                                )
-                            }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier
+                            .horizontalScroll(rememberScrollState())
+                            .padding(horizontal = side),
+                    ) {
+                        searches.forEach { query ->
+                            Text(
+                                text = query,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                modifier = Modifier
+                                    .glass(shape = CircleShape)
+                                    .clip(CircleShape)
+                                    .clickable { navigator.push(GlobalSearchScreen(query)) }
+                                    .padding(horizontal = 14.dp, vertical = 9.dp),
+                            )
                         }
                     }
                 }
@@ -252,24 +233,15 @@ fun EggikuGuiSources(
                         modifier = Modifier.padding(horizontal = side, vertical = 4.dp),
                     )
                 }
-                if (ink) {
-                    Row(modifier = Modifier.padding(horizontal = side, vertical = 6.dp)) {
-                        val style = eggikuInkLabel(MaterialTheme.typography.labelSmall)
-                        val muted = MaterialTheme.colorScheme.onSurfaceVariant
-                        Text(stringResource(KMR.strings.gui_col_source).uppercase(), style = style, color = muted, modifier = Modifier.weight(1f))
-                        Text(stringResource(KMR.strings.gui_col_speed).uppercase(), style = style, color = muted)
-                    }
-                    HorizontalDivider(thickness = 1.dp, color = MaterialTheme.colorScheme.onBackground, modifier = Modifier.padding(horizontal = side))
-                }
             }
         }
         sourceGroups.forEachIndexed { groupIndex, group ->
             group.title?.let { title ->
                 item(key = "gui-group-$groupIndex") {
                     Text(
-                        text = if (ink) title.uppercase() else title,
-                        style = if (ink) eggikuInkLabel(MaterialTheme.typography.labelSmall) else MaterialTheme.typography.titleSmall,
-                        fontWeight = if (ink) null else FontWeight.Bold,
+                        text = title,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = side, end = side, top = 14.dp, bottom = 6.dp),
                     )
@@ -293,16 +265,6 @@ fun EggikuGuiSources(
                             }
                             if (pair.size == 1) Spacer(Modifier.weight(1f))
                         }
-                    }
-                }
-                EggikuGui.MIDNIGHT_INK -> group.sources.forEach { source ->
-                    item(key = "gui-src-${source.key()}") {
-                        InkSourceRow(
-                            source = source,
-                            showLatest = state.showLatest,
-                            onClickItem = onClickItem,
-                            onLongClick = { onLongClickItem(source) },
-                        )
                     }
                 }
                 else -> item(key = "gui-panel-$groupIndex") {
@@ -339,67 +301,19 @@ fun EggikuGuiSources(
 
 @Composable
 private fun SectionTitle(gui: EggikuGui, text: String) {
-    if (gui == EggikuGui.MIDNIGHT_INK) {
-        Text(
-            text = text.uppercase(),
-            style = eggikuInkLabel(MaterialTheme.typography.labelSmall),
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp),
-        )
-    } else {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.ExtraBold,
-            modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
-        )
-    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.ExtraBold,
+        modifier = Modifier.padding(horizontal = 18.dp, vertical = 8.dp),
+    )
 }
 
-@Composable
-private fun InkLine(onClick: () -> Unit, content: @Composable androidx.compose.foundation.layout.RowScope.() -> Unit) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick)
-            .padding(horizontal = 22.dp),
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(vertical = 11.dp),
-            content = content,
-        )
-        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.16f))
-    }
-}
-
-/** The big "search every source" bar: a glass capsule, or an underline for Midnight Ink */
+/** The big "search every source" bar, in a glass capsule */
 @Composable
 private fun GuiSearchBar(gui: EggikuGui, onSearch: () -> Unit, onPicture: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val hint = stringResource(KMR.strings.gui_search_everything)
-    if (gui == EggikuGui.MIDNIGHT_INK) {
-        Column(modifier = Modifier.padding(horizontal = 22.dp, vertical = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    text = hint,
-                    fontFamily = FontFamily.Serif,
-                    fontStyle = FontStyle.Italic,
-                    fontSize = 18.sp,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier
-                        .weight(1f)
-                        .clickable(onClick = onSearch)
-                        .padding(vertical = 12.dp),
-                )
-                IconButton(onClick = onPicture) {
-                    Icon(Icons.Outlined.CameraAlt, contentDescription = stringResource(KMR.strings.gui_find_by_picture))
-                }
-            }
-            HorizontalDivider(thickness = 1.dp, color = colors.onBackground)
-        }
-        return
-    }
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier
@@ -470,23 +384,6 @@ private fun SourceFilterField(query: String, onChange: (String?) -> Unit, modifi
 private fun MoreLike(gui: EggikuGui, last: HistoryWithRelations, onClick: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val title = stringResource(KMR.strings.gui_more_like, last.title)
-    if (gui == EggikuGui.MIDNIGHT_INK) {
-        Column(modifier = Modifier.padding(top = 18.dp)) {
-            SectionTitle(gui, stringResource(KMR.strings.gui_discover))
-            InkLine(onClick = onClick) {
-                Text(
-                    text = title,
-                    fontFamily = FontFamily.Serif,
-                    fontSize = 18.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f),
-                )
-                Text("→", color = colors.primary)
-            }
-        }
-        return
-    }
     Column(modifier = Modifier.padding(top = 18.dp)) {
         SectionTitle(gui, stringResource(KMR.strings.gui_discover))
         Row(
@@ -587,46 +484,6 @@ private fun IslandsSourceTile(
                     .padding(4.dp),
             )
         }
-    }
-}
-
-/** Midnight Ink: a source as a table row. Name, language and speed in small capitals */
-@Composable
-private fun InkSourceRow(
-    source: Source,
-    showLatest: Boolean,
-    onClickItem: (Source, Listing) -> Unit,
-    onLongClick: () -> Unit,
-) {
-    val speed = remember(source.id) { speedOf(source.id) }
-    val label = eggikuInkLabel(MaterialTheme.typography.labelSmall)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = { onClickItem(source, Listing.Popular) }, onLongClick = onLongClick)
-            .padding(horizontal = 22.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 11.dp)) {
-            Text(
-                text = source.visualName,
-                style = MaterialTheme.typography.bodyLarge,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            if (source.supportsLatest && showLatest) {
-                Text(
-                    text = stringResource(MR.strings.latest).uppercase(),
-                    style = label,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .clickable { onClickItem(source, Listing.Latest) }
-                        .padding(horizontal = 10.dp, vertical = 6.dp),
-                )
-            }
-            Text(text = speed.label().uppercase(), style = label, color = speed.color())
-        }
-        HorizontalDivider(thickness = 0.5.dp, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.16f))
     }
 }
 

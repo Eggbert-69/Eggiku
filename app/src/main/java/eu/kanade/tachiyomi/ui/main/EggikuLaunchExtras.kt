@@ -74,7 +74,9 @@ fun EggikuLaunchExtras(isLaunch: Boolean, ready: Boolean, onOpenUpdates: () -> U
     var offerTour by rememberSaveable { mutableStateOf(isLaunch && !EggikuTutorial.offeredPref().get()) }
     val onboarded by remember { Injekt.get<BasePreferences>().shownOnboardingFlow() }.collectAsState()
     // The update that brings GUIs asks once which one you'd like
-    val guiAsked by remember { Injekt.get<UiPreferences>().eggikuGuiAsked() }.collectAsState()
+    val guiAsked by remember {
+        Injekt.get<UiPreferences>().apply { retireMidnightInk() }.eggikuGuiAsked()
+    }.collectAsState()
 
     LaunchedEffect(Unit) {
         if (checked) return@LaunchedEffect
