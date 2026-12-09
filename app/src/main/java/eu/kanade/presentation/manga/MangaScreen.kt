@@ -1147,24 +1147,50 @@ private fun MangaScreenLargeImpl(
                             .verticalScroll(rememberScrollState())
                             .padding(bottom = contentPadding.calculateBottomPadding()),
                     ) {
-                        MangaInfoBox(
-                            isTabletUi = true,
-                            appBarPadding = contentPadding.calculateTopPadding(),
-                            manga = state.manga,
-                            sourceName = remember { state.source.getNameForMangaInfo(state.mergedData?.sources) },
-                            isStubSource = remember { state.source is StubSource },
-                            // KMK -->
-                            isSourceIncognito = remember { state.source.isIncognitoModeEnabled() },
+                        // KMK -->
+                        // Unfolded too: each GUI's own title top in the left pane; Classic keeps the usual box
+                        val gui = eggikuGui
+                        if (gui != EggikuGui.CUSTOM) {
+                            val progress = remember(state.chapters) {
+                                EggikuTitleProgress(
+                                    read = state.chapters.count { it.chapter.read },
+                                    total = state.chapters.size,
+                                    started = state.chapters.fastAny { it.chapter.read },
+                                )
+                            }
+                            EggikuGuiTitleHero(
+                                gui = gui,
+                                manga = state.manga,
+                                sourceName = remember { state.source.getNameForMangaInfo(state.mergedData?.sources) },
+                                progress = progress,
+                                appBarPadding = contentPadding.calculateTopPadding(),
+                                onContinue = onContinueReading,
+                                onCoverClick = onCoverClicked,
+                                onSourceClick = onSourceClick,
+                            )
+                        } else {
                             // KMK <--
-                            onCoverClick = onCoverClicked,
-                            doSearch = onSearch,
+                            MangaInfoBox(
+                                isTabletUi = true,
+                                appBarPadding = contentPadding.calculateTopPadding(),
+                                manga = state.manga,
+                                sourceName = remember { state.source.getNameForMangaInfo(state.mergedData?.sources) },
+                                isStubSource = remember { state.source is StubSource },
+                                // KMK -->
+                                isSourceIncognito = remember { state.source.isIncognitoModeEnabled() },
+                                // KMK <--
+                                onCoverClick = onCoverClicked,
+                                doSearch = onSearch,
+                                // KMK -->
+                                librarySearch = librarySearch,
+                                onSourceClick = onSourceClick,
+                                onCoverLoaded = onCoverLoaded,
+                                coverRatio = coverRatio,
+                                // KMK <--
+                            )
                             // KMK -->
-                            librarySearch = librarySearch,
-                            onSourceClick = onSourceClick,
-                            onCoverLoaded = onCoverLoaded,
-                            coverRatio = coverRatio,
-                            // KMK <--
-                        )
+                        }
+                        // KMK <--
                         // KMK -->
                         EggikuRatingRow(mangaId = state.manga.id)
                         // KMK <--
