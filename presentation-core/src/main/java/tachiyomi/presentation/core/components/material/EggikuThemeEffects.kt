@@ -154,6 +154,9 @@ private fun loop(durationMs: Int, label: String): Float {
 @Composable
 fun EggikuScreenBackdrop(modifier: Modifier = Modifier) {
     if (LocalEggikuBackdropOwner.current != null) return
+    // KMK -->
+    LocalEggikuComicWallpaper.current?.let { EggikuComicWallpaperLayer(it, modifier) }
+    // KMK <--
     EggikuEffectBackdrop(modifier)
 }
 

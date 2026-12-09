@@ -1,5 +1,15 @@
 [
   {
+    "build": 79,
+    "date": "2026-12-09",
+    "changes": [
+      "Comic wallpapers: Weapon X, Gotham Protocol, Solar Sentinel, Amazonian Legacy, Last Laugh, Azarath, Viltrum Prime, Atomic Bloom, Coalition Scout and Warborn now have a painted wallpaper behind every screen, under the theme's own effect",
+      "Each wallpaper has a tall and a wide version: the tall one on phones and the Fold's cover screen, the wide one when the Fold is open. Folding or unfolding swaps it straight away",
+      "Wallpapers are darkened a little through the middle so lists and text stay easy to read, and cards turn slightly see-through so the art shows",
+      "Turn a theme's wallpaper on or off in Settings > Appearance > Comic wallpaper (shows while you're using one of these themes). Your own background picture still wins if you've set one"
+    ]
+  },
+  {
     "build": 78,
     "date": "2026-12-09",
     "changes": [

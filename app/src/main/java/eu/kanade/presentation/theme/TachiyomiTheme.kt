@@ -137,12 +137,14 @@ import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.presentation.core.components.LocalLargeBadges
 import tachiyomi.presentation.core.components.material.EggikuBackground
 import tachiyomi.presentation.core.components.material.EggikuBackgroundStyle
+import tachiyomi.presentation.core.components.material.EggikuComicWallpaper
 import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuGuiLook
 import tachiyomi.presentation.core.components.material.EggikuMotion
 import tachiyomi.presentation.core.components.material.EggikuMotionSpeed
 import tachiyomi.presentation.core.components.material.EggikuTexture
 import tachiyomi.presentation.core.components.material.LocalEggikuBackground
+import tachiyomi.presentation.core.components.material.LocalEggikuComicWallpaper
 import tachiyomi.presentation.core.components.material.LocalEggikuCompactLists
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.LocalEggikuFlatTabBar
@@ -239,6 +241,13 @@ private fun GlassProvider(content: @Composable () -> Unit) {
     val glassGrain = remember { uiPreferences.glassGrain().get() }
     val topBar = remember { guiLook?.topBar ?: uiPreferences.topBarStyle().get() }
     val background = remember { uiPreferences.eggikuBackground().forGui(guiLook, uiPreferences) }
+    // A comic theme's painted wallpaper, unless you've set your own background picture
+    val comicWallpaper = remember(isDark) {
+        val theme = uiPreferences.effectiveTheme(isDark).name
+        EggikuComicWallpaper.forTheme(theme)?.takeIf {
+            background?.style != EggikuBackgroundStyle.PICTURE && uiPreferences.comicWallpaper(theme).get()
+        }
+    }
     // Motion tab; the phone's "Remove animations" turns all of it off
     val systemStill = rememberReduceMotion()
     val motion = remember(systemStill) {
@@ -256,6 +265,7 @@ private fun GlassProvider(content: @Composable () -> Unit) {
         LocalGlassGrain provides glassGrain / 100f,
         LocalEggikuTopBar provides topBar,
         LocalEggikuBackground provides background,
+        LocalEggikuComicWallpaper provides comicWallpaper,
         LocalEggikuMotion provides motion,
         LocalEggikuMatte provides matte,
         LocalEggikuTexture provides texture,

@@ -2,6 +2,7 @@ package eu.kanade.presentation.more.settings.screen
 
 import android.app.Activity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.getValue
@@ -32,6 +33,7 @@ import kotlinx.collections.immutable.toImmutableMap
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
+import tachiyomi.presentation.core.components.material.EGGIKU_COMIC_WALLPAPER_THEMES
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -205,6 +207,22 @@ object SettingsAppearanceScreen : SearchableSettings {
                         true
                     },
                 ),
+                // Comic themes with a painted wallpaper: on or off for the theme you're using
+                *listOfNotNull(
+                    uiPreferences.effectiveTheme(isSystemInDarkTheme()).name
+                        .takeIf { it in EGGIKU_COMIC_WALLPAPER_THEMES }
+                        ?.let { theme ->
+                            Preference.PreferenceItem.SwitchPreference(
+                                preference = uiPreferences.comicWallpaper(theme),
+                                title = stringResource(KMR.strings.pref_comic_wallpaper),
+                                subtitle = stringResource(KMR.strings.pref_comic_wallpaper_summary),
+                                onValueChanged = {
+                                    (context as? Activity)?.let { ActivityCompat.recreate(it) }
+                                    true
+                                },
+                            )
+                        },
+                ).toTypedArray(),
                 Preference.PreferenceItem.ListPreference(
                     preference = uiPreferences.effectStrength(),
                     entries = EggikuEffectStrength.entries

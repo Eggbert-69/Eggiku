@@ -86,6 +86,10 @@ class UiPreferences(
     /** The little touches some themes have (rain, koi, fizz, beams…) */
     fun themeEffects() = preferenceStore.getBoolean("eggiku_theme_effects", true)
 
+    /** The painted wallpaper under a comic theme's effect, on or off for each theme on its own */
+    fun comicWallpaper(theme: String) =
+        preferenceStore.getBoolean("eggiku_comic_wallpaper_${theme.lowercase()}", true)
+
     /** How strong theme effects are: Subtle, Normal or Bold */
     fun effectStrength() = preferenceStore.getEnum("eggiku_effect_strength", EggikuEffectStrength.NORMAL)
 

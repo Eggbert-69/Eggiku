@@ -144,8 +144,10 @@ fun Scaffold(
     val background = LocalEggikuBackground.current?.takeIf { it.visible }
     // A matte theme's texture is drawn the same way, once for the whole screen
     val texture = LocalEggikuTexture.current?.takeIf { it.visible }
+    // A comic theme's wallpaper goes under everything else
+    val wallpaper = LocalEggikuComicWallpaper.current
     val drawsEffect = eggikuEffectBehind && !sharesBackdrop &&
-        (LocalEggikuEffect.current != null || background != null || texture != null)
+        (LocalEggikuEffect.current != null || background != null || texture != null || wallpaper != null)
     val backdropOwner = when {
         sharesBackdrop -> parentBackdrop
         drawsEffect -> remember(view, containerColor) { EggikuBackdropOwner(view, containerColor) }
@@ -178,6 +180,7 @@ fun Scaffold(
                     Box(modifier = if (glassEnabled) Modifier.hazeSource(state = hazeState) else Modifier) {
                         if (LocalGlibGlorb.current) EggikuStarfield(Modifier.matchParentSize())
                         if (drawsEffect) {
+                            wallpaper?.let { EggikuComicWallpaperLayer(it, Modifier.matchParentSize()) }
                             background?.let { EggikuBackgroundLayer(it, Modifier.matchParentSize()) }
                             EggikuEffectBackdrop(Modifier.matchParentSize())
                             texture?.let { EggikuTextureLayer(it, Modifier.matchParentSize()) }

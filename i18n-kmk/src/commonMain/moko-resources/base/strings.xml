@@ -1467,6 +1467,8 @@
     <string name="pref_show_all_themes_summary">Show the themes you\'d otherwise earn by reading. The secret ones still have to be found</string>
     <string name="pref_theme_effects">Theme effects</string>
     <string name="pref_theme_effects_summary">Snow, petals, koi, embers, stars and more, behind every screen. Paused on battery saver, while the phone is hot, and when animations are off</string>
+    <string name="pref_comic_wallpaper">Comic wallpaper</string>
+    <string name="pref_comic_wallpaper_summary">This theme\'s painted wallpaper behind every screen, under its effect. Switches between tall and wide when you fold or unfold</string>
     <string name="pref_smooth_scrolling">Smooth scrolling</string>
     <string name="pref_smooth_scrolling_summary">Use the screen\'s highest refresh rate (like 120Hz) everywhere in Eggiku. Turn off to let the phone decide and save some battery</string>
     <string name="pref_theme_packs">Theme packs</string>

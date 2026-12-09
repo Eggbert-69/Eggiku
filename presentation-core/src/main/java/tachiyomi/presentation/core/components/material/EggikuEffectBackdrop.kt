@@ -122,6 +122,9 @@ fun eggikuCardAlpha(): Float {
         LocalEggikuEffect.current != null && LocalEggikuEffectStrength.current == EggikuEffectStrength.BOLD ->
             BOLD_CARD_ALPHA
         LocalEggikuBackground.current?.visible == true -> BACKGROUND_CARD_ALPHA
+        // KMK -->
+        LocalEggikuComicWallpaper.current != null -> BACKGROUND_CARD_ALPHA
+        // KMK <--
         else -> 1f
     }
 }
@@ -133,7 +136,11 @@ fun eggikuCardAlpha(): Float {
 @Composable
 fun eggikuHeaderColor(base: Color = MaterialTheme.colorScheme.background): Color {
     if (LocalEggikuBackdropOwner.current == null) return base
-    val showing = LocalEggikuEffect.current != null || LocalEggikuBackground.current?.visible == true
+    // KMK -->
+    val wallpaper = LocalEggikuComicWallpaper.current != null
+    // KMK <--
+    val showing = LocalEggikuEffect.current != null || LocalEggikuBackground.current?.visible == true ||
+        /* KMK --> */wallpaper/* KMK <-- */
     return if (showing) base.copy(alpha = HEADER_ALPHA) else base
 }
 
