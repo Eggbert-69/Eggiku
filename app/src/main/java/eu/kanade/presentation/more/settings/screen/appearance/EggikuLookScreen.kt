@@ -37,6 +37,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CollectionsBookmark
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.History
@@ -50,8 +51,10 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -69,6 +72,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -209,11 +213,15 @@ class EggikuLookScreen : Screen() {
             prefs.eggikuGuiAsked().set(true)
         }
 
+        var query by rememberSaveable { mutableStateOf("") }
+        val titles = AppTheme.entries.associateWith { t -> t.titleRes?.let { stringResource(it) } ?: t.name }
         val families = run {
             val all = AppTheme.entries
                 .filter { it.titleRes != null && prefs.isThemeAvailable(it) }
                 .filter { !matteOnly || it.isMatte }
                 .filter { !animatedOnly || it.isAnimated() }
+                // Search: by name, or by colour words like "red" or "matte"
+                .filter { lookMatches(context, it, titles[it].orEmpty(), query) }
             val recentList = recents.split(',').mapNotNull { name -> all.firstOrNull { it.name == name } }
             val starred = all.filter { it.name in favorites }
             listOf(
@@ -263,6 +271,8 @@ class EggikuLookScreen : Screen() {
         }
         val controls: @Composable () -> Unit = {
             LookControls(
+                query = query,
+                onQuery = { query = it },
                 mode = mode,
                 onMode = { mode = it },
                 matteOnly = matteOnly,
@@ -490,6 +500,8 @@ private const val PHONE_H = 560f
 /** Mode chips (preview and apply) and the two filters */
 @Composable
 private fun LookControls(
+    query: String,
+    onQuery: (String) -> Unit,
     mode: LookMode,
     onMode: (LookMode) -> Unit,
     matteOnly: Boolean,
@@ -497,6 +509,25 @@ private fun LookControls(
     animatedOnly: Boolean,
     onAnimated: (Boolean) -> Unit,
 ) = Column {
+    // Search themes by name or colour
+    OutlinedTextField(
+        value = query,
+        onValueChange = onQuery,
+        singleLine = true,
+        placeholder = { Text(stringResource(KMR.strings.look_search_hint)) },
+        leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+        trailingIcon = {
+            if (query.isNotEmpty()) {
+                IconButton(onClick = { onQuery("") }) {
+                    Icon(Icons.Outlined.Close, contentDescription = stringResource(MR.strings.action_reset))
+                }
+            }
+        },
+        shape = CircleShape,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 16.dp, end = 16.dp, bottom = 10.dp),
+    )
     Text(
         text = stringResource(KMR.strings.look_star_hint),
         style = MaterialTheme.typography.bodySmall,
@@ -1268,5 +1299,51 @@ private fun LookTabBar(page: LookPage, scheme: ColorScheme, style: LookStyle, mo
             }
         }
     }
+}
+
+/** Colour words the theme search understands, as hue ranges (degrees) of the theme's main colour */
+private val LookColorWords: Map<String, List<ClosedFloatingPointRange<Float>>> = mapOf(
+    "red" to listOf(0f..15f, 340f..360f),
+    "orange" to listOf(15f..45f),
+    "brown" to listOf(15f..45f),
+    "yellow" to listOf(45f..70f),
+    "gold" to listOf(40f..60f),
+    "green" to listOf(70f..160f),
+    "teal" to listOf(160f..200f),
+    "cyan" to listOf(170f..200f),
+    "blue" to listOf(200f..255f),
+    "navy" to listOf(200f..255f),
+    "purple" to listOf(255f..290f),
+    "violet" to listOf(255f..290f),
+    "pink" to listOf(290f..340f),
+)
+
+/** True when [theme] matches the search: its name, its kind (matte, comic, hidden, animated) or its colour */
+private fun lookMatches(context: android.content.Context, theme: AppTheme, title: String, query: String): Boolean {
+    val words = query.trim().lowercase().split(' ').filter { it.isNotBlank() }
+    if (words.isEmpty()) return true
+    val name = title.lowercase()
+    return words.all { word ->
+        when {
+            word in name -> true
+            word == "matte" -> theme.isMatte
+            word == "comic" || word == "hero" -> theme in ComicAppThemes
+            word == "hidden" -> theme in HiddenAppThemes
+            word == "animated" -> theme.isAnimated()
+            word == "black" || word == "white" || word == "grey" || word == "gray" || word == "mono" ->
+                lookHsv(context, theme)[1] < 0.18f
+            else -> LookColorWords.entries.any { (key, ranges) ->
+                key.startsWith(word) && word.length >= 3 && run {
+                    val hsv = lookHsv(context, theme)
+                    hsv[1] >= 0.18f && ranges.any { hsv[0] in it }
+                }
+            }
+        }
+    }
+}
+
+private fun lookHsv(context: android.content.Context, theme: AppTheme): FloatArray {
+    val primary = eggikuPreviewColorScheme(context, theme, isDark = true, isAmoled = false).primary
+    return FloatArray(3).also { android.graphics.Color.colorToHSV(primary.toArgb(), it) }
 }
 // KMK <--

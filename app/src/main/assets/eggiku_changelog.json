@@ -1,5 +1,12 @@
 [
   {
+    "build": 82,
+    "date": "2026-12-10",
+    "changes": [
+      "Look screen: a search bar above the themes. Type part of a name, or a colour or kind like red, blue, gold, matte, comic, hidden or animated, and the rows show only the themes that match"
+    ]
+  },
+  {
     "build": 81,
     "date": "2026-12-10",
     "changes": [

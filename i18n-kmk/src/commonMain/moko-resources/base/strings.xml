@@ -2331,6 +2331,7 @@
     <string name="look_motion_calm">Calm</string>
     <string name="look_motion_off">Off</string>
     <string name="look_motion_summary">Battery saver and a hot phone switch Full to Calm by themselves.</string>
+    <string name="look_search_hint">Search themes by name or colour</string>
     <string name="look_star_hint">Tap a theme to see it in the preview. Hold one to star it.</string>
     <string name="look_sample_series">Series %1$d</string>
     <string name="look_sample_source">Source %1$d</string>
