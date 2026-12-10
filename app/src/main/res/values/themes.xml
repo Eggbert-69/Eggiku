@@ -753,7 +753,7 @@
     <!--== Splash Theme ==-->
     <style name="Theme.Tachiyomi.SplashScreen" parent="Theme.SplashScreen">
         <!-- KMK -->
-        <item name="windowSplashScreenAnimatedIcon">@drawable/eggiku_splash_egg_still</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/eggiku_splash_blank</item>
         <!-- KMK <-->
         <item name="windowSplashScreenBackground">@color/splash</item>
         <item name="postSplashScreenTheme">@style/Theme.Tachiyomi</item>

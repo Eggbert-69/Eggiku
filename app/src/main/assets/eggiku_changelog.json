@@ -1,5 +1,16 @@
 [
   {
+    "build": 84,
+    "date": "2026-12-10",
+    "changes": [
+      "App icons, redrawn: every icon is back to the original white egg with the book cut out, and each variant now changes the egg itself instead of having things stuck on it",
+      "Cracked lifts its shell to show the yolk, Alien grows its antennae, Golden is polished metal, Frosty is an ice egg with snow melting over it, Firework bursts open, Spring hatches into a sprout, Summer is a retro sunset, Autumn is a fall leaf, Pumpkin glows from inside and UFO gets beamed up",
+      "Theme icons too: Old Arcade is built from pixels, Rainy Window has raindrops running down, Parchment & Quill has a quill tucked behind it, Egg Carton sits in its carton and Cherry Cola is a glass of cola with a cherry on top",
+      "Launch animation: each icon now has its own, matching whichever icon you're using (snow falls on the frosty egg, the pumpkin flickers on, the cola fills up, the UFO beams the egg up), and it's quicker than before",
+      "Reader: in Aurora, the previous and next chapter buttons are now at the ends of the page slider, the same as Floating Islands"
+    ]
+  },
+  {
     "build": 83,
     "date": "2026-12-10",
     "changes": [

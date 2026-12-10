@@ -440,17 +440,6 @@ fun ReaderAppBars(
             if (!guiMenus) {
                 EggikuReaderMusicPlayer(state = musicState, atTop = true, modifier = Modifier.align(Alignment.TopCenter))
             }
-            // Aurora: chapter buttons halfway down each side
-            if (guiMenus && gui == EggikuGui.AURORA) {
-                androidx.compose.animation.AnimatedVisibility(
-                    visible = visible,
-                    enter = fadeIn(),
-                    exit = fadeOut(),
-                    modifier = Modifier.align(Alignment.Center),
-                ) {
-                    AuroraChapterArrows(guiMenu)
-                }
-            }
             // KMK <--
             when (/* KMK --> */if (guiMenus) NavBarType.Bottom else /* KMK <-- */ effectiveNavBarType) {
                 NavBarType.VerticalLeft -> {

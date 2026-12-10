@@ -47,8 +47,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.SkipNext
@@ -418,43 +416,6 @@ fun EggikuGuiReaderTop(gui: EggikuGui, menu: EggikuReaderMenu) {
     }
 }
 
-/** Aurora: rounded chapter buttons halfway down each side of the page */
-@Composable
-fun AuroraChapterArrows(menu: EggikuReaderMenu, modifier: Modifier = Modifier) {
-    Row(
-        horizontalArrangement = Arrangement.SpaceBetween,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 10.dp),
-    ) {
-        listOf(false, true).forEach { right ->
-            val enabled = menu.sideEnabled(right)
-            val forward = right != menu.isRtl
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .width(46.dp)
-                    .height(96.dp)
-                    .glass(shape = RoundedCornerShape(23.dp))
-                    .clip(RoundedCornerShape(23.dp))
-                    .clickable(enabled = enabled) { menu.goSide(right) },
-            ) {
-                Icon(
-                    imageVector = if (right) {
-                        Icons.AutoMirrored.Outlined.KeyboardArrowRight
-                    } else {
-                        Icons.AutoMirrored.Outlined.KeyboardArrowLeft
-                    },
-                    contentDescription = stringResource(
-                        if (forward) MR.strings.action_next_chapter else MR.strings.action_previous_chapter,
-                    ),
-                    tint = MaterialTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.35f),
-                )
-            }
-        }
-    }
-}
-
 // ---------------------------------------------------------------------------------------------
 // Aurora bottom: the time pill, the slider capsule, then one frosted panel with the song and buttons
 // ---------------------------------------------------------------------------------------------
@@ -493,12 +454,14 @@ fun AuroraReaderBottom(menu: EggikuReaderMenu) {
                 .fillMaxWidth()
                 .height(56.dp)
                 .glass(shape = CircleShape)
-                .padding(start = 18.dp, end = 6.dp),
+                .padding(horizontal = 6.dp),
         ) {
+            ChapterSkip(menu, right = false, size = 40.dp)
             Text(
                 text = "${menu.currentPage} / ${menu.totalPages}",
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.padding(start = 8.dp),
             )
             PageSlider(
                 menu,
@@ -515,6 +478,7 @@ fun AuroraReaderBottom(menu: EggikuReaderMenu) {
             IconButton(onClick = { showGrid = true }) {
                 Icon(Icons.Outlined.Apps, contentDescription = stringResource(KMR.strings.reader_all_pages))
             }
+            ChapterSkip(menu, right = true, size = 40.dp)
         }
         // The panel: the song, whatever's open, and the buttons
         Column(
@@ -968,7 +932,7 @@ fun IslandsReaderBottom(menu: EggikuReaderMenu) {
                 .glass(shape = CircleShape)
                 .padding(horizontal = 6.dp),
         ) {
-            IslandsChapterSkip(menu, right = false)
+            ChapterSkip(menu, right = false)
             PageSlider(
                 menu,
                 Modifier
@@ -978,7 +942,7 @@ fun IslandsReaderBottom(menu: EggikuReaderMenu) {
             IconButton(onClick = { showGrid = true }) {
                 Icon(Icons.Outlined.Apps, contentDescription = stringResource(KMR.strings.reader_all_pages))
             }
-            IslandsChapterSkip(menu, right = true)
+            ChapterSkip(menu, right = true)
         }
         AnimatedReaderSheet(menu, sheet, onSheet = { sheet = it }, islands = true)
         // The buttons, each its own bubble; labels show while one is held
@@ -1035,14 +999,15 @@ private fun IslandTag(icon: ImageVector?, text: String) {
     }
 }
 
+/** Previous / next chapter, built into the ends of the slider in every GUI */
 @Composable
-private fun IslandsChapterSkip(menu: EggikuReaderMenu, right: Boolean) {
+private fun ChapterSkip(menu: EggikuReaderMenu, right: Boolean, size: Dp = 44.dp) {
     val enabled = menu.sideEnabled(right)
     val forward = right != menu.isRtl
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
-            .size(44.dp)
+            .size(size)
             .clip(CircleShape)
             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f))
             .clickable(enabled = enabled) { menu.goSide(right) },
