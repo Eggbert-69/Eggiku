@@ -66,6 +66,8 @@ import eu.kanade.tachiyomi.ui.manga.RelatedManga.Companion.isLoading
 import eu.kanade.tachiyomi.ui.manga.RelatedManga.Companion.removeDuplicates
 import eu.kanade.tachiyomi.ui.manga.RelatedManga.Companion.sorted
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
+import eu.kanade.tachiyomi.util.chapter.eggikuLastReadChapterId
+import eu.kanade.tachiyomi.util.chapter.eggikuResume
 import eu.kanade.tachiyomi.util.chapter.getNextUnread
 import eu.kanade.tachiyomi.util.removeCovers
 import eu.kanade.tachiyomi.util.system.getBitmapOrNull
@@ -1253,6 +1255,19 @@ class MangaScreenModel(
         val successState = successState ?: return null
         return successState.chapters.getNextUnread(successState.manga)
     }
+
+    // KMK -->
+    /**
+     * Resume: the chapter after the last one you read (or that one again if you didn't finish it),
+     * rather than the first unread chapter, which can be one skipped long ago.
+     */
+    suspend fun getResumeChapter(): Chapter? {
+        val successState = successState ?: return null
+        val ids = successState.chapters.map { it.chapter.mangaId }.toSet() + successState.manga.id
+        val lastRead = eggikuLastReadChapterId(ids)
+        return successState.chapters.eggikuResume(successState.manga, lastRead)
+    }
+    // KMK <--
 
     private fun getUnreadChapters(): List<Chapter> {
         val chapterItems = if (skipFiltered) filteredChapters.orEmpty() else allChapters.orEmpty()

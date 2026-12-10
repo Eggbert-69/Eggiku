@@ -5,7 +5,10 @@ import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.ui.manga.ChapterList
 import exh.source.isEhBasedManga
 import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.manga.model.Manga
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 
 /**
  * Gets next unread chapter with filters and sorting applied
@@ -56,3 +59,49 @@ fun List<ChapterList.Item>.getNextUnread(manga: Manga): Chapter? {
         }
     }?.chapter
 }
+
+// KMK -->
+/**
+ * Eggiku Resume: picks up from the last chapter you actually read instead of the first unread one,
+ * so a chapter you skimmed or skipped long ago (or one a reread marked unread) doesn't pull you back.
+ * [readingOrder] is the chapters as you read them, first to last. If you didn't finish [lastReadId]
+ * it's reopened; otherwise the next unread chapter after it. With no reading history it's the first
+ * unread chapter, as before.
+ */
+fun eggikuResumeChapter(readingOrder: List<Chapter>, lastReadId: Long?): Chapter? {
+    val at = lastReadId?.let { id -> readingOrder.indexOfFirst { it.id == id } } ?: -1
+    if (at < 0) return readingOrder.firstOrNull { !it.read }
+    val last = readingOrder[at]
+    if (!last.read) return last
+    return readingOrder.drop(at + 1).firstOrNull { !it.read }
+}
+
+/** The chapter of [mangaId] read most recently, from reading history */
+suspend fun eggikuLastReadChapterId(mangaIds: Collection<Long>): Long? {
+    val getHistory = Injekt.get<GetHistory>()
+    return mangaIds
+        .flatMap { id -> runCatching { getHistory.await(id) }.getOrDefault(emptyList()) }
+        .filter { it.readAt != null }
+        .maxByOrNull { it.readAt!!.time }
+        ?.chapterId
+}
+
+/** [getNextUnread] with filters and sorting applied, but resuming after the last chapter read */
+fun List<Chapter>.eggikuResume(
+    manga: Manga,
+    downloadManager: DownloadManager,
+    mergedManga: Map<Long, Manga>,
+    lastReadId: Long?,
+): Chapter? {
+    if (manga.isEhBasedManga()) return getNextUnread(manga, downloadManager, mergedManga)
+    val chapters = applyFilters(manga, downloadManager, mergedManga)
+    return eggikuResumeChapter(if (manga.sortDescending()) chapters.reversed() else chapters, lastReadId)
+}
+
+/** [getNextUnread] for the series page's list, but resuming after the last chapter read */
+fun List<ChapterList.Item>.eggikuResume(manga: Manga, lastReadId: Long?): Chapter? {
+    if (manga.isEhBasedManga()) return getNextUnread(manga)
+    val chapters = applyFilters(manga).map { it.chapter }.toList()
+    return eggikuResumeChapter(if (manga.sortDescending()) chapters.reversed() else chapters, lastReadId)
+}
+// KMK <--

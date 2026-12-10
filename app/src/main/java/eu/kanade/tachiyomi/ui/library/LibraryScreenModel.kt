@@ -36,7 +36,8 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.online.all.MergedSource
-import eu.kanade.tachiyomi.util.chapter.getNextUnread
+import eu.kanade.tachiyomi.util.chapter.eggikuLastReadChapterId
+import eu.kanade.tachiyomi.util.chapter.eggikuResume
 import eu.kanade.tachiyomi.util.removeCovers
 import exh.favorites.FavoritesSyncHelper
 import exh.log.xLogE
@@ -907,7 +908,11 @@ class LibraryScreenModel(
             getMergedChaptersByMangaId.await(manga.id, applyFilter = true)
         } else {
             getChaptersByMangaId.await(manga.id, applyFilter = true)
-        }.getNextUnread(manga, downloadManager, mergedManga)
+        }
+            // KMK -->
+            // Resume after the last chapter read, not the first unread one
+            .eggikuResume(manga, downloadManager, mergedManga, eggikuLastReadChapterId(mergedManga.keys + manga.id))
+        // KMK <--
         // SY <--
     }
 

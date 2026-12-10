@@ -1,5 +1,20 @@
 [
   {
+    "build": 81,
+    "date": "2026-12-10",
+    "changes": [
+      "Aurora reader menu, rebuilt: a wide frosted top bar with the series, chapter, bookmark and a ⋯ menu; rounded chapter buttons halfway down each side; a time-left pill; a slider bar with page count, percent and a button for every page of the chapter; and one frosted panel at the bottom holding the song and the buttons",
+      "Floating Islands reader menu, rebuilt with every piece as its own bubble: a title island, bookmark and ⋯ bubbles, the song as round album art in a progress ring, small time and page tags, a slider island with the chapter skips in its ends, and a row of round buttons",
+      "Both menus have four buttons you choose plus More, which sits on the left. Out of the box: Chapters, Auto-scroll, Translate and Display. Hold any of the four to swap it for another tool",
+      "More holds every other tool: settings, web view, browser, share, egg timer, tilt, guided view, music, audio output, page timer, boost page and retry all. Display opens a tray with reading mode, rotation, crop borders, page layout and shifting pages",
+      "Tools that are running (auto-scroll, translate, tilt and so on) glow in your theme's colour",
+      "All pages: a grid of every page in the chapter. Tap one to jump to it. Pages that have loaded show a picture",
+      "The song now lives inside the Aurora and Floating Islands menus, so the music player no longer pops up over the page on its own",
+      "The auto-scroll and boost page tools no longer stretch a solid bar across the screen. In Classic they float in a rounded card with a small round arrow; in Aurora and Floating Islands they're in More",
+      "Resume picks up after the last chapter you actually read (or reopens it if you didn't finish it) instead of the first unread chapter, so a chapter you skimmed or skipped long ago, or one a reread marked unread, no longer pulls you back. On the series page and in the Library"
+    ]
+  },
+  {
     "build": 80,
     "date": "2026-12-09",
     "changes": [

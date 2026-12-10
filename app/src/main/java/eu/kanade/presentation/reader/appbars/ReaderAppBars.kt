@@ -25,6 +25,28 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.outlined.AutoStories
+import androidx.compose.material.icons.outlined.AvTimer
+import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.Book
+import androidx.compose.material.icons.outlined.Contrast
+import androidx.compose.material.icons.outlined.Crop
+import androidx.compose.material.icons.outlined.Dashboard
+import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.FormatListNumbered
+import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.material.icons.outlined.MusicNote
+import androidx.compose.material.icons.outlined.PlayCircle
+import androidx.compose.material.icons.outlined.Public
+import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.ScreenRotation
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.SwapHoriz
+import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.outlined.Translate
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.surfaceColorAtElevation
@@ -47,6 +69,7 @@ import eu.kanade.presentation.reader.music.playerOnScreen
 import eu.kanade.presentation.reader.music.rememberEggikuReaderMusicState
 import eu.kanade.tachiyomi.data.music.EggikuAudioOutput
 import eu.kanade.tachiyomi.data.music.EggikuMusicPreferences
+import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderOrientation
 import eu.kanade.tachiyomi.ui.reader.setting.ReaderPreferences
 import eu.kanade.tachiyomi.ui.reader.setting.ReadingMode
@@ -54,6 +77,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.Viewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.ImmutableSet
+import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.EggikuGui
 import tachiyomi.presentation.core.components.material.EggikuReaderMenuMotion
@@ -64,6 +88,7 @@ import tachiyomi.presentation.core.components.material.eggikuGui
 import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
+import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -188,6 +213,8 @@ fun ReaderAppBars(
     // KMK -->
     mangaId: Long? = null,
     chapterId: Long? = null,
+    /** The current chapter's pages, for the Aurora and Floating Islands page grid */
+    pages: () -> List<ReaderPage> = { emptyList() },
     // KMK <--
 ) {
     // KMK -->
@@ -213,6 +240,82 @@ fun ReaderAppBars(
     // A GUI's own reader menus (Floating Islands, Aurora); one-hand mode keeps the usual ones
     val gui = eggikuGui
     val guiMenus = gui != EggikuGui.CUSTOM && !oneHandMode
+    val readerPreferences = remember { Injekt.get<ReaderPreferences>() }
+    val slotsRaw by remember { readerPreferences.eggikuReaderSlots() }.collectAsState()
+    val onAudioOutput: () -> Unit = {
+        if (!EggikuAudioOutput.show(musicContext)) {
+            musicContext.toast(KMR.strings.audio_output_unavailable)
+        }
+    }
+    val pagerMode = ReadingMode.isPagerType(currentReadingMode.flagValue)
+    // Every tool that works here, for the four swappable buttons, More and the Display tray
+    val tools = if (gui == EggikuGui.CUSTOM) {
+        emptyList()
+    } else {
+        listOfNotNull(
+            EggikuToolEntry(EggikuReaderTool.CHAPTERS, Icons.Outlined.FormatListNumbered, stringResource(MR.strings.chapters), onClick = onClickChapterList),
+            onClickAutoScroll?.let {
+                EggikuToolEntry(
+                    EggikuReaderTool.AUTO_SCROLL,
+                    if (autoScrollActive) Icons.Filled.PlayCircle else Icons.Outlined.PlayCircle,
+                    stringResource(KMR.strings.reader_tool_auto_scroll),
+                    active = autoScrollActive,
+                    onClick = it,
+                )
+            },
+            onClickTranslate?.let {
+                EggikuToolEntry(EggikuReaderTool.TRANSLATE, Icons.Outlined.Translate, stringResource(KMR.strings.reader_tool_translate), active = translateActive, onClick = it)
+            },
+            EggikuToolEntry(EggikuReaderTool.DISPLAY, Icons.Outlined.Contrast, stringResource(KMR.strings.reader_tool_display), onClick = {}),
+            onClickTilt?.let {
+                EggikuToolEntry(EggikuReaderTool.TILT, Icons.Outlined.ScreenRotation, stringResource(KMR.strings.reader_tool_tilt), active = tiltActive, onClick = it)
+            },
+            onClickGuided?.let {
+                EggikuToolEntry(EggikuReaderTool.GUIDED, Icons.Outlined.Dashboard, stringResource(KMR.strings.reader_tool_guided), active = guidedActive, onClick = it)
+            },
+            onClickEggTimer?.let {
+                EggikuToolEntry(EggikuReaderTool.EGG_TIMER, Icons.Outlined.Timer, stringResource(KMR.strings.reader_tool_egg_timer), active = eggTimerActive, onClick = it)
+            },
+            EggikuToolEntry(EggikuReaderTool.MUSIC, Icons.Outlined.MusicNote, stringResource(KMR.strings.reader_tool_music)) {
+                musicState.onMusicButton(musicContext, musicScope)
+            },
+            EggikuToolEntry(EggikuReaderTool.AUDIO_OUTPUT, Icons.Outlined.Headphones, stringResource(KMR.strings.reader_tool_audio_output), onClick = onAudioOutput)
+                .takeIf { audioOutputButton },
+            EggikuToolEntry(EggikuReaderTool.SETTINGS, Icons.Outlined.Settings, stringResource(MR.strings.action_settings), onClick = onClickSettings),
+            onOpenInWebView?.let { EggikuToolEntry(EggikuReaderTool.WEB_VIEW, Icons.Outlined.Public, stringResource(KMR.strings.reader_tool_web_view), onClick = it) },
+            onOpenInBrowser?.let { EggikuToolEntry(EggikuReaderTool.BROWSER, Icons.Outlined.Explore, stringResource(KMR.strings.reader_tool_browser), onClick = it) },
+            onShare?.let { EggikuToolEntry(EggikuReaderTool.SHARE, Icons.Outlined.Share, stringResource(KMR.strings.reader_tool_share), onClick = it) },
+            EggikuToolEntry(EggikuReaderTool.READING_MODE, Icons.Outlined.AutoStories, stringResource(KMR.strings.reader_tool_reading_mode), onClick = onClickReadingMode),
+            EggikuToolEntry(EggikuReaderTool.ROTATION, orientation.icon, stringResource(KMR.strings.reader_tool_rotation), onClick = onClickOrientation),
+            EggikuToolEntry(EggikuReaderTool.CROP, Icons.Outlined.Crop, stringResource(KMR.strings.reader_tool_crop), active = cropEnabled, onClick = onClickCropBorder),
+            EggikuToolEntry(EggikuReaderTool.PAGE_LAYOUT, Icons.Outlined.Book, stringResource(KMR.strings.reader_tool_page_layout), onClick = onClickPageLayout)
+                .takeIf { pagerMode && !dualPageSplitEnabled },
+            EggikuToolEntry(EggikuReaderTool.SHIFT_PAGE, Icons.Outlined.SwapHoriz, stringResource(KMR.strings.reader_tool_shift_page), onClick = onClickShiftPage)
+                .takeIf { doublePages },
+            EggikuToolEntry(
+                EggikuReaderTool.PAGE_TIMER,
+                Icons.Outlined.AvTimer,
+                stringResource(KMR.strings.reader_tool_page_timer),
+                active = isAutoScroll,
+                onHelp = onClickAutoScrollHelp,
+                onClick = { onToggleAutoscroll(!isAutoScroll) },
+            ).takeIf { isAutoScrollEnabled },
+            EggikuToolEntry(
+                EggikuReaderTool.BOOST_PAGE,
+                Icons.Outlined.Bolt,
+                stringResource(KMR.strings.reader_tool_boost_page),
+                onHelp = onClickBoostPageHelp,
+                onClick = onClickBoostPage,
+            ),
+            EggikuToolEntry(
+                EggikuReaderTool.RETRY_ALL,
+                Icons.Outlined.Refresh,
+                stringResource(KMR.strings.reader_tool_retry_all),
+                onHelp = onClickRetryAllHelp,
+                onClick = onClickRetryAll,
+            ),
+        )
+    }
     val guiMenu = EggikuReaderMenu(
         mangaTitle = mangaTitle,
         chapterTitle = chapterTitle,
@@ -229,18 +332,16 @@ fun ReaderAppBars(
         enabledPrevious = enabledPrevious,
         onNextChapter = onNextChapter,
         enabledNext = enabledNext,
-        onClickChapterList = onClickChapterList,
-        onClickSettings = onClickSettings,
-        translateActive = translateActive,
-        onClickTranslate = onClickTranslate,
-        eggTimerActive = eggTimerActive,
-        onClickEggTimer = onClickEggTimer,
-        autoScrollActive = autoScrollActive,
-        onClickAutoScroll = onClickAutoScroll,
-        tiltActive = tiltActive,
-        onClickTilt = onClickTilt,
-        guidedActive = guidedActive,
-        onClickGuided = onClickGuided,
+        minutesLeft = eggikuMinutesLeft,
+        tools = tools,
+        slots = EggikuReaderTool.parseSlots(slotsRaw),
+        onSetSlots = { list -> readerPreferences.eggikuReaderSlots().set(list.joinToString(",") { it.name }) },
+        pages = pages,
+        onMusic = { musicState.onMusicButton(musicContext, musicScope) },
+        onAudioOutput = onAudioOutput.takeIf { audioOutputButton },
+        overflow = tools.filter {
+            it.tool in setOf(EggikuReaderTool.WEB_VIEW, EggikuReaderTool.BROWSER, EggikuReaderTool.SHARE, EggikuReaderTool.SETTINGS)
+        },
     )
     val topBars: @Composable (Modifier) -> Unit = { topBarsModifier ->
         // SY -->
@@ -283,21 +384,24 @@ fun ReaderAppBars(
             }
             // KMK <--
             // SY -->
-            ExhUtils(
-                isVisible = isExhToolsVisible,
-                onSetExhUtilsVisibility = onSetExhUtilsVisibility,
-                backgroundColor = backgroundColor,
-                isAutoScroll = isAutoScroll,
-                isAutoScrollEnabled = isAutoScrollEnabled,
-                onToggleAutoscroll = onToggleAutoscroll,
-                autoScrollFrequency = autoScrollFrequency,
-                onSetAutoScrollFrequency = onSetAutoScrollFrequency,
-                onClickAutoScrollHelp = onClickAutoScrollHelp,
-                onClickRetryAll = onClickRetryAll,
-                onClickRetryAllHelp = onClickRetryAllHelp,
-                onClickBoostPage = onClickBoostPage,
-                onClickBoostPageHelp = onClickBoostPageHelp,
-            )
+            // KMK: Aurora and Floating Islands keep these tools in More instead
+            if (!guiMenus) {
+                ExhUtils(
+                    isVisible = isExhToolsVisible,
+                    onSetExhUtilsVisibility = onSetExhUtilsVisibility,
+                    backgroundColor = backgroundColor,
+                    isAutoScroll = isAutoScroll,
+                    isAutoScrollEnabled = isAutoScrollEnabled,
+                    onToggleAutoscroll = onToggleAutoscroll,
+                    autoScrollFrequency = autoScrollFrequency,
+                    onSetAutoScrollFrequency = onSetAutoScrollFrequency,
+                    onClickAutoScrollHelp = onClickAutoScrollHelp,
+                    onClickRetryAll = onClickRetryAll,
+                    onClickRetryAllHelp = onClickRetryAllHelp,
+                    onClickBoostPage = onClickBoostPage,
+                    onClickBoostPageHelp = onClickBoostPageHelp,
+                )
+            }
         }
         // SY <--
     }
@@ -332,16 +436,19 @@ fun ReaderAppBars(
         ) {
             // KMK -->
             // The music player, when it's been moved to the top
-            EggikuReaderMusicPlayer(state = musicState, atTop = true, modifier = Modifier.align(Alignment.TopCenter))
-            // Floating Islands: the reading tools in a glass rail down the side
-            if (guiMenus && gui == EggikuGui.FLOATING_ISLANDS) {
+            // (Aurora and Floating Islands show the song inside their menus instead)
+            if (!guiMenus) {
+                EggikuReaderMusicPlayer(state = musicState, atTop = true, modifier = Modifier.align(Alignment.TopCenter))
+            }
+            // Aurora: chapter buttons halfway down each side
+            if (guiMenus && gui == EggikuGui.AURORA) {
                 androidx.compose.animation.AnimatedVisibility(
                     visible = visible,
-                    enter = readerBarEnter(BarEdge.END),
-                    exit = readerBarExit(BarEdge.END),
-                    modifier = Modifier.align(Alignment.CenterEnd),
+                    enter = fadeIn(),
+                    exit = fadeOut(),
+                    modifier = Modifier.align(Alignment.Center),
                 ) {
-                    IslandsReaderRail(guiMenu)
+                    AuroraChapterArrows(guiMenu)
                 }
             }
             // KMK <--
@@ -412,6 +519,8 @@ fun ReaderAppBars(
             menuVisible = visible,
             mangaId = mangaId,
             chapterId = chapterId,
+            // The song lives inside the Aurora and Floating Islands menus, so no separate player pops up
+            showPlayer = !guiMenus,
             modifier = if (visible) Modifier else Modifier.windowInsetsPadding(WindowInsets.navigationBars),
         )
         // KMK <--
@@ -424,62 +533,10 @@ fun ReaderAppBars(
             // KMK <--
         ) {
             // KMK -->
-            val readerButtons: @Composable (Modifier) -> Unit = { buttonsModifier ->
-                ReaderBottomBar(
-                    modifier = buttonsModifier,
-                    readingMode = readingMode,
-                    onClickReadingMode = onClickReadingMode,
-                    orientation = orientation,
-                    onClickOrientation = onClickOrientation,
-                    cropEnabled = cropEnabled,
-                    onClickCropBorder = onClickCropBorder,
-                    onClickSettings = onClickSettings,
-                    enabledButtons = enabledButtons,
-                    currentReadingMode = currentReadingMode,
-                    dualPageSplitEnabled = dualPageSplitEnabled,
-                    doublePages = doublePages,
-                    onClickChapterList = onClickChapterList,
-                    onClickWebView = onOpenInWebView,
-                    onClickBrowser = onOpenInBrowser,
-                    onClickShare = onShare,
-                    onClickPageLayout = onClickPageLayout,
-                    onClickShiftPage = onClickShiftPage,
-                    onClickMusic = { musicState.onMusicButton(musicContext, musicScope) }.takeUnless { musicPlayerOnScreen },
-                    onClickAudioOutput = {
-                        if (!EggikuAudioOutput.show(musicContext)) {
-                            musicContext.toast(KMR.strings.audio_output_unavailable)
-                        }
-                    }.takeIf { audioOutputButton },
-                    eggTimerActive = eggTimerActive,
-                    onClickEggTimer = onClickEggTimer,
-                    tiltActive = tiltActive,
-                    onClickTilt = onClickTilt,
-                    autoScrollActive = autoScrollActive,
-                    onClickAutoScroll = onClickAutoScroll,
-                    guidedActive = guidedActive,
-                    onClickGuided = onClickGuided,
-                    translateActive = translateActive,
-                    onClickTranslate = onClickTranslate,
-                )
-            }
             if (guiMenus) {
-                Column(verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.small)) {
-                    if (eggikuMinutesLeft != null) {
-                        Text(
-                            text = pluralStringResource(KMR.plurals.eggiku_minutes_left, eggikuMinutesLeft, eggikuMinutesLeft),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier
-                                .align(Alignment.CenterHorizontally)
-                                .clip(RoundedCornerShape(50))
-                                .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.9f))
-                                .padding(horizontal = 12.dp, vertical = 4.dp),
-                        )
-                    }
-                    when (gui) {
-                        EggikuGui.AURORA -> AuroraReaderBottom(guiMenu) { readerButtons(Modifier.fillMaxWidth()) }
-                        else -> IslandsReaderBottom(guiMenu) { readerButtons(Modifier.fillMaxWidth()) }
-                    }
+                when (gui) {
+                    EggikuGui.AURORA -> AuroraReaderBottom(guiMenu)
+                    else -> IslandsReaderBottom(guiMenu)
                 }
                 return@AnimatedVisibility
             }

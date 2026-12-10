@@ -91,6 +91,8 @@ fun EggikuReaderMusic(
     mangaId: Long?,
     chapterId: Long?,
     modifier: Modifier = Modifier,
+    /** False when the reader menu shows the song itself (Aurora, Floating Islands) */
+    showPlayer: Boolean = true,
 ) {
     val context = LocalContext.current
     val preferences = remember { Injekt.get<EggikuMusicPreferences>() }
@@ -163,7 +165,7 @@ fun EggikuReaderMusic(
         if (mangaId != null) EggikuSoundtrack.track(context, mangaId)
     }
 
-    EggikuReaderMusicPlayer(state = state, atTop = false, modifier = modifier)
+    if (showPlayer) EggikuReaderMusicPlayer(state = state, atTop = false, modifier = modifier)
 }
 
 /**

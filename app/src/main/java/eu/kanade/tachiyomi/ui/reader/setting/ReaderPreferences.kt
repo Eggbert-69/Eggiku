@@ -131,6 +131,12 @@ class ReaderPreferences(
     // Title bar and chapter slider moved to the bottom of the screen
     fun eggikuOneHandMode() = preferenceStore.getBoolean("eggiku_one_hand_mode", false)
 
+    /** Aurora and Floating Islands reader menus: the four swappable buttons, as tool names */
+    fun eggikuReaderSlots() = preferenceStore.getString(
+        "eggiku_reader_slots",
+        "CHAPTERS,AUTO_SCROLL,TRANSLATE,DISPLAY",
+    )
+
     // Ask before reading on when an earlier chapter was skipped
     fun eggikuSkipWarning() = preferenceStore.getBoolean("eggiku_skip_warning", true)
 

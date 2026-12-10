@@ -336,7 +336,10 @@ class MangaScreen(
             onTagSearch = { scope.launch { performGenreSearch(navigator, it, screenModel.source!!) } },
             onFilterButtonClicked = screenModel::showSettingsDialog,
             onRefresh = screenModel::fetchAllFromSource,
-            onContinueReading = { continueReading(context, screenModel.getNextUnreadChapter()) },
+            // KMK -->
+            // Resume after the last chapter read, not the first unread one
+            onContinueReading = { scope.launch { continueReading(context, screenModel.getResumeChapter()) } },
+            // KMK <--
             onSearch = { query, global -> scope.launch { performSearch(navigator, query, global) } },
             // KMK -->
             librarySearch = { query ->

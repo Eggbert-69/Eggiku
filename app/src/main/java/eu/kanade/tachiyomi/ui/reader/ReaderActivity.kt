@@ -1089,6 +1089,8 @@ class ReaderActivity : BaseActivity() {
             // KMK -->
             mangaId = state.manga?.id,
             chapterId = state.currentChapter?.chapter?.id,
+            // KMK: the Aurora and Floating Islands page grid
+            pages = { viewModel.state.value.currentChapter?.pages.orEmpty() },
             // KMK <--
         )
     }
