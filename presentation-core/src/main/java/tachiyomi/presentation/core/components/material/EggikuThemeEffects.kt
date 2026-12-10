@@ -104,6 +104,15 @@ enum class EggikuEffect {
     COALITION_SCOUT,
     WARBORN,
     IMPERIAL_RUIN,
+
+    // Imperial Jade and the manga and manhwa themes
+    OBSIDIAN_JADE,
+    ESTATE_MOGUL,
+    OCCULT_OVERDRIVE,
+    SECOND_BODY,
+    FORGE_GLOW,
+    GO_VIRAL,
+    SHADOW_MONARCH,
 }
 
 /** The effect for the current theme, or null when there's none or Theme effects is off */

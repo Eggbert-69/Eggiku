@@ -234,6 +234,12 @@ Rules, commands and the porting guide: `.claude/skills/cherrypick-log/README.md`
 
 ---
 
+## Eggiku themes
+
+- **Cap of 70 pickable themes** (`AppTheme` entries with a title). To add one past the cap, retire another first.
+- Retiring a theme: remove the enum entry and its map lines, then add its name to `EggikuRetiredThemes` with the closest kept theme. `EggikuThemeCapTest` checks both.
+- Never delete or reorder `EggikuEffect` entries (shared theme codes store positions); append new ones at the end.
+
 ## Common issues
 
 - **Gradle OOM** – the daemon uses `-Xmx4g` (`gradle.properties`); run `./gradlew --stop` and retry.

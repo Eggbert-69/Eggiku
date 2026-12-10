@@ -3,12 +3,24 @@ package eu.kanade.presentation.reader.appbars
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.os.SystemClock
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -68,6 +80,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,9 +91,12 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -95,6 +111,7 @@ import eu.kanade.tachiyomi.data.music.EggikuMusic
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
@@ -508,7 +525,7 @@ fun AuroraReaderBottom(menu: EggikuReaderMenu) {
                 .padding(10.dp),
         ) {
             AuroraSongCard(menu)
-            ReaderSheetContent(menu, sheet, onSheet = { sheet = it }, islands = false)
+            AnimatedReaderSheet(menu, sheet, onSheet = { sheet = it }, islands = false)
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 // More on the left: it's the least used, and thumbs reach the right side
                 AuroraToolButton(
@@ -634,6 +651,7 @@ private fun AuroraSongCard(menu: EggikuReaderMenu) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier
             .fillMaxWidth()
+            .songSwipe()
             .clip(RoundedCornerShape(22.dp))
             .background(colors.onSurface.copy(alpha = 0.05f))
             .clickable { EggikuMusicUi.bigPlayerOpen.value = true }
@@ -740,6 +758,59 @@ private fun AlbumArt(art: Bitmap?, size: Dp, shape: androidx.compose.ui.graphics
 // ---------------------------------------------------------------------------------------------
 // What opens above the buttons: More, the Display tray, or the swap picker
 // ---------------------------------------------------------------------------------------------
+
+/** The tray above the buttons: slides up and fades in with a small settle, and fades away when closed */
+@Composable
+private fun AnimatedReaderSheet(
+    menu: EggikuReaderMenu,
+    sheet: ReaderSheet,
+    onSheet: (ReaderSheet) -> Unit,
+    islands: Boolean,
+) {
+    // Keep drawing the last tray while it animates away
+    val last = remember { arrayOf(sheet) }
+    if (sheet != ReaderSheet.None) last[0] = sheet
+    AnimatedVisibility(
+        visible = sheet != ReaderSheet.None,
+        enter = fadeIn(tween(160)) +
+            expandVertically(spring(stiffness = Spring.StiffnessMediumLow), expandFrom = Alignment.Bottom) +
+            slideInVertically(spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)) { it / 3 },
+        exit = fadeOut(tween(120)) + shrinkVertically(tween(160), shrinkTowards = Alignment.Bottom),
+    ) {
+        ReaderSheetContent(menu, last[0], onSheet, islands)
+    }
+}
+
+/** Swipe the song left for the next one, right for the previous; it follows your finger and springs back */
+@Composable
+private fun Modifier.songSwipe(): Modifier {
+    val offset = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val threshold = with(LocalDensity.current) { 56.dp.toPx() }
+    val haptic = LocalHapticFeedback.current
+    return this
+        .graphicsLayer {
+            translationX = offset.value
+            alpha = 1f - (kotlin.math.abs(offset.value) / (threshold * 3)).coerceIn(0f, 0.5f)
+        }
+        .pointerInput(Unit) {
+            detectHorizontalDragGestures(
+                onDragEnd = {
+                    val dx = offset.value
+                    when {
+                        dx <= -threshold -> EggikuMusic.next()
+                        dx >= threshold -> EggikuMusic.previous()
+                    }
+                    if (kotlin.math.abs(dx) >= threshold) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    scope.launch { offset.animateTo(0f, spring(dampingRatio = 0.6f)) }
+                },
+                onDragCancel = { scope.launch { offset.animateTo(0f, spring(dampingRatio = 0.6f)) } },
+            ) { change, amount ->
+                change.consume()
+                scope.launch { offset.snapTo(offset.value + amount * 0.6f) }
+            }
+        }
+}
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -909,7 +980,7 @@ fun IslandsReaderBottom(menu: EggikuReaderMenu) {
             }
             IslandsChapterSkip(menu, right = true)
         }
-        ReaderSheetContent(menu, sheet, onSheet = { sheet = it }, islands = true)
+        AnimatedReaderSheet(menu, sheet, onSheet = { sheet = it }, islands = true)
         // The buttons, each its own bubble; labels show while one is held
         val showLabels = sheet is ReaderSheet.Swap
         Row(
@@ -999,9 +1070,8 @@ private fun IslandsBubble(
 ) {
     val colors = MaterialTheme.colorScheme
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(58.dp)) {
-        val base = Modifier
-            .padding(top = if (held) 0.dp else 6.dp)
-            .size(if (held) 64.dp else 58.dp)
+        // Same size held or not, so nothing in the row moves while swapping
+        val base = Modifier.size(58.dp)
         Box(
             contentAlignment = Alignment.Center,
             modifier = when {
@@ -1030,18 +1100,21 @@ private fun IslandsBubble(
                 modifier = Modifier.size(22.dp),
             )
         }
-        if (showLabel) {
-            Text(
-                text = label,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                color = if (held) Accent else colors.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Visible,
-                softWrap = false,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-        }
+        // The label has its own fixed slot and only fades, so showing it never pushes the row
+        val labelAlpha by animateFloatAsState(if (showLabel) 1f else 0f, tween(180), label = "bubbleLabel")
+        Text(
+            text = label,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            color = if (held) Accent else colors.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Visible,
+            softWrap = false,
+            modifier = Modifier
+                .padding(top = 4.dp)
+                .height(16.dp)
+                .graphicsLayer { alpha = labelAlpha },
+        )
     }
 }
 
@@ -1069,6 +1142,7 @@ private fun IslandsSongBubble(menu: EggikuReaderMenu) {
     Box(
         contentAlignment = Alignment.Center,
         modifier = Modifier
+            .songSwipe()
             .size(66.dp)
             .drawBehind {
                 val stroke = 4.dp.toPx()

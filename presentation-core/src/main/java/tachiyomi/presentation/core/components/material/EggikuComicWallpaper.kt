@@ -119,4 +119,43 @@ fun EggikuComicWallpaperLayer(wallpaper: EggikuComicWallpaper, modifier: Modifie
         Box(Modifier.fillMaxSize().background(scrim))
     }
 }
+
+/** Small, downsampled wallpapers for theme tiles and previews, so the full-size cache stays one theme */
+private object WallpaperThumbs {
+    private val images = object : LinkedHashMap<String, ImageBitmap>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, ImageBitmap>?) = size > 12
+    }
+
+    @Synchronized
+    fun peek(asset: String): ImageBitmap? = images[asset]
+
+    fun load(context: Context, asset: String): ImageBitmap? {
+        peek(asset)?.let { return it }
+        val options = BitmapFactory.Options().apply { inSampleSize = 8 }
+        val bitmap = context.assets.open(asset).use { BitmapFactory.decodeStream(it, null, options) } ?: return null
+        val image = bitmap.asImageBitmap()
+        synchronized(this) { images[asset] = image }
+        return image
+    }
+}
+
+/** The tall wallpaper, decoded small: for a theme tile or a preview, darkened like the real one */
+@Composable
+fun EggikuComicWallpaperThumb(wallpaper: EggikuComicWallpaper, modifier: Modifier = Modifier) {
+    val asset = wallpaper.asset(tall = true)
+    val context = LocalContext.current.applicationContext
+    val image by produceState(WallpaperThumbs.peek(asset), asset) {
+        value = withContext(Dispatchers.IO) { runCatching { WallpaperThumbs.load(context, asset) }.getOrNull() }
+    }
+    val bitmap = image ?: return
+    Box(modifier.fillMaxSize()) {
+        Image(
+            bitmap = bitmap,
+            contentDescription = null,
+            modifier = Modifier.fillMaxSize(),
+            contentScale = ContentScale.Crop,
+        )
+        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background.copy(alpha = wallpaper.dim + 0.1f)))
+    }
+}
 // KMK <--

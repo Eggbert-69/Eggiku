@@ -43,12 +43,12 @@ object EggikuThemeOfWeek {
     fun weekKey(date: LocalDate = LocalDate.now()): String =
         "${date.get(IsoFields.WEEK_BASED_YEAR)}-W${date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)}"
 
-    /** This week's pick among the themes you can use, never the one you're on. Autumn Orchard in the fall. */
+    /** This week's pick among the themes you can use, never the one you're on. Parchment & Quill in the fall. */
     fun pick(prefs: UiPreferences, date: LocalDate = LocalDate.now()): AppTheme? {
         val current = prefs.appTheme().get()
         val fall = date.month in setOf(Month.SEPTEMBER, Month.OCTOBER, Month.NOVEMBER)
-        if (fall && current != AppTheme.AUTUMN_ORCHARD && date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) % 2 == 0) {
-            return AppTheme.AUTUMN_ORCHARD
+        if (fall && current != AppTheme.PARCHMENT_QUILL && date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) % 2 == 0) {
+            return AppTheme.PARCHMENT_QUILL
         }
         val pool = AppTheme.entries.filter {
             it.titleRes != null &&

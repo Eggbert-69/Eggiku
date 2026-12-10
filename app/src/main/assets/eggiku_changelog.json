@@ -1,5 +1,22 @@
 [
   {
+    "build": 83,
+    "date": "2026-12-10",
+    "changes": [
+      "Themes, trimmed down: 46 themes that looked too much alike were retired. If you were using one, you're moved to the closest theme that stayed (for example Volcanic becomes Espresso, Yin & Yang becomes Monochrome), and favourites and recents follow",
+      "Their app icons are hidden from the icon picker unless you're using one. The Hot Sauce, Volcanic, Deep Space Station and Paper Lantern reading rewards went with them",
+      "Six new manga and manhwa inspired themes, in a new Manga row: Estate Mogul (a blueprint grid that draws itself), Occult Overdrive (ghost wisps and a passing UFO), Second Body (a glossy street-sign shine), Forge Glow (rising embers), Go Viral (a live dot pulsing) and Shadow Monarch (a glowing quest grid)",
+      "Cherry Cola, reworked: cola brown, glossy cherry red, caramel and fizz",
+      "Obsidian Jade is now Imperial Jade: jade glowing at the edges, slow drifting clouds, cinnabar seal-red on the selected tab, soft gold and a lattice-window frame on cards",
+      "Dracula is now called Nightshade",
+      "Look screen: every theme tile is a tiny Library in that theme's real finish (glass, matte with texture, or the comic metal, satin or arcane sheen and wallpaper) with a still frame of its effect. The one you pick comes alive, and the big preview shows the finish and effect too",
+      "Look screen opens full screen from Settings on the unfolded Fold",
+      "Reader: swipe the song left or right to skip, on Aurora's song card and the Floating Islands album bubble",
+      "Reader: buttons stay put while you swap them, labels fade in below, and the More, Display and swap trays slide up with a small settle",
+      "Eggiku now keeps 70 themes at most"
+    ]
+  },
+  {
     "build": 82,
     "date": "2026-12-10",
     "changes": [

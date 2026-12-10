@@ -57,10 +57,13 @@ import eu.kanade.presentation.theme.colorscheme.EasterBasketColorScheme
 import eu.kanade.presentation.theme.colorscheme.EggCartonColorScheme
 import eu.kanade.presentation.theme.colorscheme.EmeraldOathColorScheme
 import eu.kanade.presentation.theme.colorscheme.EspressoColorScheme
+import eu.kanade.presentation.theme.colorscheme.EstateMogulColorScheme
 import eu.kanade.presentation.theme.colorscheme.EverforestColorScheme
+import eu.kanade.presentation.theme.colorscheme.ForgeGlowColorScheme
 import eu.kanade.presentation.theme.colorscheme.FrostbiteColorScheme
 import eu.kanade.presentation.theme.colorscheme.GildedGlassColorScheme
 import eu.kanade.presentation.theme.colorscheme.GlibGlorbColorScheme
+import eu.kanade.presentation.theme.colorscheme.GoViralColorScheme
 import eu.kanade.presentation.theme.colorscheme.GoldenHourColorScheme
 import eu.kanade.presentation.theme.colorscheme.GothamProtocolColorScheme
 import eu.kanade.presentation.theme.colorscheme.GraphiteColorScheme
@@ -100,6 +103,7 @@ import eu.kanade.presentation.theme.colorscheme.MonochromeColorScheme
 import eu.kanade.presentation.theme.colorscheme.MysticSanctumColorScheme
 import eu.kanade.presentation.theme.colorscheme.NordColorScheme
 import eu.kanade.presentation.theme.colorscheme.ObsidianJadeColorScheme
+import eu.kanade.presentation.theme.colorscheme.OccultOverdriveColorScheme
 import eu.kanade.presentation.theme.colorscheme.OldArcadeColorScheme
 import eu.kanade.presentation.theme.colorscheme.OneDarkColorScheme
 import eu.kanade.presentation.theme.colorscheme.OxbloodColorScheme
@@ -113,6 +117,8 @@ import eu.kanade.presentation.theme.colorscheme.RosePineColorScheme
 import eu.kanade.presentation.theme.colorscheme.SakuraDriftColorScheme
 import eu.kanade.presentation.theme.colorscheme.SapphireColorScheme
 import eu.kanade.presentation.theme.colorscheme.SeaGlassColorScheme
+import eu.kanade.presentation.theme.colorscheme.SecondBodyColorScheme
+import eu.kanade.presentation.theme.colorscheme.ShadowMonarchColorScheme
 import eu.kanade.presentation.theme.colorscheme.SmokedAmethystColorScheme
 import eu.kanade.presentation.theme.colorscheme.SolarSentinelColorScheme
 import eu.kanade.presentation.theme.colorscheme.SolarizedColorScheme
@@ -504,86 +510,40 @@ private fun getThemeColorScheme(
 
 private val colorSchemes: Map<AppTheme, BaseColorScheme> = mapOf(
     AppTheme.DEFAULT to TachiyomiColorScheme,
-    AppTheme.CATPPUCCIN to CatppuccinColorScheme,
-    AppTheme.GREEN_APPLE to GreenAppleColorScheme,
     AppTheme.LAVENDER to LavenderColorScheme,
     AppTheme.MIDNIGHT_DUSK to MidnightDuskColorScheme,
     AppTheme.MONOCHROME to MonochromeColorScheme,
     AppTheme.NORD to NordColorScheme,
-    AppTheme.STRAWBERRY_DAIQUIRI to StrawberryColorScheme,
-    AppTheme.TAKO to TakoColorScheme,
-    AppTheme.TEALTURQUOISE to TealTurqoiseColorScheme,
-    AppTheme.TIDAL_WAVE to TidalWaveColorScheme,
-    AppTheme.YINYANG to YinYangColorScheme,
-    AppTheme.YOTSUBA to YotsubaColorScheme,
-    AppTheme.CLOUDFLARE to CloudflareColorScheme,
-    AppTheme.COTTONCANDY to CottoncandyColorScheme,
     AppTheme.DOOM to DoomColorScheme,
     AppTheme.MATRIX to MatrixColorScheme,
     AppTheme.MOCHA to MochaColorScheme,
-    AppTheme.SAPPHIRE to SapphireColorScheme,
     // KMK -->
     AppTheme.DRACULA to DraculaColorScheme,
-    AppTheme.GRUVBOX to GruvboxColorScheme,
     AppTheme.TOKYO_NIGHT to TokyoNightColorScheme,
-    AppTheme.ROSE_PINE to RosePineColorScheme,
     AppTheme.EVERFOREST to EverforestColorScheme,
-    AppTheme.KANAGAWA to KanagawaColorScheme,
-    AppTheme.ONE_DARK to OneDarkColorScheme,
-    AppTheme.SOLARIZED to SolarizedColorScheme,
     AppTheme.GLIB_GLORB to GlibGlorbColorScheme,
     AppTheme.SUNNY_SIDE_UP to SunnySideUpColorScheme,
     AppTheme.MIDNIGHT_ARCADE to MidnightArcadeColorScheme,
-    AppTheme.HOT_SAUCE to HotSauceColorScheme,
     AppTheme.GOLDEN_HOUR to GoldenHourColorScheme,
     AppTheme.DINO_EGG to DinoEggColorScheme,
     AppTheme.EASTER_BASKET to EasterBasketColorScheme,
     AppTheme.ESPRESSO to EspressoColorScheme,
-    AppTheme.INK_PAPER to InkPaperColorScheme,
-    AppTheme.MATCHA_LATTE to MatchaLatteColorScheme,
-    AppTheme.RAMEN_NIGHT to RamenNightColorScheme,
     AppTheme.SAKURA_DRIFT to SakuraDriftColorScheme,
-    AppTheme.AURORA to AuroraColorScheme,
-    AppTheme.CAMPFIRE to CampfireColorScheme,
-    AppTheme.BUBBLE_TEA to BubbleTeaColorScheme,
-    AppTheme.POCKET_PIXEL to PocketPixelColorScheme,
     AppTheme.FROSTBITE to FrostbiteColorScheme,
     AppTheme.THUNDERSTORM to ThunderstormColorScheme,
-    AppTheme.OXBLOOD to OxbloodColorScheme,
-    AppTheme.MIDNIGHT_VELVET to MidnightVelvetColorScheme,
     AppTheme.OBSIDIAN_JADE to ObsidianJadeColorScheme,
-    AppTheme.GRAPHITE to GraphiteColorScheme,
-    AppTheme.SMOKED_AMETHYST to SmokedAmethystColorScheme,
-    AppTheme.LIBRARY_AT_MIDNIGHT to LibraryAtMidnightColorScheme,
-    AppTheme.KOI_POND to KoiPondColorScheme,
     AppTheme.OLD_ARCADE to OldArcadeColorScheme,
     AppTheme.RAINY_WINDOW to RainyWindowColorScheme,
     AppTheme.PARCHMENT_QUILL to ParchmentQuillColorScheme,
-    AppTheme.DEEP_SPACE_STATION to DeepSpaceStationColorScheme,
-    AppTheme.AUTUMN_ORCHARD to AutumnOrchardColorScheme,
-    AppTheme.PORCELAIN to PorcelainColorScheme,
-    AppTheme.VOLCANIC to VolcanicColorScheme,
     AppTheme.EGG_CARTON to EggCartonColorScheme,
-    AppTheme.DESERT_DUSK to DesertDuskColorScheme,
-    AppTheme.LIGHTHOUSE to LighthouseColorScheme,
     AppTheme.CHERRY_COLA to CherryColaColorScheme,
-    AppTheme.SEA_GLASS to SeaGlassColorScheme,
-    AppTheme.PAPER_LANTERN to PaperLanternColorScheme,
     AppTheme.MANGA_INK to MangaInkColorScheme,
     AppTheme.DEEP_SEA to DeepSeaColorScheme,
-    AppTheme.CLOUD_NINE to CloudNineColorScheme,
-    AppTheme.KITSUNE to KitsuneColorScheme,
     AppTheme.GILDED_GLASS to GildedGlassColorScheme,
     AppTheme.MATTE_GRAPHITE to MatteGraphiteColorScheme,
-    AppTheme.MATTE_CHALKBOARD to MatteChalkboardColorScheme,
-    AppTheme.MATTE_TERRACOTTA to MatteTerracottaColorScheme,
     AppTheme.MATTE_MOSS to MatteMossColorScheme,
-    AppTheme.MATTE_PAPER to MattePaperColorScheme,
     AppTheme.MATTE_BLACK to MatteBlackColorScheme,
     AppTheme.MATTE_RED to MatteRedColorScheme,
-    AppTheme.MATTE_CRIMSON to MatteCrimsonColorScheme,
-    AppTheme.MATTE_WHITE to MatteWhiteColorScheme,
-    AppTheme.MATTE_NAVY to MatteNavyColorScheme,
     AppTheme.MATTE_OLIVE to MatteOliveColorScheme,
     AppTheme.WEB_SLINGER to WebSlingerColorScheme,
     AppTheme.ARC_REACTOR to ArcReactorColorScheme,
@@ -607,6 +567,12 @@ private val colorSchemes: Map<AppTheme, BaseColorScheme> = mapOf(
     AppTheme.COALITION_SCOUT to CoalitionScoutColorScheme,
     AppTheme.WARBORN to WarbornColorScheme,
     AppTheme.IMPERIAL_RUIN to ImperialRuinColorScheme,
+    AppTheme.ESTATE_MOGUL to EstateMogulColorScheme,
+    AppTheme.OCCULT_OVERDRIVE to OccultOverdriveColorScheme,
+    AppTheme.SECOND_BODY to SecondBodyColorScheme,
+    AppTheme.FORGE_GLOW to ForgeGlowColorScheme,
+    AppTheme.GO_VIRAL to GoViralColorScheme,
+    AppTheme.SHADOW_MONARCH to ShadowMonarchColorScheme,
     // KMK <--
 )
 

@@ -71,6 +71,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -87,6 +88,7 @@ import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.domain.ui.model.ComicAppThemes
 import eu.kanade.domain.ui.model.HiddenAppThemes
+import eu.kanade.domain.ui.model.MangaAppThemes
 import eu.kanade.domain.ui.model.ThemeMode
 import eu.kanade.domain.ui.model.isMatte
 import eu.kanade.presentation.components.AppBar
@@ -112,6 +114,7 @@ import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.EggikuGui
 import tachiyomi.presentation.core.components.material.EggikuMotionLevel
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
@@ -228,10 +231,13 @@ class EggikuLookScreen : Screen() {
                 LookFamily(stringResource(KMR.strings.theme_mood_favorites), (starred + recentList).distinct()),
                 LookFamily(
                     stringResource(KMR.strings.look_family_core),
-                    all.filter { !it.isMatte && it !in ComicAppThemes && it !in HiddenAppThemes },
+                    all.filter {
+                        !it.isMatte && it !in ComicAppThemes && it !in MangaAppThemes && it !in HiddenAppThemes
+                    },
                 ),
                 LookFamily(stringResource(KMR.strings.theme_mood_matte), all.filter { it.isMatte }),
                 LookFamily(stringResource(KMR.strings.look_family_comic), all.filter { it in ComicAppThemes }),
+                LookFamily(stringResource(KMR.strings.look_family_manga), all.filter { it in MangaAppThemes }),
                 LookFamily(stringResource(KMR.strings.look_family_hidden), all.filter { it in HiddenAppThemes }),
             ).filter { it.themes.isNotEmpty() }
         }
@@ -422,7 +428,17 @@ private fun LookPreviewPane(
                                 },
                         ) {
                             MaterialTheme(colorScheme = scheme) {
-                                LookPhone(gui = gui, page = LookPage.entries[page], sample = sample, scheme = scheme)
+                                // KMK -->
+                                LookFinish(theme = theme, animate = true) {
+                                    LookPhone(
+                                        gui = gui,
+                                        page = LookPage.entries[page],
+                                        sample = sample,
+                                        scheme = scheme,
+                                        backdrop = { LookThemeLayers(theme, scheme) },
+                                    )
+                                }
+                                // KMK <--
                             }
                         }
                     }
@@ -626,21 +642,12 @@ private fun LookFamilyRow(
                             .size(68.dp)
                             .border(if (isSelected) 3.dp else 1.5.dp, ring, RoundedCornerShape(18.dp))
                             .padding(4.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(scheme.background),
+                            .clip(RoundedCornerShape(14.dp)),
                     ) {
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(3.dp),
-                        ) {
-                            Box(Modifier.size(34.dp, 8.dp).clip(CircleShape).background(scheme.primary))
-                            Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Box(Modifier.size(14.dp, 8.dp).clip(CircleShape).background(scheme.secondary))
-                                Box(Modifier.size(14.dp, 8.dp).clip(CircleShape).background(scheme.tertiary))
-                            }
-                        }
+                        // KMK -->
+                        // A tiny Library in the theme's real finish; only the picked one moves
+                        LookMiniScreen(theme = theme, scheme = scheme, animate = isSelected)
+                        // KMK <--
                         if (theme.name in starred) {
                             Icon(
                                 imageVector = Icons.Filled.Star,
@@ -723,13 +730,18 @@ private fun EggikuGui.lookStyle(): LookStyle = when (this) {
 }
 
 @Composable
-private fun LookPhone(gui: EggikuGui, page: LookPage, sample: LookSample, scheme: ColorScheme) {
+private fun LookPhone(
+    gui: EggikuGui,
+    page: LookPage,
+    sample: LookSample,
+    scheme: ColorScheme,
+    backdrop: @Composable () -> Unit,
+) {
     val style = gui.lookStyle()
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(scheme.background),
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        // KMK -->
+        backdrop()
+        // KMK <--
         if (style.clouds) AuroraClouds(scheme)
         when (page) {
             LookPage.LIBRARY -> when (gui) {
@@ -1272,13 +1284,16 @@ private fun LookTabBar(page: LookPage, scheme: ColorScheme, style: LookStyle, mo
         modifier
             .padding(12.dp)
             .fillMaxWidth()
-            .clip(CircleShape)
-            .background(scheme.surfaceContainerHighest.copy(alpha = 0.92f))
+            // KMK -->
+            .glass(CircleShape, tint = scheme.surfaceContainerHighest)
+            // KMK <--
             .padding(vertical = 10.dp)
     } else {
         modifier
             .fillMaxWidth()
-            .background(scheme.surfaceContainer)
+            // KMK -->
+            .glass(RectangleShape, outlined = false, tint = scheme.surfaceContainer)
+            // KMK <--
             .padding(vertical = 12.dp)
     }
     Row(modifier = barModifier, horizontalArrangement = Arrangement.SpaceEvenly) {
@@ -1328,6 +1343,7 @@ private fun lookMatches(context: android.content.Context, theme: AppTheme, title
             word in name -> true
             word == "matte" -> theme.isMatte
             word == "comic" || word == "hero" -> theme in ComicAppThemes
+            word == "manga" || word == "manhwa" -> theme in MangaAppThemes
             word == "hidden" -> theme in HiddenAppThemes
             word == "animated" -> theme.isAnimated()
             word == "black" || word == "white" || word == "grey" || word == "gray" || word == "mono" ->

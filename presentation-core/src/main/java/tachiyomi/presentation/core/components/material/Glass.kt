@@ -123,6 +123,9 @@ fun Modifier.glass(
     val isDark = scheme.background.luminance() < 0.5f
     // Sea Glass leans hardest into the look: more frost, more blur
     val seaGlass = LocalEggikuEffect.current == EggikuEffect.SEA_GLASS
+    // KMK -->
+    val jade = LocalEggikuEffect.current == EggikuEffect.OBSIDIAN_JADE
+    // KMK <--
     // The glass slider: below the middle is more solid, above is more see-through
     val strength = LocalGlassStrength.current - 0.5f
     val tintAlpha = ((if (seaGlass) 0.62f else 0.8f) - strength * 0.3f).coerceIn(0.35f, 0.97f)
@@ -172,6 +175,10 @@ fun Modifier.glass(
         backdrop
             .background(sheen)
             .border(0.75.dp, Brush.verticalGradient(listOf(edgeTop, edgeBottom)), shape)
+            // KMK -->
+            // Imperial Jade: a thin gold lattice-window frame inside each card
+            .then(if (jade) Modifier.jadeLattice(scheme.secondary) else Modifier)
+        // KMK <--
     } else {
         backdrop
             .background(sheen)
@@ -186,6 +193,39 @@ fun Modifier.glass(
                     strokeWidth = 1.dp.toPx(),
                 )
             }
+    }
+}
+// KMK <--
+
+// KMK -->
+/** A thin lattice-window frame: an inset line with stepped corners, like a Chinese window */
+private fun Modifier.jadeLattice(gold: Color): Modifier = drawWithContent {
+    drawContent()
+    val inset = 5.dp.toPx()
+    val hook = 7.dp.toPx()
+    val stroke = 0.8.dp.toPx()
+    val color = gold.copy(alpha = 0.35f)
+    val l = inset
+    val t = inset
+    val r = size.width - inset
+    val b = size.height - inset
+    if (r - l < hook * 4 || b - t < hook * 4) return@drawWithContent
+    drawLine(color, Offset(l + hook, t), Offset(r - hook, t), stroke)
+    drawLine(color, Offset(l + hook, b), Offset(r - hook, b), stroke)
+    drawLine(color, Offset(l, t + hook), Offset(l, b - hook), stroke)
+    drawLine(color, Offset(r, t + hook), Offset(r, b - hook), stroke)
+    // Stepped corners
+    listOf(
+        Offset(l, t) to Offset(1f, 1f),
+        Offset(r, t) to Offset(-1f, 1f),
+        Offset(l, b) to Offset(1f, -1f),
+        Offset(r, b) to Offset(-1f, -1f),
+    ).forEach { (corner, dir) ->
+        val a = corner + Offset(hook * dir.x, 0f)
+        val m = corner + Offset(hook * dir.x, hook * dir.y)
+        val c = corner + Offset(0f, hook * dir.y)
+        drawLine(color, a, m, stroke)
+        drawLine(color, m, c, stroke)
     }
 }
 // KMK <--

@@ -36,6 +36,10 @@ object EggikuAppIcons {
         val seasonal: Boolean = false,
         /** Theme pack icons: the theme they come with */
         val theme: AppTheme? = null,
+        // KMK -->
+        /** The icon of a theme that was retired: kept for anyone already using it, never offered again */
+        val retired: Boolean = false,
+        // KMK <--
     ) {
         Classic("EggikuIconClassic", R.mipmap.ic_launcher, KMR.strings.icon_classic),
         Cracked("EggikuIconCracked", R.mipmap.eggiku_icon_cracked, KMR.strings.icon_cracked),
@@ -50,21 +54,21 @@ object EggikuAppIcons {
         Ufo("EggikuIconUfo", R.mipmap.eggiku_icon_ufo, KMR.strings.icon_ufo, seasonal = true),
 
         // Theme packs (wave four themes)
-        ThemeLibraryAtMidnight("EggikuIconThemeLibraryAtMidnight", R.mipmap.eggiku_icon_theme_libraryatmidnight, KMR.strings.icon_theme_libraryatmidnight, theme = AppTheme.LIBRARY_AT_MIDNIGHT),
-        ThemeKoiPond("EggikuIconThemeKoiPond", R.mipmap.eggiku_icon_theme_koipond, KMR.strings.icon_theme_koipond, theme = AppTheme.KOI_POND),
+        ThemeLibraryAtMidnight("EggikuIconThemeLibraryAtMidnight", R.mipmap.eggiku_icon_theme_libraryatmidnight, KMR.strings.icon_theme_libraryatmidnight, retired = true),
+        ThemeKoiPond("EggikuIconThemeKoiPond", R.mipmap.eggiku_icon_theme_koipond, KMR.strings.icon_theme_koipond, retired = true),
         ThemeOldArcade("EggikuIconThemeOldArcade", R.mipmap.eggiku_icon_theme_oldarcade, KMR.strings.icon_theme_oldarcade, theme = AppTheme.OLD_ARCADE),
         ThemeRainyWindow("EggikuIconThemeRainyWindow", R.mipmap.eggiku_icon_theme_rainywindow, KMR.strings.icon_theme_rainywindow, theme = AppTheme.RAINY_WINDOW),
         ThemeParchmentQuill("EggikuIconThemeParchmentQuill", R.mipmap.eggiku_icon_theme_parchmentquill, KMR.strings.icon_theme_parchmentquill, theme = AppTheme.PARCHMENT_QUILL),
-        ThemeDeepSpaceStation("EggikuIconThemeDeepSpaceStation", R.mipmap.eggiku_icon_theme_deepspacestation, KMR.strings.icon_theme_deepspacestation, theme = AppTheme.DEEP_SPACE_STATION),
-        ThemeAutumnOrchard("EggikuIconThemeAutumnOrchard", R.mipmap.eggiku_icon_theme_autumnorchard, KMR.strings.icon_theme_autumnorchard, theme = AppTheme.AUTUMN_ORCHARD),
-        ThemePorcelain("EggikuIconThemePorcelain", R.mipmap.eggiku_icon_theme_porcelain, KMR.strings.icon_theme_porcelain, theme = AppTheme.PORCELAIN),
-        ThemeVolcanic("EggikuIconThemeVolcanic", R.mipmap.eggiku_icon_theme_volcanic, KMR.strings.icon_theme_volcanic, theme = AppTheme.VOLCANIC),
+        ThemeDeepSpaceStation("EggikuIconThemeDeepSpaceStation", R.mipmap.eggiku_icon_theme_deepspacestation, KMR.strings.icon_theme_deepspacestation, retired = true),
+        ThemeAutumnOrchard("EggikuIconThemeAutumnOrchard", R.mipmap.eggiku_icon_theme_autumnorchard, KMR.strings.icon_theme_autumnorchard, retired = true),
+        ThemePorcelain("EggikuIconThemePorcelain", R.mipmap.eggiku_icon_theme_porcelain, KMR.strings.icon_theme_porcelain, retired = true),
+        ThemeVolcanic("EggikuIconThemeVolcanic", R.mipmap.eggiku_icon_theme_volcanic, KMR.strings.icon_theme_volcanic, retired = true),
         ThemeEggCarton("EggikuIconThemeEggCarton", R.mipmap.eggiku_icon_theme_eggcarton, KMR.strings.icon_theme_eggcarton, theme = AppTheme.EGG_CARTON),
-        ThemeDesertDusk("EggikuIconThemeDesertDusk", R.mipmap.eggiku_icon_theme_desertdusk, KMR.strings.icon_theme_desertdusk, theme = AppTheme.DESERT_DUSK),
-        ThemeLighthouse("EggikuIconThemeLighthouse", R.mipmap.eggiku_icon_theme_lighthouse, KMR.strings.icon_theme_lighthouse, theme = AppTheme.LIGHTHOUSE),
+        ThemeDesertDusk("EggikuIconThemeDesertDusk", R.mipmap.eggiku_icon_theme_desertdusk, KMR.strings.icon_theme_desertdusk, retired = true),
+        ThemeLighthouse("EggikuIconThemeLighthouse", R.mipmap.eggiku_icon_theme_lighthouse, KMR.strings.icon_theme_lighthouse, retired = true),
         ThemeCherryCola("EggikuIconThemeCherryCola", R.mipmap.eggiku_icon_theme_cherrycola, KMR.strings.icon_theme_cherrycola, theme = AppTheme.CHERRY_COLA),
-        ThemeSeaGlass("EggikuIconThemeSeaGlass", R.mipmap.eggiku_icon_theme_seaglass, KMR.strings.icon_theme_seaglass, theme = AppTheme.SEA_GLASS),
-        ThemePaperLantern("EggikuIconThemePaperLantern", R.mipmap.eggiku_icon_theme_paperlantern, KMR.strings.icon_theme_paperlantern, theme = AppTheme.PAPER_LANTERN),
+        ThemeSeaGlass("EggikuIconThemeSeaGlass", R.mipmap.eggiku_icon_theme_seaglass, KMR.strings.icon_theme_seaglass, retired = true),
+        ThemePaperLantern("EggikuIconThemePaperLantern", R.mipmap.eggiku_icon_theme_paperlantern, KMR.strings.icon_theme_paperlantern, retired = true),
     }
 
     /** Achievements needed for the golden egg */
@@ -79,7 +83,12 @@ object EggikuAppIcons {
     fun introducedPref(): Preference<String> =
         preferenceStore.getString(Preference.appStateKey("eggiku_icon_introduced"), "")
 
-    fun isUnlocked(icon: Icon): Boolean = when (icon) {
+    fun isUnlocked(icon: Icon): Boolean = when {
+        icon.retired -> false
+        else -> isUnlockedNow(icon)
+    }
+
+    private fun isUnlockedNow(icon: Icon): Boolean = when (icon) {
         Icon.Golden -> EggikuAchievements.earned().size >= GOLDEN_AT
         // The UFO only lands while the Glib Glorb theme is on
         Icon.Ufo -> isGlibGlorb()

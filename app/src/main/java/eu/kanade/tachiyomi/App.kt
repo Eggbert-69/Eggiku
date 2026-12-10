@@ -153,6 +153,7 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
         // SY <--
 
         // KMK -->
+        Injekt.get<UiPreferences>().moveOffRetiredThemes()
         EggikuThemeShuffle.maybeShuffle()
         EggikuThemePacks.blackReaderOnce()
         Injekt.get<UiPreferences>().moveToSnappyMotionOnce()

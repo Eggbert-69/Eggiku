@@ -226,6 +226,13 @@ internal fun EggikuEffect.description(): StringResource = when (this) {
     EggikuEffect.CLOUD_NINE -> KMR.strings.theme_studio_fx_cloud_nine
     EggikuEffect.KITSUNE -> KMR.strings.theme_studio_fx_kitsune
     EggikuEffect.GILDED_GLASS -> KMR.strings.theme_studio_fx_gildedglass
+    EggikuEffect.OBSIDIAN_JADE -> KMR.strings.theme_studio_fx_imperial_jade
+    EggikuEffect.ESTATE_MOGUL -> KMR.strings.theme_studio_fx_estate_mogul
+    EggikuEffect.OCCULT_OVERDRIVE -> KMR.strings.theme_studio_fx_occult_overdrive
+    EggikuEffect.SECOND_BODY -> KMR.strings.theme_studio_fx_second_body
+    EggikuEffect.FORGE_GLOW -> KMR.strings.theme_studio_fx_forge_glow
+    EggikuEffect.GO_VIRAL -> KMR.strings.theme_studio_fx_go_viral
+    EggikuEffect.SHADOW_MONARCH -> KMR.strings.theme_studio_fx_shadow_monarch
     // KMK -->
     else -> when (material()) {
         EggikuMaterialKind.ARCANE -> KMR.strings.theme_studio_fx_cu_arcane

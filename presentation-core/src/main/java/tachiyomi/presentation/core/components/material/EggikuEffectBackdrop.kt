@@ -228,6 +228,13 @@ private fun EggikuEffect.baseCount(): Int = when (this) {
     EggikuEffect.KITSUNE -> 8
     EggikuEffect.MANGA_INK -> 10
     EggikuEffect.GILDED_GLASS -> 14
+    EggikuEffect.OBSIDIAN_JADE -> 6
+    EggikuEffect.ESTATE_MOGUL -> 10
+    EggikuEffect.OCCULT_OVERDRIVE -> 12
+    EggikuEffect.SECOND_BODY -> 4
+    EggikuEffect.FORGE_GLOW -> 30
+    EggikuEffect.GO_VIRAL -> 6
+    EggikuEffect.SHADOW_MONARCH -> 22
     // KMK -->
     else -> when (material()) {
         EggikuMaterialKind.ARCANE -> 18
@@ -361,6 +368,13 @@ fun EggikuEffectBackdrop(modifier: Modifier = Modifier) {
             EggikuEffect.SEA_GLASS -> drawCaustics(t, parts, colors, a)
             EggikuEffect.EGG_CARTON -> drawCartonDimples(colors, a)
             EggikuEffect.PARCHMENT_QUILL -> drawInkSpecks(t, parts, colors, a)
+            EggikuEffect.OBSIDIAN_JADE -> drawJadeClouds(t, parts, colors, a)
+            EggikuEffect.ESTATE_MOGUL -> drawBlueprint(t, parts, colors, a)
+            EggikuEffect.OCCULT_OVERDRIVE -> drawOccult(t, parts, colors, a)
+            EggikuEffect.SECOND_BODY -> drawStreetShine(t, colors, a)
+            EggikuEffect.FORGE_GLOW -> drawEmbers(t, parts, colors, a, glow = 0.2f)
+            EggikuEffect.GO_VIRAL -> drawLivePulse(t, parts, colors, a)
+            EggikuEffect.SHADOW_MONARCH -> drawQuestGrid(t, parts, colors, a)
             // KMK -->
             else -> if (heroScene != null && heroWall != null) {
                 drawIntoCanvas {
@@ -1447,5 +1461,184 @@ private fun DrawScope.drawMetalSheen(t: Float, parts: List<Particle>, c: FxColor
         drawLine(spark, center - Offset(0f, reach * 0.6f), center + Offset(0f, reach * 0.6f), 1.2f)
         drawCircle(c.light.tint(0.7f * a * glow, 0.8f), 1.4.dp.toPx(), center)
     }
+}
+
+// ---------- Manga and manhwa themes, and Imperial Jade ----------
+
+/** Imperial Jade: a jade glow at the edges and slow auspicious cloud swirls */
+private fun DrawScope.drawJadeClouds(t: Float, parts: List<Particle>, c: FxColors, a: Float) {
+    val w = size.width
+    val h = size.height
+    val edge = c.primary.tint(0.16f * a, 0.3f)
+    drawRect(Brush.verticalGradient(listOf(edge, Color.Transparent), endY = h * 0.18f))
+    drawRect(Brush.verticalGradient(listOf(Color.Transparent, edge), startY = h * 0.82f, endY = h))
+    drawRect(Brush.horizontalGradient(listOf(edge, Color.Transparent), endX = w * 0.14f))
+    drawRect(Brush.horizontalGradient(listOf(Color.Transparent, edge), startX = w * 0.86f, endX = w))
+    val stroke = Stroke(1.6.dp.toPx(), cap = StrokeCap.Round)
+    parts.forEach { p ->
+        val unit = (26f + 22f * p.size).dp.toPx()
+        val x = wrap(p.x * w + t * (5f + 6f * p.speed).dp.toPx(), w + unit * 6) - unit * 3
+        val y = h * (0.1f + 0.8f * p.y) + sin(t * 0.2f + p.phase * TAU) * 10.dp.toPx()
+        val color = (if (p.pick > 0.7f) c.secondary else c.primary).tint(0.2f * a, 0.4f)
+        // A xiangyun cloud: three curls on a long tail
+        val path = Path().apply {
+            moveTo(x - unit * 2.2f, y + unit * 0.5f)
+            lineTo(x + unit * 1.6f, y + unit * 0.5f)
+        }
+        drawPath(path, color, style = stroke)
+        listOf(-1.1f to 0.62f, 0f to 0.8f, 1.05f to 0.58f).forEach { (dx, r) ->
+            val cx = x + unit * dx
+            val cy = y + unit * (0.5f - r)
+            drawArc(color, 180f, 270f, false, Offset(cx - unit * r, cy - unit * r), Size(unit * r * 2, unit * r * 2), style = stroke)
+            drawArc(
+                color,
+                90f,
+                270f,
+                false,
+                Offset(cx - unit * r * 0.4f, cy - unit * r * 0.4f),
+                Size(unit * r * 0.8f, unit * r * 0.8f),
+                style = stroke,
+            )
+        }
+    }
+}
+
+/** Estate Mogul: a blueprint grid drawing itself, with the odd coin glint */
+private fun DrawScope.drawBlueprint(t: Float, parts: List<Particle>, c: FxColors, a: Float) {
+    val w = size.width
+    val h = size.height
+    val step = 36.dp.toPx()
+    val line = c.tertiary.tint(0.1f * a, 0.25f)
+    val cycle = (t * 0.05f).fract()
+    val drawn = ease01(cycle * 1.6f)
+    var x = 0f
+    var i = 0
+    while (x < w) {
+        val len = h * ease01(drawn * 1.4f - (i % 7) * 0.05f)
+        drawLine(line, Offset(x, 0f), Offset(x, len), 1.dp.toPx())
+        x += step
+        i++
+    }
+    var y = 0f
+    i = 0
+    while (y < h) {
+        val len = w * ease01(drawn * 1.4f - (i % 9) * 0.04f)
+        drawLine(line, Offset(0f, y), Offset(len, y), 1.dp.toPx())
+        y += step
+        i++
+    }
+    parts.forEach { p ->
+        val k = (t * (0.08f + 0.06f * p.speed) + p.phase).fract()
+        val glint = (1f - kotlin.math.abs(k - 0.5f) * 2f).let { it * it * it }
+        val center = Offset(p.x * w, p.y * h)
+        val r = (5f + 4f * p.size).dp.toPx()
+        drawCircle(c.secondary.tint(0.25f * glint * a, 0.5f), r, center)
+        drawLine(c.light.tint(0.6f * glint * a), center - Offset(r * 1.6f, 0f), center + Offset(r * 1.6f, 0f), 1.dp.toPx())
+        drawLine(c.light.tint(0.6f * glint * a), center - Offset(0f, r * 1.6f), center + Offset(0f, r * 1.6f), 1.dp.toPx())
+    }
+}
+
+/** Occult Overdrive: ghost wisps drifting up and a UFO glint across the top now and then */
+private fun DrawScope.drawOccult(t: Float, parts: List<Particle>, c: FxColors, a: Float) {
+    val w = size.width
+    val h = size.height
+    parts.forEach { p ->
+        val prog = (t * (0.025f + 0.03f * p.speed) + p.phase).fract()
+        val y = h * (1.1f - prog * 1.2f)
+        val x = wrap(p.x * w + sin(t * 0.8f + p.phase * TAU) * 24.dp.toPx(), w)
+        val r = (10f + 10f * p.size).dp.toPx()
+        val fade = sin(prog * PI.toFloat())
+        val color = if (p.pick > 0.5f) c.primary else c.tertiary
+        drawCircle(color.tint(0.12f * fade * a, 0.3f), r * 1.8f, Offset(x, y))
+        drawOval(color.tint(0.3f * fade * a, 0.5f), Offset(x - r * 0.5f, y - r * 0.7f), Size(r, r * 1.6f))
+        drawCircle(c.light.tint(0.5f * fade * a), r * 0.12f, Offset(x - r * 0.15f, y - r * 0.2f))
+        drawCircle(c.light.tint(0.5f * fade * a), r * 0.12f, Offset(x + r * 0.15f, y - r * 0.2f))
+    }
+    val pass = (t / 14f).fract()
+    if (pass < 0.35f) {
+        val k = pass / 0.35f
+        val ux = -60.dp.toPx() + k * (w + 120.dp.toPx())
+        val uy = h * 0.12f + sin(k * TAU * 2) * 8.dp.toPx()
+        val uw = 46.dp.toPx()
+        drawRect(
+            Brush.verticalGradient(listOf(c.secondary.tint(0.18f * a, 0.3f), Color.Transparent), startY = uy, endY = uy + h * 0.3f),
+            topLeft = Offset(ux - uw * 0.4f, uy),
+            size = Size(uw * 0.8f, h * 0.3f),
+        )
+        drawOval(c.secondary.tint(0.6f * a, 0.8f), Offset(ux - uw / 2, uy - 6.dp.toPx()), Size(uw, 12.dp.toPx()))
+        drawOval(c.light.tint(0.55f * a, 0.8f), Offset(ux - uw * 0.2f, uy - 13.dp.toPx()), Size(uw * 0.4f, 12.dp.toPx()))
+    }
+}
+
+/** Second Body: a glossy street-sign shine sweeping across now and then */
+private fun DrawScope.drawStreetShine(t: Float, c: FxColors, a: Float) {
+    val w = size.width
+    val h = size.height
+    drawRect(Brush.verticalGradient(listOf(Color.Transparent, c.primary.tint(0.06f * a, 0.15f)), startY = h * 0.7f, endY = h))
+    val k = (t / 9f).fract()
+    if (k > 0.4f) return
+    val x = -w * 0.5f + (k / 0.4f) * w * 2f
+    val band = w * 0.22f
+    drawRect(
+        Brush.linearGradient(
+            listOf(Color.Transparent, Color.White.tint(0.1f * a, 0.2f), Color.Transparent),
+            start = Offset(x - band, 0f),
+            end = Offset(x + band, h * 0.35f),
+        ),
+    )
+}
+
+/** Go Viral: a "live" dot pulsing in the corner with soft scan lines */
+private fun DrawScope.drawLivePulse(t: Float, parts: List<Particle>, c: FxColors, a: Float) {
+    val w = size.width
+    val h = size.height
+    val gap = 4.dp.toPx()
+    var y = 0f
+    val scan = c.light.tint(0.025f * a, 0.06f)
+    while (y < h) {
+        drawLine(scan, Offset(0f, y), Offset(w, y), 1f)
+        y += gap
+    }
+    val center = Offset(w - 28.dp.toPx(), h * 0.14f)
+    val beat = (t / 1.6f).fract()
+    drawCircle(c.primary.tint((1f - beat) * 0.35f * a, 0.5f), (6f + 26f * beat).dp.toPx(), center, style = Stroke(1.5.dp.toPx()))
+    drawCircle(c.primary.tint(0.75f * a, 0.9f), 5.dp.toPx(), center)
+    parts.forEach { p ->
+        val prog = (t * (0.05f + 0.04f * p.speed) + p.phase).fract()
+        val px = p.x * w
+        val py = h * (1.05f - prog * 0.5f)
+        drawCircle(c.primary.tint(0.3f * (1f - prog) * a, 0.5f), (2f + 2f * p.size).dp.toPx(), Offset(px, py))
+    }
+}
+
+/** Shadow Monarch: a glowing quest-window grid with shadows rising off the bottom */
+private fun DrawScope.drawQuestGrid(t: Float, parts: List<Particle>, c: FxColors, a: Float) {
+    val w = size.width
+    val h = size.height
+    val step = 48.dp.toPx()
+    val sweep = (t * 0.08f).fract() * (h + step * 4) - step * 2
+    var y = 0f
+    while (y < h) {
+        val near = (1f - kotlin.math.abs(y - sweep) / (step * 2)).coerceIn(0f, 1f)
+        drawLine(c.primary.tint((0.05f + 0.25f * near) * a, 0.4f), Offset(0f, y), Offset(w, y), 1.dp.toPx())
+        y += step
+    }
+    var x = 0f
+    while (x < w) {
+        drawLine(c.primary.tint(0.05f * a, 0.15f), Offset(x, 0f), Offset(x, h), 1.dp.toPx())
+        x += step
+    }
+    parts.forEach { p ->
+        val prog = (t * (0.04f + 0.05f * p.speed) + p.phase).fract()
+        val px = wrap(p.x * w + sin(t * 0.7f + p.phase * TAU) * 10.dp.toPx(), w)
+        val py = h * (1.02f - prog * 0.6f)
+        val r = (3f + 6f * p.size).dp.toPx()
+        drawCircle(c.secondary.tint(0.35f * (1f - prog) * a, 0.5f), r, Offset(px, py))
+    }
+}
+
+private fun ease01(x: Float): Float {
+    val p = x.coerceIn(0f, 1f)
+    return p * p * (3 - 2 * p)
 }
 // KMK <--

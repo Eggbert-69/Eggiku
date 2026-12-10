@@ -1128,6 +1128,14 @@
     <string name="theme_desertdusk">Desert Dusk</string>
     <string name="theme_lighthouse">Lighthouse</string>
     <string name="theme_cherrycola">Cherry Cola</string>
+    <string name="theme_nightshade">Nightshade</string>
+    <string name="theme_imperialjade">Imperial Jade</string>
+    <string name="theme_estatemogul">Estate Mogul</string>
+    <string name="theme_occultoverdrive">Occult Overdrive</string>
+    <string name="theme_secondbody">Second Body</string>
+    <string name="theme_forgeglow">Forge Glow</string>
+    <string name="theme_goviral">Go Viral</string>
+    <string name="theme_shadowmonarch">Shadow Monarch</string>
     <string name="theme_seaglass">Sea Glass</string>
     <string name="theme_paperlantern">Paper Lantern</string>
     <string name="icon_theme_libraryatmidnight">Library at Midnight egg</string>
@@ -2147,6 +2155,13 @@
     <string name="titles_rarity_legendary">Legendary</string>
     <string name="titles_rarity_mythic">Mythic</string>
     <string name="theme_studio_fx_gildedglass">Red and blue glows drift behind the glass, a slow sheen of light sweeps across, and gold glints twinkle</string>
+    <string name="theme_studio_fx_imperial_jade">Jade glow at the edges and slow drifting clouds</string>
+    <string name="theme_studio_fx_estate_mogul">A blueprint grid that draws itself, with coin glints</string>
+    <string name="theme_studio_fx_occult_overdrive">Ghost wisps and a passing UFO</string>
+    <string name="theme_studio_fx_second_body">A glossy street-sign shine</string>
+    <string name="theme_studio_fx_forge_glow">Rising embers from the forge</string>
+    <string name="theme_studio_fx_go_viral">A live dot pulsing in the corner</string>
+    <string name="theme_studio_fx_shadow_monarch">A glowing quest grid with rising shadows</string>
     <!-- Offline mode -->
     <string name="offline_tab_shelf">Shelf</string>
     <string name="offline_shelf_title">Offline shelf</string>
@@ -2321,6 +2336,7 @@
     <string name="look_page_reader">Reader</string>
     <string name="look_family_core">Core</string>
     <string name="look_family_comic">Comic</string>
+    <string name="look_family_manga">Manga</string>
     <string name="look_family_hidden">Hidden</string>
     <string name="look_mode_light">Light</string>
     <string name="look_mode_dark">Dark</string>

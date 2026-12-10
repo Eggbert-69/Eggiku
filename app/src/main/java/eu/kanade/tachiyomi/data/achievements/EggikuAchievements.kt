@@ -12,7 +12,6 @@ import eu.kanade.presentation.more.stats.EggikuStatsFormat
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarProgress
-import eu.kanade.tachiyomi.data.avatar.EggikuRankTree
 import eu.kanade.tachiyomi.data.notification.EggikuNotify
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.rating.EggikuRatings
@@ -503,20 +502,9 @@ object EggikuAchievements {
         }
         // Hidden themes earned by reading
         val themes = buildList {
-            if (facts.longestStreak >= 7 && EggikuHiddenThemes.grant(AppTheme.HOT_SAUCE)) add(AppTheme.HOT_SAUCE)
             if (earned().size >= 50 && EggikuHiddenThemes.grant(AppTheme.GOLDEN_HOUR)) add(AppTheme.GOLDEN_HOUR)
-            // Wave four: a 30-day streak, 100 hours read, 10 late nights, and a finished rank branch
+            // A 30-day streak (Hot Sauce, Deep Space Station, Paper Lantern and Volcanic were retired)
             if (facts.longestStreak >= 30 && EggikuHiddenThemes.grant(AppTheme.OLD_ARCADE)) add(AppTheme.OLD_ARCADE)
-            if (facts.hoursRead >= 100 && EggikuHiddenThemes.grant(AppTheme.DEEP_SPACE_STATION)) {
-                add(AppTheme.DEEP_SPACE_STATION)
-            }
-            if (facts.nightShiftDays >= 10 && EggikuHiddenThemes.grant(AppTheme.PAPER_LANTERN)) add(AppTheme.PAPER_LANTERN)
-            val tree = EggikuRankTree.state()
-            if (EggikuRankTree.Branch.entries.any { tree.isFinished(it) || tree.prestige(it) > 0 } &&
-                EggikuHiddenThemes.grant(AppTheme.VOLCANIC)
-            ) {
-                add(AppTheme.VOLCANIC)
-            }
         }
         themes.forEach { theme ->
             context.notify(ID_THEME + theme.ordinal, Notifications.CHANNEL_COMMON) {

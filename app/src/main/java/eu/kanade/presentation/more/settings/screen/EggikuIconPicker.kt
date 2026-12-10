@@ -103,6 +103,8 @@ fun EggikuIconPicker() {
             EggikuAppIcons.Icon.entries
                 // The UFO stays a secret until it can land
                 .filter { it != EggikuAppIcons.Icon.Ufo || EggikuAppIcons.isUnlocked(it) }
+                // KMK: retired themes' icons only show for whoever is still using one
+                .filter { !it.retired || it == current }
                 .forEach { icon ->
                     IconChoice(
                         icon = icon,

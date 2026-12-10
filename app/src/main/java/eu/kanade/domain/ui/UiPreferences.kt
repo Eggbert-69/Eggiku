@@ -4,6 +4,7 @@ import androidx.compose.material3.FabPosition
 import com.materialkolor.PaletteStyle
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.domain.ui.model.EarnedAppThemes
+import eu.kanade.domain.ui.model.EggikuRetiredThemes
 import eu.kanade.domain.ui.model.HiddenAppThemes
 import eu.kanade.domain.ui.model.TabletUiMode
 import eu.kanade.domain.ui.model.ThemeMode
@@ -222,6 +223,25 @@ class UiPreferences(
         eggikuMotion().set(current.withLook(EggikuMotionLook.SNAPPY).encode())
         eggikuSnappyMotionMoved().set(true)
     }
+
+    // KMK -->
+    /** Moves anyone on a retired theme (and their favorites, recents and night theme) to its closest match */
+    fun moveOffRetiredThemes() {
+        val raw = preferenceStore.getString("pref_app_theme", "")
+        raw.get().takeIf { it in EggikuRetiredThemes.replacements }?.let { raw.set(EggikuRetiredThemes.replace(it)) }
+        nightTheme().get().takeIf { it in EggikuRetiredThemes.replacements }?.let {
+            nightTheme().set(EggikuRetiredThemes.replace(it))
+        }
+        val favorites = favoriteThemes().get()
+        if (favorites.any { it in EggikuRetiredThemes.replacements }) {
+            favoriteThemes().set(favorites.map(EggikuRetiredThemes::replace).toSet())
+        }
+        val recents = recentThemes().get().split(',').filter { it.isNotBlank() }
+        if (recents.any { it in EggikuRetiredThemes.replacements }) {
+            recentThemes().set(recents.map(EggikuRetiredThemes::replace).distinct().joinToString(","))
+        }
+    }
+    // KMK <--
 
     /** Switch to a different favorite theme each day */
     fun shuffleFavorites() = preferenceStore.getBoolean("eggiku_shuffle_favorites", false)

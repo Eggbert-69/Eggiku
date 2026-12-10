@@ -26,6 +26,7 @@ import eu.kanade.presentation.more.settings.screen.appearance.studio.label
 import eu.kanade.presentation.more.settings.screen.appearance.studio.openThemeCustomizer
 import eu.kanade.presentation.more.settings.screen.appearance.title
 import eu.kanade.presentation.theme.EggikuFont
+import eu.kanade.presentation.util.isTabletUi
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.ImmutableMap
 import kotlinx.collections.immutable.persistentListOf
@@ -81,6 +82,7 @@ object SettingsAppearanceScreen : SearchableSettings {
         val uiPreferences = remember { Injekt.get<UiPreferences>() }
         val gui by uiPreferences.eggikuGui().collectAsState()
         val appTheme by uiPreferences.appTheme().collectAsState()
+        val tablet = isTabletUi()
         return Preference.PreferenceGroup(
             title = stringResource(KMR.strings.look_title),
             preferenceItems = persistentListOf(
@@ -91,7 +93,9 @@ object SettingsAppearanceScreen : SearchableSettings {
                         gui.title(),
                         appTheme.titleRes?.let { stringResource(it) } ?: appTheme.name,
                     ),
-                    onClick = { navigator.push(EggikuLookScreen()) },
+                    // Unfolded, Settings is two panes: open the Look screen over the whole screen instead of
+                    // the right pane, and Back returns to Settings
+                    onClick = { (if (tablet) navigator.parent ?: navigator else navigator).push(EggikuLookScreen()) },
                 ),
             ),
         )
