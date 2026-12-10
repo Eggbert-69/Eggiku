@@ -3,820 +3,596 @@
     "build": 84,
     "date": "2026-12-10",
     "changes": [
-      "App icons, redrawn: every icon is back to the original white egg with the book cut out, and each variant now changes the egg itself instead of having things stuck on it",
-      "Cracked lifts its shell to show the yolk, Alien grows its antennae, Golden is polished metal, Frosty is an ice egg with snow melting over it, Firework bursts open, Spring hatches into a sprout, Summer is a retro sunset, Autumn is a fall leaf, Pumpkin glows from inside and UFO gets beamed up",
-      "Theme icons too: Old Arcade is built from pixels, Rainy Window has raindrops running down, Parchment & Quill has a quill tucked behind it, Egg Carton sits in its carton and Cherry Cola is a glass of cola with a cherry on top",
-      "Launch animation: each icon now has its own, matching whichever icon you're using (snow falls on the frosty egg, the pumpkin flickers on, the cola fills up, the UFO beams the egg up), and it's quicker than before",
-      "Reader: in Aurora, the previous and next chapter buttons are now at the ends of the page slider, the same as Floating Islands"
+      "Redrawn seasonal and theme app icons",
+      "Every icon has its own launch animation, and it's quicker",
+      "Aurora reader: chapter skip buttons on the page slider"
     ]
   },
   {
     "build": 83,
     "date": "2026-12-10",
     "changes": [
-      "Themes, trimmed down: 46 themes that looked too much alike were retired. If you were using one, you're moved to the closest theme that stayed (for example Volcanic becomes Espresso, Yin & Yang becomes Monochrome), and favourites and recents follow",
-      "Their app icons are hidden from the icon picker unless you're using one. The Hot Sauce, Volcanic, Deep Space Station and Paper Lantern reading rewards went with them",
-      "Six new manga and manhwa inspired themes, in a new Manga row: Estate Mogul (a blueprint grid that draws itself), Occult Overdrive (ghost wisps and a passing UFO), Second Body (a glossy street-sign shine), Forge Glow (rising embers), Go Viral (a live dot pulsing) and Shadow Monarch (a glowing quest grid)",
-      "Cherry Cola, reworked: cola brown, glossy cherry red, caramel and fizz",
-      "Obsidian Jade is now Imperial Jade: jade glowing at the edges, slow drifting clouds, cinnabar seal-red on the selected tab, soft gold and a lattice-window frame on cards",
-      "Dracula is now called Nightshade",
-      "Look screen: every theme tile is a tiny Library in that theme's real finish (glass, matte with texture, or the comic metal, satin or arcane sheen and wallpaper) with a still frame of its effect. The one you pick comes alive, and the big preview shows the finish and effect too",
-      "Look screen opens full screen from Settings on the unfolded Fold",
-      "Reader: swipe the song left or right to skip, on Aurora's song card and the Floating Islands album bubble",
-      "Reader: buttons stay put while you swap them, labels fade in below, and the More, Display and swap trays slide up with a small settle",
-      "Eggiku now keeps 70 themes at most"
+      "46 look-alike themes retired; you're moved to the closest one",
+      "Six new manga-inspired themes in a new Manga row",
+      "Cherry Cola reworked, Obsidian Jade is now Imperial Jade, Dracula is now Nightshade",
+      "Look screen tiles show each theme's real finish",
+      "Look screen opens full screen on the unfolded Fold",
+      "Reader: swipe the song to skip, and smoother button swapping"
     ]
   },
   {
     "build": 82,
     "date": "2026-12-10",
     "changes": [
-      "Look screen: a search bar above the themes. Type part of a name, or a colour or kind like red, blue, gold, matte, comic, hidden or animated, and the rows show only the themes that match"
+      "Look screen: search themes by name, colour or type"
     ]
   },
   {
     "build": 81,
     "date": "2026-12-10",
     "changes": [
-      "Aurora reader menu, rebuilt: a wide frosted top bar with the series, chapter, bookmark and a ⋯ menu; rounded chapter buttons halfway down each side; a time-left pill; a slider bar with page count, percent and a button for every page of the chapter; and one frosted panel at the bottom holding the song and the buttons",
-      "Floating Islands reader menu, rebuilt with every piece as its own bubble: a title island, bookmark and ⋯ bubbles, the song as round album art in a progress ring, small time and page tags, a slider island with the chapter skips in its ends, and a row of round buttons",
-      "Both menus have four buttons you choose plus More, which sits on the left. Out of the box: Chapters, Auto-scroll, Translate and Display. Hold any of the four to swap it for another tool",
-      "More holds every other tool: settings, web view, browser, share, egg timer, tilt, guided view, music, audio output, page timer, boost page and retry all. Display opens a tray with reading mode, rotation, crop borders, page layout and shifting pages",
-      "Tools that are running (auto-scroll, translate, tilt and so on) glow in your theme's colour",
-      "All pages: a grid of every page in the chapter. Tap one to jump to it. Pages that have loaded show a picture",
-      "The song now lives inside the Aurora and Floating Islands menus, so the music player no longer pops up over the page on its own",
-      "The auto-scroll and boost page tools no longer stretch a solid bar across the screen. In Classic they float in a rounded card with a small round arrow; in Aurora and Floating Islands they're in More",
-      "Resume picks up after the last chapter you actually read (or reopens it if you didn't finish it) instead of the first unread chapter, so a chapter you skimmed or skipped long ago, or one a reread marked unread, no longer pulls you back. On the series page and in the Library"
+      "Aurora and Floating Islands reader menus rebuilt",
+      "Pick four reader buttons; everything else is under More",
+      "All pages grid to jump anywhere in the chapter",
+      "Music player stays inside the reader menu instead of popping up",
+      "Resume picks up after the last chapter you actually read"
     ]
   },
   {
     "build": 80,
     "date": "2026-12-09",
     "changes": [
-      "Look screen: GUI and theme are now picked on one screen at the top of Settings > Appearance. A big preview shows your own library (hidden and locked categories left out); swipe it to see the Reader, History and Browse, and use the arrows to change the GUI",
-      "Tapping a theme shows it in the preview first. Nothing changes until you tap Use. Every GUI and theme is still there",
-      "Themes sit in rows you swipe sideways: Favorites (your starred themes, then the ones you used last), Core, Matte, Comic and Hidden. Hold a theme to star it. Chips switch the preview between Light, Dark and AMOLED, and filter to Matte or Animated themes",
-      "Unfolded, the preview sits on the left and the theme rows on the right. Updating opens the Look screen once; new users land on it right after setup",
-      "Motion on the Look screen: Full, Calm (no jiggles, shorter moves) or Off. Battery saver or a hot phone switches Full to Calm by itself",
-      "Every animation now uses one quick spring with a little settle jiggle, on taps, tabs, sheets and finished actions. Opening a series grows its cover into the series page, and starting a chapter grows the cover into the reader",
-      "Fast taps skip straight to the end instead of queuing animations, so flicking between tabs never lags behind",
-      "One loader everywhere: the spinning egg wears a small icon for the job (a speech bubble for translating, arrows for migrating, a magnifying glass for search) with what it's doing and how far along it is",
-      "Super battery saver on the More tab, for road trips: stops animations, holds theme backgrounds still, swaps glass for solid panels and drops the screen to 60Hz",
-      "While it's on, library updates, auto-downloads, smart downloads, backups, Fold sync and extension auto-update skip their runs, and the reader turns off live sharpening, tilt to scroll, the last-page glow and translation. A leaf egg on the More tab shows it's on, and turning it off puts everything back as it was"
+      "New Look screen: pick your GUI and theme in one place with a live preview",
+      "Themes in swipeable rows, with Favorites at the top",
+      "Motion setting: Full, Calm or Off",
+      "Snappier animations with a little settle jiggle",
+      "One spinning-egg loader everywhere",
+      "Super battery saver on the More tab for road trips"
     ]
   },
   {
     "build": 79,
     "date": "2026-12-09",
     "changes": [
-      "Comic wallpapers: Weapon X, Gotham Protocol, Solar Sentinel, Amazonian Legacy, Last Laugh, Azarath, Viltrum Prime, Atomic Bloom, Coalition Scout and Warborn now have a painted wallpaper behind every screen, under the theme's own effect",
-      "Each wallpaper has a tall and a wide version: the tall one on phones and the Fold's cover screen, the wide one when the Fold is open. Folding or unfolding swaps it straight away",
-      "Wallpapers are darkened a little through the middle so lists and text stay easy to read, and cards turn slightly see-through so the art shows",
-      "Turn a theme's wallpaper on or off in Settings > Appearance > Comic wallpaper (shows while you're using one of these themes). Your own background picture still wins if you've set one"
+      "Painted wallpapers for 10 comic themes, tall and wide for the Fold",
+      "Turn them off in Settings > Appearance > Comic wallpaper"
     ]
   },
   {
     "build": 78,
     "date": "2026-12-09",
     "changes": [
-      "Hero scenes: 11 Comic Universe themes now have their own moving background behind the glass. Web-Slinger, Arc Reactor, Vibranium, Mystic Sanctum, Chaos Hex, Speed Force, Lunar Vengeance, Emerald Oath, Beautiful Chaos, Unbreakable and Imperial Ruin",
-      "Hero scenes are drawn in each theme's own colours and follow Effect strength and Effect colors (theme, rainbow or mono). With animations off they show a still frame",
-      "Smoother and cooler: theme backgrounds now update about 30 times a second instead of at the screen's full refresh rate, so the frosted glass re-blurs far less often. Scrolling and taps still run at full speed",
-      "Rainbow effect colours no longer make new colours every frame"
+      "Moving hero backgrounds for 11 comic themes",
+      "Theme backgrounds use less power"
     ]
   },
   {
     "build": 77,
     "date": "2026-12-08",
     "changes": [
-      "Midnight Ink is gone. If you were using it, Eggiku asks you to pick a GUI again",
-      "Aurora: locked folders stay hidden until you unlock them, and show as a locked row you can tap to unlock",
-      "Reader: the music button hides while the music player is already on screen",
-      "Comic Universe themes recoloured to match the characters' real suits. Dark and AMOLED use the actual reds, blues and yellows instead of pastel versions. Light mode darkens bright yellows and whites just enough to stay readable",
-      "Discover: tapping a recommendation from a tracker opens the source picker to find it again, instead of bouncing back to Browse",
-      "Title pages keep their GUI look when the Fold is unfolded"
+      "Midnight Ink removed",
+      "Comic themes recoloured to match the real suits",
+      "Fixes for Aurora locked folders, Discover recommendations and title pages on the Fold"
     ]
   },
   {
     "build": 76,
     "date": "2026-12-08",
     "changes": [
-      "GUIs cut down to four that really change how the app looks: Classic (Eggiku as it was), Floating Islands, Midnight Ink and Aurora. Picks from the last build carry over to the closest one",
-      "Floating Islands: big bold titles with the buttons in a glass capsule, a big pick up card in the Library, a This week card in History, glass source tiles in Browse, and a tab bar where the tab you're on grows into a coloured pill with its name",
-      "Midnight Ink reads like a magazine: an Eggiku masthead with the tabs across the top and no bottom bar, huge serif titles, the series you're reading as a lead story, numbered library rows with no covers, a serif History timeline with the time in the margin, and Browse sources as a table",
-      "Aurora: every library category is a shelf of covers you swipe sideways, under a big panel in the cover's colour for what you're reading. History opens with a ring for the days you read this week and Jump back in cards. Browse sources sit in frosted panels ringed by their speed. Search gets its own round button beside the tab bar",
-      "Browse in every GUI: one big Search every source bar with find by picture, your saved and recent searches, More like what you read last, and each source's speed from your searches. The source filter is behind the filter button",
-      "New title pages: Floating Islands puts the cover beside the title on a header in the cover's colour with a glass stats row, Midnight Ink uses a huge serif title over thin lines, and Aurora slides a frosted sheet over the cover. All show read time, chapters and your rating with a big Continue button, and every Eggiku card and the chapter list stay below",
-      "Reader menus: Floating Islands floats the title in a glass capsule, puts auto-scroll, tilt, panel by panel and the egg timer in a side rail, and the page slider and buttons in one capsule. Midnight Ink uses words (Prev, Chapters, Translate, More, Next) with a thin page line, and More opens every other button. Aurora floats the title in a small pill with round chapter buttons either side of the slider",
-      "Light and dark: Floating Islands and Aurora follow your dark mode setting. Midnight Ink is always pure black. The day and night pair is gone"
+      "GUIs cut down to four: Classic, Floating Islands, Midnight Ink and Aurora",
+      "Each GUI has its own Library, History, Browse, title page and reader menu",
+      "One big Search every source bar in Browse"
     ]
   },
   {
     "build": 75,
     "date": "2026-12-08",
     "changes": [
-      "Every GUI now has its own layouts, not just its own look. Custom keeps today's layouts",
-      "Tab bar: Floating and Pearl Islands show a capsule with a labelled pill on the open tab. Midnight Ink uses words on a hairline with an underline. Aurora Glass and Night Aurora split the bar with a round search button. Ink Glass and Gallery use a slim dark pill with serif labels",
-      "Library: Islands get a greeting, a big pick up card and colour-dot categories. Ink gets a huge serif title with the date, text category tabs and numbered rows in list mode. Aurora gets a segmented category control, a big cover card and your series in one frosted panel. Gallery tiles are wider",
-      "History: Islands open with a This week card (time read, chapters, day streak and a bar for each day). Ink is a serif timeline with the time down the side. Aurora groups each day in a frosted panel. Gallery is a wall of covers with your read time",
-      "Reader menu: Islands move auto-scroll, tilt, translate, guided view and the egg timer into a glass rail on the side. Ink uses words: PREV, CHAPTERS, TRANSLATE, SETTINGS, MORE, NEXT, with a hairline that fills as you read. Aurora floats the title in a pill and puts round chapter buttons either side. Gallery shrinks it to one pill with a progress ring. More opens the slider and every other button",
-      "Series page: Islands take the cover's colour, Ink uses a big serif title over a hairline, Aurora puts the details on a glass sheet over the cover, and Gallery fills the top with the cover and a huge title"
+      "Each GUI now changes layouts, not just the look"
     ]
   },
   {
     "build": 74,
     "date": "2026-12-08",
     "changes": [
-      "New GUI picker at the top of Settings, Appearance: seven looks for the whole app. Floating Islands, Midnight Ink, Aurora Glass, Ink Glass, Night Aurora, Pearl Islands and Gallery",
-      "A GUI sets the shape, glass and layout of every screen. Your theme still sets the colours, so every GUI works with every theme",
-      "Midnight Ink, Ink Glass and Gallery use serif headings. Midnight Ink, Ink Glass, Night Aurora and Gallery are true black. Aurora Glass and Pearl Islands are light",
-      "Gallery puts the series you're reading in the spotlight at the top of the Library: one big cover glowing in its own colour, a Resume button and a strip of the others",
-      "Day and night pair: use Pearl Islands in the daytime and your GUI at night, on the dark mode schedule's hours",
-      "After this update you're asked once which GUI you'd like, and new users pick one during setup. Keep my current look leaves everything as it was",
-      "Changing Style in the theme customizer switches you to Custom so your own choices show",
-      "Eggling: new Starve the child switch. While it's on, chapters you read don't feed it, so it keeps its look. Chapters read while it's starved never count"
+      "New GUI picker: seven looks for the whole app, working with every theme",
+      "Eggling: Starve the child switch stops it changing"
     ]
   },
   {
     "build": 73,
     "date": "2026-12-08",
     "changes": [
-      "22 new Comic Universe themes, under New in the theme picker: Web-Slinger, Arc Reactor, Vibranium, Mystic Sanctum, Symbiosis, Weapon X, Chaos Hex, Lunar Vengeance, Gotham Protocol, Solar Sentinel, Amazonian Legacy, Speed Force, Emerald Oath, Last Laugh, Beautiful Chaos, Azarath, Unbreakable, Viltrum Prime, Atomic Bloom, Coalition Scout, Warborn and Imperial Ruin",
-      "Each has its own light, dark and true-black colours, all checked to stay easy to read",
-      "Each also has a finish on its glass. Metal: brushed panels with a polished trim and a shine that sweeps across now and then. Satin: smooth panels with a coloured top edge. Arcane: glowing edges and tiny motes of light drifting up behind everything",
-      "The selected tab on these themes is polished to match",
-      "The finishes follow Theme effects, Effect strength and battery saver like every other effect, and the reader stays plain black"
+      "22 new Comic Universe themes with metal, satin or arcane finishes"
     ]
   },
   {
     "build": 72,
     "date": "2026-12-07",
     "changes": [
-      "Music player: swipe the reader's player left or right to skip songs, and down to shrink it to the note (up, if it sits at the top)",
-      "Hold the player to open the new big player: large album art, drag to seek, play controls, YouTube Music's own buttons like thumbs up when it shares them, a volume slider, audio output and Up next",
-      "Hold and drag the player to move it: top or bottom, left, centre or right. It stays where you leave it. You can also pick a spot in Settings, Music",
-      "The players take their colour from the album art, fading as songs change, and fall back to the page tint",
-      "New option to keep the player on screen while you read, not only with the menu",
-      "A slim now-playing bar above the main tabs while music plays. Tap it for the big player, swipe it to skip",
-      "Series soundtracks: songs that play for 30 seconds while you read count towards that series. Your top songs show on the series page, and recaps and Wrapped get a soundtrack"
+      "Music player: swipe to skip, hold for a big player, drag to move it",
+      "Now-playing bar above the tabs",
+      "Series soundtracks"
     ]
   },
   {
     "build": 71,
     "date": "2026-12-07",
     "changes": [
-      "AI enhance has been removed. It was too slow and unreliable to be worth it. Any enhanced pages it saved are cleared from your phone the next time you close the reader",
-      "Text-aware sharpening in the Custom filter tab is still the way to clean up blurry lettering"
+      "AI enhance removed (too slow)"
     ]
   },
   {
     "build": 70,
     "date": "2026-12-07",
     "changes": [
-      "Fixed the slight jitter and blur while scrolling with sharpening on. Sharpening now fades off while the page moves (scrolling, flinging, zooming, turning pages) and comes back a moment after it stops",
-      "Sharpening is lighter on the graphics chip, so it keeps up with high refresh rate screens",
-      "Fixed AI enhance closing Eggiku. The upscaler now runs separately from the app, so if it ever fails only that page is skipped. If the graphics chip causes trouble it switches to the processor by itself",
-      "Enhanced pages are kept to a size the reader can always show, and if Eggiku ever closes while showing them, that chapter's enhanced pages are removed so it opens normally next time"
+      "Fixed jitter while scrolling with sharpening on"
     ]
   },
   {
     "build": 69,
     "date": "2026-12-07",
     "changes": [
-      "New: AI enhance. In the reader, open the Custom filter tab and tap Enhance this chapter. Pages smaller than your screen are redrawn at twice the size by an anime and manga upscaler running on your phone, no internet needed",
-      "It's careful with screentones: dot patterns and hatching are kept close to the original scan, while line art and lettering get sharper",
-      "It works like the translator: a spinning egg and a page counter while it works, or tap Skip to start reading and let pages switch over as they finish. It pauses if your phone gets hot",
-      "Enhanced pages are saved, so that chapter opens with them straight away next time. Hold to see the original from the same tab",
-      "Settings, Reader, AI enhance: choose how much space saved pages can use (2 GB to start) and clear them any time",
-      "The theme customizer now opens on a simple page: pick your color (or take one from a cover), choose Solid, Glass or Matte, and pick an effect. Everything else matches your color",
-      "Switch on Advanced at the top for the full editor with every color, style, effect, motion and sharing option. It remembers which one you like"
+      "AI enhance for blurry pages (later removed)",
+      "Simpler theme customizer, with Advanced for everything else"
     ]
   },
   {
     "build": 68,
     "date": "2026-12-07",
     "changes": [
-      "Sharpening is now text-aware: with the new \"Text only\" option (on by default) it sharpens speech bubbles and captions and leaves the artwork alone",
-      "No more white outlines or colour fringes: sharpening never pushes a pixel past its neighbours and only touches brightness, in both modes",
-      "Screentones and shaded or coloured areas are skipped in Text only mode, so they don't shimmer when you zoom",
-      "New Ink boost option darkens the lettering a little so small text reads bolder. It follows the sharpening slider",
-      "Turn off Text only to sharpen the whole page like before. Find it all in reader settings, Custom filter tab"
+      "Sharpening now cleans up text and leaves the art alone",
+      "Ink boost for bolder lettering"
     ]
   },
   {
     "build": 67,
     "date": "2026-12-06",
     "changes": [
-      "11 new matte themes: Matte Black, Matte Red, Matte Crimson, Matte White, Matte Navy, Matte Olive, Matte Graphite, Matte Paper, Chalkboard, Terracotta and Moss. Find them under the new Matte filter in the theme picker",
-      "Matte themes are solid all the way through: the glass look turns off for them",
-      "Theme customizer → Style → Matte texture: Grain, Brushed, Felt or Stone behind everything, with a strength slider. It's a still picture, so it costs almost nothing while scrolling",
-      "The \"You're offline\" and \"Back online\" panels are solid now, so they're much easier to read",
-      "Chapter counts only include the scanlators you kept: if a series' chapter filter hides other groups, the Offline shelf, reading-time estimates, download top-ups, the series card, the cook timer and the timeline all skip them",
-      "Offline shelf: new sort button with Recently read, Most downloaded, Fewest downloaded, Most left to read and A to Z"
+      "11 matte themes, plus matte textures",
+      "Offline shelf: easier to read, and new sort options",
+      "Chapter counts skip scanlators you've filtered out"
     ]
   },
   {
     "build": 66,
     "date": "2026-12-06",
     "changes": [
-      "New: Offline mode. When the internet drops, Eggiku asks if you want the Offline shelf (or switches by itself if you tick \"Switch automatically next time\")",
-      "The Offline shelf shows only series with downloaded chapters: a card to pick up where you left off, your categories as pills, and how many downloaded chapters are left on each cover",
-      "Series nearly out of downloads get a \"Running low\" tag, and finished ones fade to the end",
-      "Updates and Browse fade in the tab bar while you're offline, since they need the internet",
-      "Slow internet counts too: if nothing loads within 8 seconds twice in a row, Eggiku treats it as offline",
-      "Back online: a quick recap of what you read, new chapters waiting, and running-low series topped up on Wi-Fi, then the full library returns after 3 seconds (or stay on the shelf)",
-      "Settings → Offline mode: ask, switch automatically or do nothing, show greyed-out series with nothing downloaded, set the running-low number, and open the shelf any time"
+      "Offline mode: a shelf of just your downloads when the internet drops",
+      "Back online recap, with running-low series topped up"
     ]
   },
   {
     "build": 65,
     "date": "2026-12-06",
     "changes": [
-      "Egglings got a makeover: cute sticker-style creatures with soft outlines, little arms, rosy cheeks and a glossy shine. Each look has its own colour (Spooky purple, Fluffy pink, Spiky orange, Sleepy mint, Magic blue), and only a plain Eggling keeps the sprout",
-      "Clearer Eggling moods: squeezed-shut happy eyes when cheering, a hopeful drool when hungry, angry brows when grumpy",
-      "Outfits and theme extras were redrawn to match: bow, scarf, headphones, wizard hat, crown, beanie, lantern, sunglasses, umbrella, blossom, fox ears, headband and bubbles",
-      "No more emoji: badges, titles, rank branches, stats, recaps, the chapter-end card and the reading widget now use Eggiku's own icon set, tinted to your theme"
+      "Egglings redrawn",
+      "Emoji replaced with Eggiku's own icons"
     ]
   },
   {
     "build": 64,
     "date": "2026-12-04",
     "changes": [
-      "New: Settings → Notifications. Pick a style for new-chapter alerts (Minimal, Detailed or Big picture), and notification colors can follow your theme",
-      "Group updates: one notification with a row of covers instead of one per series",
-      "Quiet hours: new chapters wait overnight and arrive together as one morning summary",
-      "Per-category rules: Every chapter, Only in the summary, or Silent",
-      "New alerts: when a series in your library ends (with the title you'd earn), when you're 3 chapters from a series title, and a morning heads up for series that usually update that day",
-      "The streak reminder has Read a chapter and Skip today buttons, the weekly recap can come with a picture, and badges and titles can play a sound"
+      "Notification settings: styles, grouped updates, quiet hours and per-category rules",
+      "New alerts for finished series and titles you're close to"
     ]
   },
   {
     "build": 63,
     "date": "2026-12-04",
     "changes": [
-      "Clearer wording around the app: the More tab lines under Avatar, Rank tree, Stats and Categories now say what's inside, plus plainer text in Motion, settings and the tutorial",
-      "Spelling is consistent (color, favorite)"
+      "Clearer wording around the app"
     ]
   },
   {
     "build": 62,
     "date": "2026-12-04",
     "changes": [
-      "Earning a new title now has a Wear it button right in the moment, plus Later. It stays on screen a little longer so you have time to tap",
-      "Your title shows on your card in the More tab too. Tap it to pick a different one right there"
+      "Wear a new title right when you earn it"
     ]
   },
   {
     "build": 61,
     "date": "2026-12-04",
     "changes": [
-      "New: titles. Wear one under your name on the Achievements card. Tap it to pick from the titles you've earned",
-      "Series titles: finish a popular manga, manhwa, manhua or western comic (about 380 of them), or catch up on one still coming out, to earn a title tied to it, like Shadow Monarch for Solo Leveling",
-      "Genre titles: every genre has five ranks that get fancier the more series you finish in it, from Common up to a hidden Mythic one",
-      "Feat, rank and secret titles come from your badges and rank tree. Glib Glorb is now a title you can wear, and your rank shows under it",
-      "Earning a title shows a big moment on screen and sends a notification"
+      "Titles: earn them from series, genres, badges and your rank, and wear one under your name"
     ]
   },
   {
     "build": 60,
     "date": "2026-12-03",
     "changes": [
-      "New theme: Gilded Glass. Gold on deep glass with drifting red and blue glows, a slow light sheen and gold glints (under New in the theme list)",
-      "History has a new look: each row glows with its cover's colours, titles are bolder, and each day header shows how many chapters you read and for how long",
-      "The library title shows your manga count in an accent pill with a book icon",
-      "Motion is simpler: pick Smooth, Snappy, Playful or Minimal, each with a live preview. Fine-tune each part underneath with moving previews on every choice",
-      "Animations feel smoother: lists only animate when they first load (not while scrolling), screens glide without bouncing or waiting, dialogs no longer animate twice, and taps are quicker",
-      "Squish now only happens on cards and covers, and celebrations can be turned off"
+      "New theme: Gilded Glass",
+      "History redesigned",
+      "Simpler Motion presets and smoother animations"
     ]
   },
   {
     "build": 59,
     "date": "2026-12-03",
     "changes": [
-      "Section headers (Last used, Pinned, English, the days in History), the Sources / Extensions / Migrate tabs and the source search bar are see-through over a background picture or effect, instead of solid black bars"
+      "See-through section headers over backgrounds"
     ]
   },
   {
     "build": 58,
     "date": "2026-12-03",
     "changes": [
-      "New Motion tab in the theme customizer, with a Try it area to test taps, covers, dialogs and celebrations before saving",
-      "Speed (Relaxed, Normal, Quick, Instant), Bounciness (Calm, Springy, Extra bouncy) and Reduce motion for every animation at once",
-      "Screens: Slide, Rise (fades in drifting up), Zoom (grows out from what you tapped) or Cover (the cover you tapped flies into place on the manga page)",
-      "Tabs: Instant, Fade, Slide or Bounce (the icon does its move and the highlight stretches over)",
-      "Library and lists: covers Cascade in one after another, Fade in, Squish when pressed, or nothing",
-      "Taps: Spring, Ripple or an accent Glow, plus optional haptics for saving a theme, badges and rank ups",
-      "Sheets and dialogs: Slide up, Pop or Drop",
-      "Reader: page turns can Slide, Curl, Flip or Fade in paged mode, and the menu can Slide, Fade or Float in",
-      "Earning a badge shows Confetti, a Spotlight or a Stamp on screen; ranking up shows a Burst or an egg cracking open",
-      "Your Eggling wiggles now and then and hops hello when you open the More tab",
-      "Switching themes spreads the new colors out in a circle from your tap instead of a blink"
+      "Motion tab in the theme customizer to set how everything animates"
     ]
   },
   {
     "build": 57,
     "date": "2026-12-03",
     "changes": [
-      "Reader: the music player no longer pops up on every new chapter. It shows once when you start reading with music playing, or when your playlist auto-starts",
-      "Reader: when the music player pops up on its own, it hides again after a few seconds instead of staying stuck at the bottom. Opening the menu still brings it back"
+      "Music player stops popping up on every chapter"
     ]
   },
   {
     "build": 56,
     "date": "2026-12-02",
     "changes": [
-      "Reader: the menus no longer get stuck on a deep red you can't read. Colors taken from the page or cover now use a calm palette: dark bars with a soft accent, so icons and text stay readable"
+      "Reader menus no longer turn an unreadable red"
     ]
   },
   {
     "build": 55,
     "date": "2026-12-02",
     "changes": [
-      "Reader: the space beside pages stays true black. Theme packs no longer switch the reader background to the theme's color, and anyone they switched is put back to black",
-      "Reader: folding or unfolding no longer changes the menu colors. The colors taken from the page you're reading carry over instead of falling back to the cover's",
-      "Reader: the page colors are taken from the page only, not the space around it"
+      "Reader stays true black beside pages",
+      "Reader colours stay the same when you fold or unfold"
     ]
   },
   {
     "build": 54,
     "date": "2026-12-02",
     "changes": [
-      "Heart your own themes: tap the heart next to any theme in the theme customizer's Your themes list",
-      "Hearted custom themes show up in Quick themes on the More tab, and Shuffle my favorites daily can pick them too",
-      "Theme customizer, Style: pick how the top bar looks. Frosted (glass), Fade (no bar, the screen fades out under the title), Solid, or Accent",
-      "Theme customizer, Style: a Grain slider for frosted glass, from perfectly smooth to grainy. It's on the top bar and tab bar, and the preview shows it"
+      "Heart your own themes",
+      "Top bar styles and a grain slider for glass"
     ]
   },
   {
     "build": 53,
     "date": "2026-12-02",
     "changes": [
-      "Simpler More tab, split into four labeled sections: You, Reading, Look and App",
-      "Achievements is now a big button right under your rank, with your badge count, next to Rank tree and Avatar",
-      "Reading tiles show what's waiting: downloads in the queue, and Update errors only appears when something failed",
-      "Quick themes, All themes, Make your own and Theme of the week now live together in one Look card",
-      "Unfolded, the More tab uses two columns: you and your Eggling on the left, everything else on the right",
-      "Theme customizer: one bar at the bottom with Undo, Redo, how many changes aren't saved, and Save. The arrow next to Save has Save as a new theme and Throw away changes (Undo brings them back)",
-      "Theme customizer: the Editing button at the top shows which theme you're changing. Tap it to switch themes, use one straight away, start a new one, duplicate or import",
-      "Theme customizer: backing out with unsaved changes asks whether to save, leave without saving or keep editing",
-      "Theme customizer: unfolded, it now fills the whole screen with a big live preview next to the controls"
+      "Simpler More tab in four sections",
+      "Theme customizer: undo, redo and clearer saving"
     ]
   },
   {
     "build": 52,
     "date": "2026-12-02",
     "changes": [
-      "Meet your Eggling, on the More tab. It starts as an egg: finish 10 chapters and it hatches, then every chapter you read feeds it and levels it up",
-      "It grows into a form that matches what you read: spooky (horror, mystery), fluffy (romance, drama), spiky (action, sports), sleepy (slice of life, comedy) or magic (fantasy, sci-fi), with a second trait mixed in",
-      "It has moods: happy when fed, hungry after a few days, grumpy after a week, asleep late at night, and cheering right after a chapter. Tap it to give it a pat",
-      "Unlock outfits as it levels up (bow, scarf, headphones, wizard hat, crown), and it dresses up for your theme: a beanie in Frostbite, a lantern in Paper Lantern, fox ears in Kitsune and more",
-      "It pops into the corner of the reader with a \"Nom!\" when you finish a chapter (you can turn this off)",
-      "New Eggling home screen widget",
-      "Share your Eggling as a code or QR code, and add friends' Egglings to come and visit",
-      "4 new themes, each with its own effect: Manga Ink (screentone and speed lines), Deep Sea (glowing jellyfish), Cloud Nine (pastel clouds) and Kitsune (blue fox fire)",
-      "Theme customizer, Style: a background behind every screen, either plain, moving colors, or a picture (yours or one of your covers) with blur and fade",
-      "Theme customizer, Style: text size, and glass color from neutral to your accent",
-      "Theme customizer, Effects: effect colors from your theme, a slow rainbow, or plain",
-      "Heart themes in the theme list to make favorites, with a Favorites filter, Quick themes on the More tab, and an option to shuffle to a different favorite each day"
+      "Meet your Eggling, a pet that grows as you read",
+      "4 new themes with effects",
+      "Backgrounds, text size and favourite themes"
     ]
   },
   {
     "build": 51,
     "date": "2026-12-02",
     "changes": [
-      "Theme effects now fill the whole screen behind everything: your Library, lists, settings and more. Covers and text always stay on top",
-      "New Effect strength setting: Subtle, Normal or Bold (Appearance, or the customizer's Effects tab). Normal is stronger than before, and on Bold, list and settings cards turn see-through so the effect shows through them",
-      "12 new effects for older themes: falling petals (Sakura Drift), snow (Frostbite), rain and lightning (Thunderstorm), rising embers (Campfire), northern lights (Aurora), floating boba (Bubble Tea), steam (Ramen Night and Espresso), falling code (Matrix), a neon grid (Midnight Arcade), sun rays (Golden Hour), fireflies (Everforest) and stars with shooting stars (Tokyo Night)",
-      "The originals got bigger: more koi, rain and drops on the window, leaves and fizz all the time, sky lanterns, a turning porcelain medallion, drifting stars, rising embers and a bigger lighthouse beam",
-      "Tap anywhere for a little burst that matches your theme: petals, sparks, snow, bubbles, sparkles and more",
-      "All the new effects can be used on your own themes in the theme customizer"
+      "Theme effects fill the whole screen, with a strength setting",
+      "12 new effects for older themes, and tap bursts"
     ]
   },
   {
     "build": 50,
     "date": "2026-12-02",
     "changes": [
-      "Fixed the theme customizer: picking corners (or any Style option) no longer resets the app or loses the colors you were working on",
-      "Style choices are now tried out inside the customizer first: the preview and the customizer itself show them, and Apply style (or saving your theme) puts them on the whole app",
-      "Unsaved changes are kept while Eggiku is open, and the customizer says when you have some. Backing out on purpose drops them",
-      "Undo also covers Style changes"
+      "Fixed the theme customizer resetting the app"
     ]
   },
   {
     "build": 49,
     "date": "2026-12-02",
     "changes": [
-      "New theme customizer (Appearance > Theme customizer, or Make your own on the theme list), with a live preview of your Library using your own covers",
-      "Colors: pick a background, cards, accent, second accent and text color, with separate colors for dark and light mode. Start from any theme or from a cover, and a badge tells you if text is easy to read",
-      "New color picker: a color square and hue slider, a hex code, colors that go well with yours, colors taken from a cover, and recent colors",
-      "Style: Sharp, Soft or Bubbly corners, a glass slider from solid to see-through, a floating or flat tab bar, your font, and compact lists. These change straight away for every theme",
-      "Effects: put any theme's effect (rain, koi, lanterns and more) on your own theme. Effects from themes you haven't unlocked stay locked",
-      "Share: keep several of your own themes and switch with a tap (hold one to edit, copy or delete it). Name each one and give it an icon",
-      "Share themes as a code or a QR code. Scan one in the app, paste a code, or scan the QR with your phone's camera to open it in Eggiku",
-      "Theme packs for your own themes: a home screen icon in your colors, plus a matching avatar backdrop and reader background"
+      "Theme customizer: make, save and share your own themes"
     ]
   },
   {
     "build": 48,
     "date": "2026-12-01",
     "changes": [
-      "History: each entry shows how many chapters of that series you read that day and for how long. Tap it for every chapter with the time you read it and the time spent, and tap a chapter to open it",
-      "Show earlier days in that list goes back through the series' other reading days",
-      "Each day in History shows its totals, like \"Today · 14 chapters · 1h 20m\"",
-      "Times follow your phone's 12- or 24-hour setting"
+      "History shows time and chapters read per series and per day"
     ]
   },
   {
     "build": 47,
     "date": "2026-11-30",
     "changes": [
-      "15 new themes: Library at Midnight, Koi Pond, Rainy Window, Parchment & Quill, Autumn Orchard, Porcelain, Egg Carton, Desert Dusk, Lighthouse, Cherry Cola and Sea Glass, plus Old Arcade, Deep Space Station, Paper Lantern and Volcanic, which you earn by reading",
-      "Theme effects: koi ripples where you tap, rain on the top bar, CRT scanlines, paper grain, falling leaves or fizz while refreshing, a sweeping lighthouse beam, swaying lanterns, heat shimmer, a magma tab highlight, carton-cup category pills, a docking ship when downloads finish, and more. Pauses on battery saver, while the phone is hot, and when animations are off",
-      "Theme packs: picking one of the new themes also switches to its matching app icon, avatar backdrop and reader background (turn off in Appearance to keep yours)",
-      "Night theme: pick a second theme for when dark mode is on",
-      "Theme of the week on the More tab, with Autumn Orchard showing up in the fall",
-      "Show all themes reveals the ones you'd otherwise earn by reading",
-      "New look across the app: settings pages are grouped rounded cards, and sources, extensions, chapters, Updates, History, downloads and migrations are all rounded cards. The series action buttons share one card, the reader's top bar is a frosted sheet with its bottom bar floating, and dialogs frost what's behind them",
-      "Smoother: Eggiku asks for your screen's highest refresh rate (Smooth scrolling in Appearance), the glass blur costs far less to draw, and the screens you use most are precompiled when the app installs",
-      "Auto-scroll and tilt scrolling keep the screen from turning off while they run"
+      "15 new themes with their own effects and matching icons",
+      "Rounded cards across the app",
+      "Smoother scrolling"
     ]
   },
   {
     "build": 46,
     "date": "2026-11-29",
     "changes": [
-      "Fixed migration closing the app as soon as it started searching",
-      "If a migration search ever goes wrong, that series shows as not found instead of the app closing"
+      "Fixed migration closing the app"
     ]
   },
   {
     "build": 45,
     "date": "2026-11-29",
     "changes": [
-      "Migration is faster: 3 series are searched at once, each source gets its best name searched first and stops early on a strong match, and only the top 3 matches have their chapters fetched",
-      "Searches are remembered during a run, and a source that keeps timing out is skipped for the rest of it",
-      "Fixed a bug that took a source's only search result as a perfect match whatever its title was",
-      "Every match gets a confidence score from its title (all its names), whether your read chapters are there, the author and the cover. Sure matches move on their own, borderline ones wait for you, and weak ones count as not found",
-      "Titles in every language are compared properly, and a novel, or a different season, is never taken for the series",
-      "Tracker titles and other names from AniList are searched too when the main title finds nothing strong",
-      "Migration learns from you: matches you skip or replace aren't suggested again, and sources you pick yourself get a small edge",
-      "The compare list and the 'check this match' note show how sure each match is"
+      "Faster, more accurate migration that learns from your choices"
     ]
   },
   {
     "build": 44,
     "date": "2026-11-29",
     "changes": [
-      "Tutorial: More → Tutorial walks you through Eggiku on the real screens, pointing at the actual buttons. Take the whole tour or just one part",
-      "New users (and you, once) get asked if they want the tour",
-      "5 darker, refined themes: Oxblood, Midnight Velvet, Obsidian Jade, Graphite and Smoked Amethyst",
-      "The tab bar is much snappier: the highlight jumps to the tab you touch right away and follows your finger as you slide, no hold needed",
-      "The tab highlight is no longer cut off on Library and More",
-      "The unfolded side rail matches the tab bar: the same floating glass and pill highlight",
-      "Patch notes are filled in for every build, here and on GitHub"
+      "Tutorial on the real screens",
+      "5 darker themes",
+      "Snappier tab bar"
     ]
   },
   {
     "build": 43,
     "date": "2026-11-29",
     "changes": [
-      "Fold sync keeps the newest category move, so series stay in categories like Up next instead of being moved back",
-      "A running background migration shows at the top of the errors screen, with progress, Stop and Review, and stays there with the results until you close it",
-      "Switch for the 'migration done' notification",
-      "Browse → Migrate: hold a source to pick several, or pick every old or missing one, then migrate them all through one setup"
+      "Fold sync keeps category moves",
+      "Background migration progress on the errors screen",
+      "Migrate several sources at once"
     ]
   },
   {
     "build": 42,
     "date": "2026-11-29",
     "changes": [
-      "Background migrations: choose Migrate in background and keep reading while it runs, from the errors screen, a dead source or the dead-series finder",
-      "Already on the migration screen? ⋮ → Finish in background keeps the matches found so far",
-      "Unsure matches wait for you to check. A notification shows progress with a Stop button, and it pauses while the phone is hot",
-      "When it's done: confirm or skip held matches, search the ones it couldn't find, or undo the whole run"
+      "Migrations can run in the background while you read"
     ]
   },
   {
     "build": 41,
     "date": "2026-11-28",
     "changes": [
-      "Global search puts the sharpest cover first, and uses cover size to break near-ties when picking the best source",
-      "Migration uses cover size as a tie-breaker too (chapters and progress still come first) and shows it in the compare list",
-      "Unfolded More tab: avatar across the top, shortcuts on the left, settings list on the right",
-      "Chapters read for over 2 hours (you probably fell asleep) are left out of average and longest read times"
+      "Sharpest cover picked first in search and migration",
+      "Unfolded More tab uses the extra space",
+      "Overnight chapters left out of read times"
     ]
   },
   {
     "build": 40,
     "date": "2026-11-28",
     "changes": [
-      "Hold the tab bar, slide to a tab and let go to switch",
-      "Pick a colour for each category: hold its pill, or tap the dot on the Categories screen (16 swatches or your own hex code). Colours are saved in backups",
-      "Removed the shelves view and press-and-slide in menus"
+      "Hold and slide on the tab bar to switch tabs",
+      "Pick a colour for each category",
+      "Shelves view removed"
     ]
   },
   {
     "build": 39,
     "date": "2026-11-28",
     "changes": [
-      "The Library's ⋮ menu is now a Library tools sheet, grouped and with short descriptions",
-      "Category tabs are colour pills",
-      "Settings → Library: a separate view when unfolded"
+      "Library tools sheet and colour pill category tabs"
     ]
   },
   {
     "build": 38,
     "date": "2026-11-28",
     "changes": [
-      "New More tab: your avatar and rank card with Customize and Rank tree, tiles for this week, your streak and badges, and a shortcut grid with live counts",
-      "Two columns when unfolded",
-      "Downloaded only moved to Settings → Library, and Incognito to Settings → Privacy"
+      "New More tab with your avatar, rank and shortcuts"
     ]
   },
   {
     "build": 37,
     "date": "2026-11-28",
     "changes": [
-      "Universe looks on MangaUpdates first (best for webtoons), then AniList",
-      "It matches alternate titles and near-matches, and searches the series' own source plus your 4 most-used sources",
-      "Spin-offs it couldn't find are listed on the series page with a Find button, and Check Universe now gives a summary"
+      "Universe finds spin-offs more reliably"
     ]
   },
   {
     "build": 36,
     "date": "2026-11-28",
     "changes": [
-      "Rank tree: pick a branch (Chicken, Reader, Cosmic, Deep Sea, Garden or Samurai), finish it, then rebirth for prestige stars",
-      "78 new avatar accessories earned through the rank tree, new rank borders and saved outfits",
-      "Achievements screen: rank tree up top, recently earned, and Ladders, Badges and Secret tabs",
-      "11 new themes: Espresso, Ink & Paper, Matcha Latte, Ramen Night, Sakura Drift, Aurora, Campfire, Bubble Tea, Pocket Pixel, Frostbite and Thunderstorm",
-      "New theme picker with moods, a preview and undo",
-      "Settings redo: a grouped main page with a search bar and your current values, a Sources and accounts page, and reader settings in General, Paged and Webtoon tabs",
-      "Universe finds official sequels and spin-offs and adds the missing ones to your library"
+      "Rank tree with branches, rebirths and 78 avatar accessories",
+      "11 new themes and a new theme picker",
+      "Settings redesigned with search",
+      "Universe adds missing sequels and spin-offs"
     ]
   },
   {
     "build": 35,
     "date": "2026-11-28",
     "changes": [
-      "Read time: every series page shows how long you've spent reading it, with chapters timed, average, longest and last read",
-      "Each chapter in the list shows how long you spent on it, and History shows the series total",
-      "The clock stops when the screen has been untouched for a while (2, 5 or 10 minutes, set in Reader settings). Auto-scroll and tilt count as reading"
+      "Read time on every series and chapter"
     ]
   },
   {
     "build": 34,
     "date": "2026-11-27",
     "changes": [
-      "Cool egg mode: Eggiku watches your phone's temperature while downloading. When it's warm it slows down, when it's hot it pauses until it cools off",
-      "Downloads do far less work per page, so the phone stays cooler and the battery lasts longer",
-      "Smart downloads wait until the phone is idle and skip runs while it's warm",
-      "The download notification updates about once a second instead of constantly",
-      "New defaults: 3 series and 3 pages at a time"
+      "Cool egg mode keeps the phone from overheating while downloading"
     ]
   },
   {
     "build": 33,
     "date": "2026-11-25",
     "changes": [
-      "Reader bottom bar is less crowded: the share and headphones buttons are off. Turn them back on under Reader settings (bottom buttons) and Settings → Music"
+      "Less crowded reader bottom bar"
     ]
   },
   {
     "build": 32,
     "date": "2026-11-25",
     "changes": [
-      "Shelves (Library ⋮ → Shelves): Dropped, Waiting to finish, Quickest to finish, Spin-offs and Rereads",
-      "Drop a series from its page and pick why (art changed, too slow…). If it finishes or gets 20+ new chapters, Eggiku suggests giving it another shot",
-      "Waiting to finish: put ongoing series on the list and get a ping when they finish, with how long the binge takes",
-      "Every series page shows about how long it takes to catch up at your pace, and the day you'd be done",
-      "Reread mode: start a series over without losing your progress. It counts your rereads, and there's a new Rereads achievement",
-      "Universe: link sequels, prequels, spin-offs and side stories to see them in reading order. Once a week Eggiku looks for new spin-offs of what you read most",
-      "More like this (Library ⋮): picks from your unread pile like the series you rated highest, steered by why you dropped things, plus your friends' favourites",
-      "Bulk edit: select series, then ⋮ → Bulk edit for tags, dropped, waiting list and ratings in one go, with one undo. Select by rule picks series for you",
-      "Find duplicates now also catches the same series under another name (look up names on AniList with the globe) or tracked to the same entry, and keeps the copy that updates sooner",
-      "Smart categories can use dropped, waiting and reread, and sort by quickest to finish",
-      "Seasonal app icons: frosty, firework, spring, summer, autumn and pumpkin eggs switch by the date (plus a secret one). Pick an icon yourself to lock it",
-      "Smart auto-scroll in the reader: goes at your usual reading speed, pauses while you touch the screen, with − and + to adjust",
-      "Eggiku checks for a newer build when you open it and asks if you want it"
+      "Shelves, dropping series, a waiting list and binge estimates",
+      "Reread mode and Universe",
+      "More like this and bulk edit",
+      "Seasonal app icons",
+      "Smart auto-scroll",
+      "Update check on launch"
     ]
   },
   {
     "build": 31,
     "date": "2026-11-20",
     "changes": [
-      "Translation with Gemini: paste a free Gemini key in Settings → Reader → Translation and chapters are translated like a scanlation team would, with names and tone kept consistent",
-      "Whole chapters at once: a spinning egg screen shows while the chapter translates, with Skip to start reading right away (quick translations switch to the Gemini ones when they're ready)",
-      "No signal or out of Gemini's free limit? It uses Gemini Nano on your phone instead, then the quick offline translator",
-      "Translated chapters are saved and open instantly, and the next chapter gets translated while you read",
-      "Pages are read straight from their images now, and the little reading guides beside Japanese text (furigana) are skipped"
+      "Translation with Gemini, a whole chapter at a time"
     ]
   },
   {
     "build": 30,
     "date": "2026-11-19",
     "changes": [
-      "Translate is now a toggle: turn it on and every page translates as it comes on screen, then stays translated while you scroll, zoom and turn pages",
-      "Translations are pinned to the page, so they move and zoom with it instead of floating on top",
-      "Text is grouped into whole speech bubbles first, and boxes never overlap each other anymore",
-      "Text size is fitted to each bubble once, so long lines shrink to fit instead of spilling out",
-      "Much faster: only new parts of a page are read, pages you go back to show instantly, and the language models stay loaded",
-      "Bubbles cut off at the screen edge wait until they're fully in view instead of being half-read",
-      "New Translation settings (Settings → Reader): pick a separate font for translations (Comic Neue by default), bold or regular, and which language the raws are in",
-      "Egg Drop has been removed; Share on a series works the way it did before"
+      "Translate is a toggle that keeps working while you scroll",
+      "Translation font settings",
+      "Egg Drop removed"
     ]
   },
   {
     "build": 29,
     "date": "2026-11-19",
     "changes": [
-      "Egg Drop: tap Share on a series to send it to a friend with your stars and a short note. If they use Eggiku, the link opens that exact series",
-      "More → Egg Drops: every series friends have sent you, with new ones marked. Opening a drop from a source you don't have searches your sources for it",
-      "New achievements: an Egg Drops ladder for sending drops, and Got mail for opening your first one",
-      "Fixes from Komikku: global search no longer gets stuck loading, and extensions no longer show updates that came from a different repo",
-      "Stats are safer: restoring a backup can't be undone by the old stats in memory, and a damaged stats log is kept instead of being wiped",
-      "Panel peek can no longer crash the reader",
-      "Search: one card per series with Merged on, showing every source it's on. Compare sources counts chapters and crowns the best one",
-      "Search: Other names also searches the English, romaji and Japanese titles from AniList",
-      "Search: groups like \"English\" or \"Raws\" (plus a built-in Fast ones group), and Tag mode to search a genre across every source that has it",
-      "Search: filters for language, status, not in my library and minimum chapters, plus matches from your library, history and Egg Drops at the top",
-      "Search: each source gets a time limit, the fastest answers show first, and sources that keep failing sit out for a day (Settings → Browse)",
-      "Find by picture: the picture button in search, or share a screenshot to Eggiku, finds which series it's from",
-      "Repo health (Settings → Browse, or the heart button on the repos screen) shows repos that are down, slow or abandoned",
-      "Extensions update themselves in the background on Wi-Fi (Settings → Browse)",
-      "Reader: Panel by panel button for paged reading zooms panel to panel, and Translate page puts a translation over raw pages, all on your phone",
-      "Fold sync: keep library and progress the same on every phone through one file in Google Drive (Settings → Data and storage → Sync)",
-      "Egg hunt: six golden eggs are hidden around Eggiku. Hints are in Achievements"
+      "Global search overhaul: merged results, other names, groups, filters",
+      "Find a series by picture",
+      "Repo health and extension auto-update",
+      "Panel by panel reading and page translation",
+      "Fold sync through Google Drive",
+      "Egg hunt"
     ]
   },
   {
     "build": 28,
     "date": "2026-11-15",
     "changes": [
-      "Reader: a headphones button in the bottom bar opens the audio output picker, so you can switch to your AirPods or other Bluetooth headphones without leaving Eggiku",
-      "Settings → Music → Audio output: open the picker, hide the reader button, or jump to Bluetooth settings to pair something new",
-      "Stats are split into clear cards, with a compact streak, a 7-day strip and the calendar when you want it",
-      "Avatars: an egg avatar editor, a friend card to share and compare, unlocks from achievements, rank XP and borders",
-      "Your avatar card is in the More tab",
-      "Reader extras: page tint (the menus take on the page's colours), tilt to scroll, a spoiler shield, and an egg timer for reading sessions with a weekly egg carton",
-      "Fixed the music player jumping up, library updates failing on the first download, and crashes from page tint and sharpening"
+      "Switch headphones from the reader",
+      "Avatars and friend cards",
+      "Page tint, tilt to scroll, spoiler shield and egg timer"
     ]
   },
   {
     "build": 27,
     "date": "2026-11-13",
     "changes": [
-      "Patch notes: after an update you see everything new since the last version you opened, even if you skipped a few",
-      "Settings → About → What's new now shows every Eggiku update"
+      "Patch notes after every update"
     ]
   },
   {
     "build": 26,
     "date": "2026-11-13",
     "changes": [
-      "Smart tab in the Library: ready-made smart categories (Ready to binge, Nearly caught up, Dropped?, Stalled, Finished but never read, Top shelf, Fresh, Ready for offline) plus your own, built from rules. Nothing ever moves out of your categories",
-      "Your own coloured tags on series, shown on covers. Search #tagname in the Library to find them",
-      "Star rating and tags now sit right under the cover; a reading timeline on series pages",
-      "Reader: chapter-end card with time spent, streak and a bookmark button",
-      "Reader: hold a page to pop the panel up; let go to close it",
-      "Reader: about how many minutes are left in the chapter, a glow on the last page, page-turn vibration",
-      "Stats: genre breakdown, reading speed, and a monthly Wrapped notification",
-      "Compare achievements with a friend using a code",
-      "Glass look on pop-up sheets, three new hidden themes, app icon choices and app fonts",
-      "Browse: source speed test, recent and saved searches",
-      "Undo after marking read or deleting downloads on series pages and in Updates"
+      "Smart categories and your own tags",
+      "Reader: chapter-end card, panel peek and time left",
+      "More stats, friend compare and new themes",
+      "Undo for mark read and delete"
     ]
   },
   {
     "build": 25,
     "date": "2026-11-12",
     "changes": [
-      "Achievement ladders with lots of small tiers, counting all your reading history",
-      "18 badges plus 5 secret ones, and a shareable achievements card",
-      "Reworked sharpening that's much easier to see"
+      "Achievements and badges",
+      "Easier-to-see sharpening"
     ]
   },
   {
     "build": 24,
     "date": "2026-11-12",
     "changes": [
-      "Live sharpening and full-resolution long strip pages for sharper zoom (separate for folded and unfolded)",
-      "One-hand mode and a skipped chapter warning in the reader",
-      "Migrations: best source pick with side-by-side comparison, unsure matches held back, chapter numbering lined up, move a whole source at once, nudges when a series keeps failing",
-      "Star ratings, Top shelf, Dead series finder, achievements, Wrapped card you can save, smart downloads",
-      "The egg intro now plays on every phone"
+      "Live sharpening and sharper zoom",
+      "One-hand mode and skipped chapter warning",
+      "Better migrations, star ratings and smart downloads"
     ]
   },
   {
     "build": 23,
     "date": "2026-11-12",
     "changes": [
-      "Fixed Find duplicates closing the app",
-      "Fixed Settings closing the app with the phone unfolded",
-      "Egg intro animation when the app opens"
+      "Egg intro animation",
+      "Crash fixes"
     ]
   },
   {
     "build": 22,
     "date": "2026-11-12",
     "changes": [
-      "Eggiku updates in More: see your build against the newest one and install it in one tap",
-      "Find duplicates: keeps the one you've read most and merges progress, with undo",
-      "Migration preview, report and Undo last migration",
-      "Send your latest backup straight to Google Drive"
+      "Update Eggiku from the More tab",
+      "Find duplicates",
+      "Migration preview and undo",
+      "Back up straight to Google Drive"
     ]
   },
   {
     "build": 21,
     "date": "2026-11-12",
     "changes": [
-      "Home screen widget with your streak, weekly goal and continue-reading covers",
-      "Cooking shelf and \"cook until X new chapters\"",
-      "Continue reading: swipe to skip, plus nudges for series you binged then dropped",
-      "Quick sort your library into categories, share a series with a friend, two more hidden themes"
+      "Home screen widget",
+      "Cooking shelf and continue-reading nudges"
     ]
   },
   {
     "build": 20,
     "date": "2026-11-12",
     "changes": [
-      "Each extension's info page has a switch to mark it as 18+ or not yourself, and the egg, the lists and global search all follow it"
+      "Mark any extension as 18+ yourself"
     ]
   },
   {
     "build": 19,
     "date": "2026-11-12",
     "changes": [
-      "The 18+ egg in Browse: a whole egg hides 18+ sources everywhere, including global search; a cracked egg spilling its yolk shows them",
-      "New tab icons for Library (a bookcase with an egg), Updates (a bell with a sparkle) and Browse, each with its own little animation",
-      "Hidden theme: Glib Glorb. A starfield, shooting stars and alien tab icons, if you can find how to unlock it",
-      "Cook timer on series pages: let a series cook for 2 weeks to 12 months, then it comes back to Continue reading",
-      "Little animations all over: buttons squish, switches pop, the heart and bookmark bounce. All skipped when system animations are off",
-      "Music picks back up when you return to the reader",
-      "Migration sets categories last and checks they stuck"
+      "18+ egg in Browse hides 18+ sources",
+      "New tab icons",
+      "Hidden Glib Glorb theme",
+      "Cook timer and small animations everywhere"
     ]
   },
   {
     "build": 16,
     "date": "2026-11-12",
     "changes": [
-      "Reading music: a floating mini player in the reader, playlists per series or category, pause when you leave and a sleep fade (Settings → Music)",
-      "Reading stats: a day-by-day log, streaks with freezes, a 12-week heatmap, a weekly goal and shareable week, month and year recaps",
-      "Backup health: a status for your backups, plain-language alerts when one fails, and restore straight from the Drive copy",
-      "Lock categories behind your fingerprint or PIN",
-      "Clearer banners for extensions that are gone, with the reason and how to fix it, and warnings for failing sources",
-      "Side padding in the reader is saved separately for folded and unfolded",
-      "The Eggiku egg replaces the old Komikku picture on notifications",
-      "Google Drive sync turns itself off instead of failing when it can't work"
+      "Reading music player",
+      "Reading stats, streaks and recaps",
+      "Backup health and category locks",
+      "Separate side padding for folded and unfolded"
     ]
   },
   {
     "build": 12,
     "date": "2026-11-11",
     "changes": [
-      "Bubbly look: rounder corners everywhere and pill-shaped category tabs; selection bars always show each button's name",
-      "Continue reading row at the top of the Library: tap to pick up where you left off, hold to open the series",
-      "More Library filters: ongoing, on hiatus or cancelled, source not installed, not read in 30 days, no new chapters in 6 months, plus genre chips",
-      "Saved filters: save a set of filters under a name and switch between them in one tap",
-      "Clearer messages when a source is blocked, gone, rate limited or down",
-      "Grid/list switch on the Library toolbar, Undo after removing or marking read, and bigger badges",
-      "Settings hides Connections and Advanced until you turn on Show advanced settings",
-      "Backups: last and next backup time, a backup history you can restore or share from, and a copy of every backup to Google Drive (no sign-in needed)",
-      "Pick how many automatic backups to keep; identical backups are skipped",
-      "Scheduled dark mode: dark between the evening and morning hours you choose",
-      "Theme editor: make your own colours on the Custom theme, and share themes as a code"
+      "Bubbly look",
+      "Continue reading row",
+      "More library filters and saved filters",
+      "Better backups and scheduled dark mode",
+      "Make and share your own theme"
     ]
   },
   {
     "build": 5,
     "date": "2026-11-11",
     "changes": [
-      "The logo is now a white egg with a book cut-out on black, on the app icon, splash screen and notifications"
+      "New logo: a white egg with a book cut-out"
     ]
   },
   {
     "build": 4,
     "date": "2026-11-11",
     "changes": [
-      "Glass look: see-through, blurred top bars and a floating tab bar tinted with your theme (Settings → Appearance)",
-      "Hold any icon button to see what it does",
-      "New Eggiku logo, splash screen and notification icon"
+      "Glass look",
+      "Hold any button to see what it does",
+      "New logo and splash screen"
     ]
   },
   {
     "build": 3,
     "date": "2026-11-11",
     "changes": [
-      "8 new themes: Dracula, Gruvbox, Tokyo Night, Rosé Pine, Everforest, Kanagawa, One Dark and Solarized, each in light and dark",
-      "The reader and splash screen match your theme too"
+      "8 new themes",
+      "Reader and splash match your theme"
     ]
   },
   {
     "build": 2,
     "date": "2026-11-11",
     "changes": [
-      "Eggiku is its own app now: it installs next to Komikku instead of replacing it",
-      "Every build is signed and published on GitHub, ready to download"
+      "Eggiku installs next to Komikku",
+      "Every build is published on GitHub"
     ]
   }
 ]
