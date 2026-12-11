@@ -71,6 +71,13 @@ fun List<ChapterList.Item>.getNextUnread(manga: Manga): Chapter? {
 fun eggikuResumeChapter(readingOrder: List<Chapter>, lastReadId: Long?): Chapter? {
     val at = lastReadId?.let { id -> readingOrder.indexOfFirst { it.id == id } } ?: -1
     if (at < 0) return readingOrder.firstOrNull { !it.read }
+    // KMK -->
+    // Looking back at an older chapter (skimming a filler, checking a scene) doesn't move you back:
+    // with chapters already read further on, Resume carries on after the furthest one read. Rereads
+    // still work, since Reread mode marks the chapters unread again.
+    val furthest = readingOrder.indexOfLast { it.read }
+    if (furthest > at) return readingOrder.drop(furthest + 1).firstOrNull { !it.read }
+    // KMK <--
     val last = readingOrder[at]
     if (!last.read) return last
     return readingOrder.drop(at + 1).firstOrNull { !it.read }

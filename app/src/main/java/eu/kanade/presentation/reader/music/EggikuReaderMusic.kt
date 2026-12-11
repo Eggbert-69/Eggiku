@@ -119,9 +119,9 @@ fun EggikuReaderMusic(
     var peek by remember { mutableStateOf(0) }
     LaunchedEffect(peek) {
         if (peek == 0) return@LaunchedEffect
-        state.shown = true
-        delay(PEEK_MILLIS)
-        if (!menuNow) state.shown = false
+        // The player no longer pops up over the page by itself: it shows with the reader menu (or always,
+        // with "Always show"), so reading isn't interrupted every time a song or chapter starts
+        if (menuNow) state.shown = true
     }
 
     // Auto-start once per reading session
@@ -209,5 +209,4 @@ fun EggikuReaderMusicPlayer(
     )
 }
 
-private const val PEEK_MILLIS = 4_000L
 // KMK <--
