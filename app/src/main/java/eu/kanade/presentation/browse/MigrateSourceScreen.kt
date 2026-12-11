@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDownward
@@ -59,6 +60,7 @@ import tachiyomi.presentation.core.components.BadgeGroup
 import tachiyomi.presentation.core.components.FastScrollLazyColumn
 import tachiyomi.presentation.core.components.material.Icon
 import tachiyomi.presentation.core.components.material.IconButton
+import tachiyomi.presentation.core.components.material.eggikuGuiRow
 import tachiyomi.presentation.core.components.material.eggikuHeaderColor
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -246,24 +248,25 @@ private fun MigrateSourceList(
                 contentPadding = PaddingValues(top = searchBoxHeight),
                 // KMK <--
             ) {
-                items(
-                    items = list
-                        // KMK -->
-                        .filter {
-                            !filterObsoleteSource ||
-                                (
-                                    it.first.installedExtension?.isObsolete != false &&
-                                        (!isHentaiEnabled || it.first.id !in eHentaiSourceIds)
-                                    )
-                        },
-                    // KMK <--
-                    key = { (source, _) -> "migrate-${source.id}" },
-                ) { (source, count) ->
+                // KMK -->
+                val shown = list.filter {
+                    !filterObsoleteSource ||
+                        (
+                            it.first.installedExtension?.isObsolete != false &&
+                                (!isHentaiEnabled || it.first.id !in eHentaiSourceIds)
+                            )
+                }
+                // KMK <--
+                itemsIndexed(
+                    items = shown,
+                    key = { _, (source, _) -> "migrate-${source.id}" },
+                ) { index, (source, count) ->
                     MigrateSourceItem(
                         // KMK -->
                         // modifier = Modifier.animateItem(),
                         modifier = Modifier.animateItemFastScroll()
-                            .padding(end = MaterialTheme.padding.small),
+                            .padding(end = MaterialTheme.padding.small)
+                            .eggikuGuiRow(index, shown.size),
                         // KMK <--
                         source = source,
                         count = count,

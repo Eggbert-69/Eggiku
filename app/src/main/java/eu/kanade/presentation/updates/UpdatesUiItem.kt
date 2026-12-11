@@ -69,6 +69,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.Icon
 import tachiyomi.presentation.core.components.material.IconButton
+import tachiyomi.presentation.core.components.material.eggikuGuiRow
 import tachiyomi.presentation.core.components.material.eggikuListCard
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
@@ -113,6 +114,28 @@ internal fun LazyListScope.updatesUiItems(
     onUpdateSwipe: (UpdatesItem, LibraryPreferences.ChapterSwipeAction) -> Unit,
     // KMK <--
 ) {
+    // KMK -->
+    // Where each shown row sits in its day, so a GUI can join a day's rows into one panel
+    val rowPlace = HashMap<UpdatesUiModel, Pair<Int, Int>>()
+    run {
+        var group = mutableListOf<UpdatesUiModel>()
+        fun flush() {
+            group.forEachIndexed { i, m -> rowPlace[m] = i to group.size }
+            group = mutableListOf()
+        }
+        uiModels.forEach { m ->
+            when (m) {
+                is UpdatesUiModel.Header -> flush()
+                is UpdatesUiModel.Item -> {
+                    val shown = m is UpdatesUiModel.Leader ||
+                        expandedState.contains(m.item.update.groupByDateAndManga())
+                    if (shown) group.add(m)
+                }
+            }
+        }
+        flush()
+    }
+    // KMK <--
     items(
         items = uiModels,
         contentType = {
@@ -152,7 +175,10 @@ internal fun LazyListScope.updatesUiItems(
                 ) {
                     // KMK <--
                     UpdatesUiItem(
-                        modifier = Modifier.animateItemFastScroll().eggikuListCard(),
+                        modifier = Modifier.animateItemFastScroll().let { m ->
+                            val (index, count) = rowPlace[item] ?: (0 to 1)
+                            m.eggikuGuiRow(index, count) { eggikuListCard() }
+                        },
                         update = updatesItem.update,
                         selected = updatesItem.selected,
                         readProgress = updatesItem.update.lastPageRead

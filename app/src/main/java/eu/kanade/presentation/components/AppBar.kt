@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -164,6 +165,19 @@ fun AppBar(
         EggikuGuiTabHeader(gui = gui, modifier = modifier, titleContent = titleContent, actions = actions)
         return
     }
+    // Pages you go into (settings, downloads, migration, extensions...) get the GUI's own bar too
+    if (gui != EggikuGui.CUSTOM && !isActionMode && navigateUp != null && backgroundColor == null) {
+        EggikuGuiSubBar(
+            gui = gui,
+            modifier = modifier,
+            titleContent = titleContent,
+            navigateUp = navigateUp,
+            navigationIcon = navigationIcon,
+            goHome = goHome,
+            actions = actions,
+        )
+        return
+    }
     // Top bar look from the theme customizer; screens that pick their own bar color keep it
     val scheme = MaterialTheme.colorScheme
     val topBar = if (backgroundColor == null && !isActionMode) LocalEggikuTopBar.current else EggikuTopBarStyle.FROSTED
@@ -246,6 +260,82 @@ fun AppBar(
  * A GUI's header for the main tabs. Floating Islands: a big bold title with the buttons in a glass
  * capsule. Aurora: a bold title with a frosted capsule.
  */
+/**
+ * A GUI's bar for pages you go into. Floating Islands: a glass back button, a bold title and the
+ * buttons in a glass capsule. Aurora: everything in one frosted capsule floating under the status bar.
+ */
+@Composable
+private fun EggikuGuiSubBar(
+    gui: EggikuGui,
+    modifier: Modifier,
+    titleContent: @Composable () -> Unit,
+    navigateUp: () -> Unit,
+    navigationIcon: ImageVector?,
+    goHome: (() -> Boolean?)?,
+    actions: @Composable RowScope.() -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val fade = Modifier.background(
+        Brush.verticalGradient(
+            0f to colors.background.copy(alpha = 0.94f),
+            0.8f to colors.background.copy(alpha = 0.6f),
+            1f to Color.Transparent,
+        ),
+    )
+    val titleStyle = MaterialTheme.typography.titleLarge.copy(
+        fontWeight = FontWeight.ExtraBold,
+        color = colors.onBackground,
+    )
+    val back: @Composable () -> Unit = {
+        IconButton(onClick = navigateUp) { UpIcon(navigationIcon = navigationIcon) }
+        goHome?.let {
+            IconButton(onClick = { it.invoke() }) { UpIcon(navigationIcon = Icons.Filled.Home) }
+        }
+    }
+    when (gui) {
+        EggikuGui.AURORA -> Box(
+            modifier = modifier
+                .fillMaxWidth()
+                .then(fade)
+                .statusBarsPadding()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp)
+                    .glass(shape = CircleShape)
+                    .padding(horizontal = 4.dp),
+            ) {
+                back()
+                Box(modifier = Modifier.weight(1f).padding(start = 4.dp)) {
+                    ProvideTextStyle(titleStyle.copy(fontSize = 18.sp)) { titleContent() }
+                }
+                actions()
+            }
+        }
+        else -> Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = modifier
+                .fillMaxWidth()
+                .then(fade)
+                .statusBarsPadding()
+                .padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+        ) {
+            Row(modifier = Modifier.glass(shape = CircleShape)) { back() }
+            Box(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                ProvideTextStyle(titleStyle) { titleContent() }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.glass(shape = CircleShape),
+                content = actions,
+            )
+        }
+    }
+}
+
 @Composable
 private fun EggikuGuiTabHeader(
     gui: EggikuGui,

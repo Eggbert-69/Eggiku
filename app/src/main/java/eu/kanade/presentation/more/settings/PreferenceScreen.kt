@@ -23,9 +23,12 @@ import eu.kanade.presentation.more.settings.widget.PreferenceGroupHeader
 import kotlinx.coroutines.delay
 import tachiyomi.presentation.core.components.ScrollbarLazyColumn
 import tachiyomi.presentation.core.components.material.EggikuCorners
+import tachiyomi.presentation.core.components.material.EggikuGui
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
 import tachiyomi.presentation.core.components.material.eggikuCardAlpha
+import tachiyomi.presentation.core.components.material.eggikuGui
+import tachiyomi.presentation.core.components.material.eggikuGuiRow
 import kotlin.time.Duration.Companion.seconds
 
 /**
@@ -120,6 +123,11 @@ fun EggikuPreferenceCard(
 ) {
     if (!LocalGlassEnabled.current) {
         content()
+        return
+    }
+    // Floating Islands: separate floating cards; Aurora: one frosted panel per group
+    if (eggikuGui != EggikuGui.CUSTOM) {
+        Box(modifier = modifier.fillMaxWidth().eggikuGuiRow(index, count)) { content() }
         return
     }
     val big = LocalEggikuCorners.current.card + 4.dp
