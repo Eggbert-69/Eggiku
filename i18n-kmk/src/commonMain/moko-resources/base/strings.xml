@@ -2342,6 +2342,11 @@
     <string name="look_mode_dark">Dark</string>
     <string name="look_mode_amoled">AMOLED</string>
     <string name="look_filter_animated">Animated</string>
+    <string name="look_mix">Mix</string>
+    <string name="look_mix_summary">Pick a GUI for each part of the app. The tab bar follows the Library.</string>
+    <string name="look_mix_name">Mix</string>
+    <string name="look_mix_arrows_hint">The arrows change the screen you're previewing</string>
+    <string name="look_part_title">Title page</string>
     <string name="look_motion">Motion</string>
     <string name="look_motion_full">Full</string>
     <string name="look_motion_calm">Calm</string>

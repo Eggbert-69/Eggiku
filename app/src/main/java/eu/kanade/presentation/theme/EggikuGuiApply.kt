@@ -8,14 +8,15 @@ import eu.kanade.domain.ui.model.setAppCompatDelegateThemeMode
 import tachiyomi.presentation.core.components.material.EggikuBackgroundStyle
 import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuGui
+import tachiyomi.presentation.core.components.material.EggikuGuiMix
 import tachiyomi.presentation.core.components.material.EggikuTopBarStyle
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
 // KMK -->
 
-/** The GUI on screen now */
-fun UiPreferences.effectiveGui(): EggikuGui = eggikuGui().get()
+/** The GUI on screen now; with Mix on, the Library's (it also sets the tab bar, Updates and More) */
+fun UiPreferences.effectiveGui(): EggikuGui = eggikuGuiMix()?.library ?: eggikuGui().get()
 
 /** True black when dark: the setting, or a GUI that's true black on every theme */
 fun UiPreferences.eggikuTrueBlack(): Boolean = themeDarkAmoled().get() || effectiveGui().look?.trueBlack == true
@@ -40,6 +41,18 @@ object EggikuGuiApply {
         if (prefs.backgroundStyle().get() != EggikuBackgroundStyle.PICTURE) {
             prefs.backgroundStyle().set(if (look.mesh) EggikuBackgroundStyle.MESH else EggikuBackgroundStyle.PLAIN)
         }
+    }
+
+    /**
+     * Saves Look > Mix. With [mix] on, the Library's GUI sets the app-wide finish, the same as picking it
+     * alone; turning Mix off goes back to [single].
+     */
+    fun pickMix(mixOn: Boolean, mix: EggikuGuiMix, single: EggikuGui) {
+        prefs.eggikuGuiMixRaw().set(mix.encode())
+        prefs.eggikuGuiMixOn().set(mixOn)
+        pick(if (mixOn) mix.library else single)
+        // The arrows' GUI stays what you last picked, so turning Mix off returns to it
+        prefs.eggikuGui().set(single)
     }
 
     /** Switches light or dark for the GUI and redraws [activity] */
@@ -69,6 +82,8 @@ object EggikuGuiApply {
         glassTint: Int,
         topBar: EggikuTopBarStyle,
     ) {
+        // A mix is picked on purpose, part by part; the customizer only changes the finish
+        if (prefs.eggikuGuiMixOn().get()) return
         val look = prefs.eggikuGui().get().look ?: return
         val same = corners == look.corners &&
             glass &&

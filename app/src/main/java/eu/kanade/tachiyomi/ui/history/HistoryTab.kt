@@ -44,6 +44,8 @@ import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.i18n.MR
+import tachiyomi.presentation.core.components.material.EggikuGuiFor
+import tachiyomi.presentation.core.components.material.EggikuGuiPart
 import tachiyomi.presentation.core.components.material.LocalGlibGlorb
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -92,8 +94,14 @@ data object HistoryTab : Tab {
     }
     // SY <--
 
+    // KMK -->
+    // Look > Mix can give this part of the app its own GUI
     @Composable
-    override fun Content() {
+    override fun Content() = EggikuGuiFor(EggikuGuiPart.HISTORY) { EggikuContent() }
+
+    @Composable
+    private fun EggikuContent() {
+        // KMK <--
         val navigator = LocalNavigator.currentOrThrow
         val context = LocalContext.current
         val screenModel = rememberScreenModel { HistoryScreenModel() }

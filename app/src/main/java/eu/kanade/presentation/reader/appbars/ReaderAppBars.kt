@@ -80,8 +80,10 @@ import kotlinx.collections.immutable.ImmutableSet
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.EggikuGui
+import tachiyomi.presentation.core.components.material.EggikuGuiPart
 import tachiyomi.presentation.core.components.material.EggikuReaderMenuMotion
 import tachiyomi.presentation.core.components.material.GlassDefaults
+import tachiyomi.presentation.core.components.material.LocalEggikuGuiMix
 import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
 import tachiyomi.presentation.core.components.material.eggikuGui
@@ -238,7 +240,8 @@ fun ReaderAppBars(
     // One-hand mode moves the title bar and the chapter slider down to the bottom, in thumb reach
     val effectiveNavBarType = if (oneHandMode) NavBarType.Bottom else navBarType
     // A GUI's own reader menus (Floating Islands, Aurora); one-hand mode keeps the usual ones
-    val gui = eggikuGui
+    // Look > Mix can give the reader its own GUI
+    val gui = LocalEggikuGuiMix.current?.get(EggikuGuiPart.READER) ?: eggikuGui
     val guiMenus = gui != EggikuGui.CUSTOM && !oneHandMode
     val readerPreferences = remember { Injekt.get<ReaderPreferences>() }
     val slotsRaw by remember { readerPreferences.eggikuReaderSlots() }.collectAsState()

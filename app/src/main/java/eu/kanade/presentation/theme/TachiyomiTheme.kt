@@ -159,6 +159,7 @@ import tachiyomi.presentation.core.components.material.LocalEggikuCompactLists
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.LocalEggikuFlatTabBar
 import tachiyomi.presentation.core.components.material.LocalEggikuGui
+import tachiyomi.presentation.core.components.material.LocalEggikuGuiMix
 import tachiyomi.presentation.core.components.material.LocalEggikuMatte
 import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.material.LocalEggikuTexture
@@ -231,6 +232,7 @@ private fun GlassProvider(content: @Composable () -> Unit) {
     val matte = remember(isDark) { uiPreferences.effectiveTheme(isDark).isMatte }
     // The picked GUI (Settings > Appearance > GUI) sets the look; Custom uses the customizer's Style
     val gui = remember { uiPreferences.effectiveGui() }
+    val guiMix = remember { uiPreferences.eggikuGuiMix() }
     val guiLook = gui.look
     // Super battery saver swaps glass for solid panels and stops animations
     val superSaver = rememberSuperSaver()
@@ -294,6 +296,7 @@ private fun GlassProvider(content: @Composable () -> Unit) {
         LocalEggikuMatte provides matte,
         LocalEggikuTexture provides texture,
         LocalEggikuGui provides gui,
+        LocalEggikuGuiMix provides guiMix,
     ) {
         EggikuEffectsProvider { GlassContent(glassEnabled, corners, guiLook?.serif == true, content) }
     }

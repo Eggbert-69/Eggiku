@@ -119,6 +119,8 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
+import tachiyomi.presentation.core.components.material.EggikuGuiFor
+import tachiyomi.presentation.core.components.material.EggikuGuiPart
 import tachiyomi.presentation.core.screens.LoadingScreen
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -138,8 +140,14 @@ class MangaScreen(
 
     override fun onProvideAssistUrl() = assistUrl
 
+    // KMK -->
+    // Look > Mix can give this part of the app its own GUI
     @Composable
-    override fun Content() {
+    override fun Content() = EggikuGuiFor(EggikuGuiPart.TITLE) { EggikuContent() }
+
+    @Composable
+    private fun EggikuContent() {
+        // KMK <--
         if (!ifSourcesLoaded()) {
             LoadingScreen()
             return

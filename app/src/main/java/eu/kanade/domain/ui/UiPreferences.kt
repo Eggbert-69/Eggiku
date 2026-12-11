@@ -18,6 +18,7 @@ import tachiyomi.presentation.core.components.material.EggikuCorners
 import tachiyomi.presentation.core.components.material.EggikuEffectColors
 import tachiyomi.presentation.core.components.material.EggikuEffectStrength
 import tachiyomi.presentation.core.components.material.EggikuGui
+import tachiyomi.presentation.core.components.material.EggikuGuiMix
 import tachiyomi.presentation.core.components.material.EggikuMotion
 import tachiyomi.presentation.core.components.material.EggikuMotionLevel
 import tachiyomi.presentation.core.components.material.EggikuMotionLook
@@ -258,6 +259,16 @@ class UiPreferences(
         // A pick from the first GUI update carries over
         EggikuGui.fromLegacy(preferenceStore.getString("eggiku_gui", "").get()),
     )
+
+    /** Look > Mix: a different GUI for Library, Browse, History, title pages and the reader */
+    fun eggikuGuiMixOn() = preferenceStore.getBoolean("eggiku_gui_mix_on", false)
+
+    /** Look > Mix picks, saved as PART:GUI pairs */
+    fun eggikuGuiMixRaw() = preferenceStore.getString("eggiku_gui_mix", "")
+
+    /** The mix in use, or null when Mix is off */
+    fun eggikuGuiMix(): EggikuGuiMix? =
+        if (eggikuGuiMixOn().get()) EggikuGuiMix.decode(eggikuGuiMixRaw().get(), eggikuGui().get()) else null
 
     /** The "pick your new look" prompt was shown (or onboarding already asked) */
     fun eggikuGuiAsked() = preferenceStore.getBoolean(Preference.appStateKey("eggiku_gui_asked"), false)

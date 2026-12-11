@@ -1,6 +1,7 @@
 package eu.kanade.presentation.more.settings.screen.appearance
 
 import android.app.Activity
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -55,6 +56,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -112,6 +114,8 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.EggikuGui
+import tachiyomi.presentation.core.components.material.EggikuGuiMix
+import tachiyomi.presentation.core.components.material.EggikuGuiPart
 import tachiyomi.presentation.core.components.material.EggikuMotionLevel
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.glass
@@ -162,7 +166,12 @@ private const val SAMPLE_SIZE = 12
 private const val SAMPLE_SOURCES = 6
 
 /** The four screens the preview swipes through */
-private enum class LookPage { LIBRARY, READER, HISTORY, BROWSE }
+private enum class LookPage(val part: EggikuGuiPart) {
+    LIBRARY(EggikuGuiPart.LIBRARY),
+    READER(EggikuGuiPart.READER),
+    HISTORY(EggikuGuiPart.HISTORY),
+    BROWSE(EggikuGuiPart.BROWSE),
+}
 
 /** A theme family row on the Look screen */
 private data class LookFamily(val title: String, val themes: List<AppTheme>)
@@ -197,6 +206,12 @@ class EggikuLookScreen : Screen() {
         }
         val styles = EggikuGui.styles
         var guiIndex by rememberSaveable { mutableIntStateOf(styles.indexOf(currentGui).coerceAtLeast(0)) }
+        // Mix: a GUI per part of the app, off until you turn it on
+        val startMixOn = remember { prefs.eggikuGuiMixOn().get() }
+        val startMix = remember { EggikuGuiMix.decode(prefs.eggikuGuiMixRaw().get(), currentGui) }
+        var mixOn by rememberSaveable { mutableStateOf(startMixOn) }
+        var mixRaw by rememberSaveable { mutableStateOf(startMix.encode()) }
+        val mix = EggikuGuiMix.decode(mixRaw, currentGui)
         var themeName by rememberSaveable { mutableStateOf(currentTheme.name) }
         var mode by rememberSaveable { mutableStateOf(startMode) }
         var matteOnly by rememberSaveable { mutableStateOf(false) }
@@ -208,7 +223,21 @@ class EggikuLookScreen : Screen() {
 
         val gui = styles[guiIndex]
         val theme = AppTheme.entries.firstOrNull { it.name == themeName } ?: currentTheme
-        val changed = gui != currentGui || theme != currentTheme || mode != startMode
+        val mixChanged = mixOn != startMixOn || (mixOn && mix != startMix)
+        val changed = gui != currentGui || theme != currentTheme || mode != startMode || mixChanged
+        fun guiFor(page: LookPage): EggikuGui = if (!mixOn) {
+            gui
+        } else {
+            mix[page.part]
+        }
+        fun cycle(page: LookPage, step: Int) {
+            if (mixOn) {
+                val now = styles.indexOf(mix[page.part]).coerceAtLeast(0)
+                mixRaw = mix.with(page.part, styles[(now + step + styles.size) % styles.size]).encode()
+            } else {
+                guiIndex = (guiIndex + step + styles.size) % styles.size
+            }
+        }
 
         // Opening the Look screen counts as having been asked, for updates and new users alike
         LaunchedEffect(Unit) {
@@ -252,7 +281,11 @@ class EggikuLookScreen : Screen() {
                 prefs.appTheme().set(theme)
                 EggikuThemePacks.apply(context, theme)
             }
-            if (gui != currentGui) EggikuGuiApply.pick(gui)
+            if (mixChanged) {
+                EggikuGuiApply.pickMix(mixOn, mix, gui)
+            } else if (gui != currentGui) {
+                EggikuGuiApply.pick(gui)
+            }
             EggikuGuiApply.restart(context as? Activity)
         }
 
@@ -263,13 +296,14 @@ class EggikuLookScreen : Screen() {
 
         val preview: @Composable (Modifier, Boolean) -> Unit = { modifier, wide ->
             LookPreviewPane(
-                gui = gui,
+                guiFor = ::guiFor,
+                mixOn = mixOn,
                 theme = theme,
                 mode = mode,
                 sample = sample,
                 changed = changed,
-                onPrevious = { guiIndex = (guiIndex + styles.size - 1) % styles.size },
-                onNext = { guiIndex = (guiIndex + 1) % styles.size },
+                onPrevious = { cycle(it, -1) },
+                onNext = { cycle(it, 1) },
                 onUse = ::use,
                 wide = wide,
                 modifier = modifier,
@@ -301,6 +335,19 @@ class EggikuLookScreen : Screen() {
         }
         val motion: @Composable () -> Unit = {
             LookMotionRow(level = level, onLevel = { prefs.eggikuMotionLevel().set(it) })
+        }
+        val mixRows: @Composable () -> Unit = {
+            LookMixRows(
+                mixOn = mixOn,
+                onMixOn = { on ->
+                    // The first time, every part starts on the GUI you're looking at
+                    if (on && !startMixOn && mixRaw == startMix.encode()) mixRaw = EggikuGuiMix.all(gui).encode()
+                    mixOn = on
+                },
+                mix = mix,
+                styles = styles,
+                onPick = { part, picked -> mixRaw = mix.with(part, picked).encode() },
+            )
         }
 
         Scaffold(
@@ -347,6 +394,7 @@ class EggikuLookScreen : Screen() {
                             contentPadding = PaddingValues(vertical = 12.dp),
                             verticalArrangement = Arrangement.spacedBy(14.dp),
                         ) {
+                            item { mixRows() }
                             item { controls() }
                             items(families, key = { it.title }) { familyRow(it) }
                             item { motion() }
@@ -359,6 +407,7 @@ class EggikuLookScreen : Screen() {
                         verticalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         item { preview(Modifier.fillMaxWidth().padding(top = 8.dp), false) }
+                        item { mixRows() }
                         item { controls() }
                         items(families, key = { it.title }) { familyRow(it) }
                         item { motion() }
@@ -378,13 +427,14 @@ private fun guiTitle(gui: EggikuGui): String = gui.title()
 /** The big preview: arrows for the GUI, a swipeable phone, dots, names and Use */
 @Composable
 private fun LookPreviewPane(
-    gui: EggikuGui,
+    guiFor: (LookPage) -> EggikuGui,
+    mixOn: Boolean,
     theme: AppTheme,
     mode: LookMode,
     sample: LookSample,
     changed: Boolean,
-    onPrevious: () -> Unit,
-    onNext: () -> Unit,
+    onPrevious: (LookPage) -> Unit,
+    onNext: (LookPage) -> Unit,
     onUse: () -> Unit,
     wide: Boolean,
     modifier: Modifier = Modifier,
@@ -395,13 +445,15 @@ private fun LookPreviewPane(
     }
     val pager = rememberPagerState { LookPage.entries.size }
     val scope = rememberCoroutineScope()
+    val currentPage = LookPage.entries[pager.currentPage]
+    val gui = guiFor(currentPage)
     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = modifier) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
             modifier = if (wide) Modifier.weight(1f, fill = false) else Modifier,
         ) {
-            FilledTonalIconButton(onClick = onPrevious) {
+            FilledTonalIconButton(onClick = { onPrevious(currentPage) }) {
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowLeft, contentDescription = stringResource(KMR.strings.gui_previous))
             }
             BoxWithConstraints(
@@ -431,7 +483,7 @@ private fun LookPreviewPane(
                                 // KMK -->
                                 LookFinish(theme = theme, animate = true) {
                                     LookPhone(
-                                        gui = gui,
+                                        gui = guiFor(LookPage.entries[page]),
                                         page = LookPage.entries[page],
                                         sample = sample,
                                         scheme = scheme,
@@ -444,7 +496,7 @@ private fun LookPreviewPane(
                     }
                 }
             }
-            FilledTonalIconButton(onClick = onNext) {
+            FilledTonalIconButton(onClick = { onNext(currentPage) }) {
                 Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = stringResource(KMR.strings.gui_next))
             }
         }
@@ -483,7 +535,7 @@ private fun LookPreviewPane(
         Text(
             text = stringResource(
                 KMR.strings.look_pick_summary,
-                guiTitle(gui),
+                if (mixOn) stringResource(KMR.strings.look_mix_name) + " · " + guiTitle(gui) else guiTitle(gui),
                 theme.titleRes?.let { stringResource(it) } ?: theme.name,
             ),
             style = MaterialTheme.typography.titleMedium,
@@ -492,7 +544,7 @@ private fun LookPreviewPane(
             modifier = Modifier.padding(top = 6.dp, start = 16.dp, end = 16.dp),
         )
         Text(
-            text = gui.description(),
+            text = if (mixOn) stringResource(KMR.strings.look_mix_arrows_hint) else gui.description(),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -669,6 +721,69 @@ private fun LookFamilyRow(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.padding(top = 4.dp),
                     )
+                }
+            }
+        }
+    }
+}
+
+/** Mix: one switch, and when it's on a GUI for each part of the app */
+@Composable
+private fun LookMixRows(
+    mixOn: Boolean,
+    onMixOn: (Boolean) -> Unit,
+    mix: EggikuGuiMix,
+    styles: List<EggikuGui>,
+    onPick: (EggikuGuiPart, EggikuGui) -> Unit,
+) = Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { onMixOn(!mixOn) }
+            .padding(vertical = 4.dp),
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = stringResource(KMR.strings.look_mix),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = stringResource(KMR.strings.look_mix_summary),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        Switch(checked = mixOn, onCheckedChange = onMixOn)
+    }
+    AnimatedVisibility(visible = mixOn) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 8.dp)) {
+            EggikuGuiPart.entries.forEach { part ->
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        text = stringResource(
+                            when (part) {
+                                EggikuGuiPart.LIBRARY -> MR.strings.label_library
+                                EggikuGuiPart.BROWSE -> MR.strings.browse
+                                EggikuGuiPart.HISTORY -> MR.strings.label_recent_manga
+                                EggikuGuiPart.TITLE -> KMR.strings.look_part_title
+                                EggikuGuiPart.READER -> KMR.strings.look_page_reader
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.width(84.dp),
+                    )
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(styles) { option ->
+                            FilterChip(
+                                selected = mix[part] == option,
+                                onClick = { onPick(part, option) },
+                                label = { Text(guiTitle(option), maxLines = 1) },
+                            )
+                        }
+                    }
                 }
             }
         }
