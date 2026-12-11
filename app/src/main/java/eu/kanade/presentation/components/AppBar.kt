@@ -256,10 +256,7 @@ fun AppBar(
 }
 
 // KMK -->
-/**
- * A GUI's header for the main tabs. Floating Islands: a big bold title with the buttons in a glass
- * capsule. Aurora: a bold title with a frosted capsule.
- */
+
 /**
  * A GUI's bar for pages you go into. Floating Islands: a glass back button, a bold title and the
  * buttons in a glass capsule. Aurora: everything in one frosted capsule floating under the status bar.
@@ -336,6 +333,10 @@ private fun EggikuGuiSubBar(
     }
 }
 
+/**
+ * A GUI's header for the main tabs. Floating Islands: a big bold title with the buttons in a glass
+ * capsule. Aurora: a bold title with a frosted capsule.
+ */
 @Composable
 private fun EggikuGuiTabHeader(
     gui: EggikuGui,
