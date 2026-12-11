@@ -1,5 +1,16 @@
 [
   {
+    "build": 85,
+    "date": "2026-12-11",
+    "changes": [
+      "Mix: pick Classic, Floating Islands or Aurora separately for Library, Browse, History, title pages and the reader (Look screen)",
+      "Floating Islands and Aurora now style Settings, Updates, Extensions, Migration and Downloads, plus the bars on pages you open",
+      "Smoother scrolling through the Library, Browse and History",
+      "Resume no longer jumps back after you look at an older chapter",
+      "The reader's music player no longer pops up on its own"
+    ]
+  },
+  {
     "build": 84,
     "date": "2026-12-10",
     "changes": [
