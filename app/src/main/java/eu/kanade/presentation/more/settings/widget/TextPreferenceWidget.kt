@@ -65,21 +65,28 @@ fun TextPreferenceWidget(
             null
         },
         icon = {
-            if (icon != null && icon is ImageVector) {
-                Icon(
-                    imageVector = icon,
-                    tint = iconTint,
-                    contentDescription = null,
-                )
-                // KMK -->
-            } else if (icon != null && icon is Painter) {
-                Icon(
-                    painter = icon,
-                    tint = iconTint,
-                    contentDescription = null,
-                )
+            // KMK -->
+            // A GUI sets the icon on a little tile: a rounded square (Islands) or a circle (Aurora)
+            EggikuGuiIconTile(show = icon != null, tint = iconTint) {
                 // KMK <--
+                if (icon != null && icon is ImageVector) {
+                    Icon(
+                        imageVector = icon,
+                        tint = iconTint,
+                        contentDescription = null,
+                    )
+                    // KMK -->
+                } else if (icon != null && icon is Painter) {
+                    Icon(
+                        painter = icon,
+                        tint = iconTint,
+                        contentDescription = null,
+                    )
+                    // KMK <--
+                }
+                // KMK -->
             }
+            // KMK <--
         },
         onClick = onPreferenceClick,
         widget = widget,

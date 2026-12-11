@@ -28,8 +28,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
-import coil3.compose.SubcomposeAsyncImage
 import coil3.request.ImageRequest
 import eu.kanade.presentation.manga.components.MangaCover.Companion.COVER_TEMPLATE_SIZE_BIG
 import eu.kanade.presentation.manga.components.MangaCover.Companion.COVER_TEMPLATE_SIZE_MEDIUM
@@ -98,67 +98,59 @@ enum class MangaCover(val ratio: Float) {
                 },
             )
 
-        SubcomposeAsyncImage(
-            model = data,
-            // KMK -->
-            loading = {
-                Box(
-                    modifier = modifierColored,
-                ) {
-                    CircularProgressIndicator(
-                        color = tint?.let { Color(it) } ?: CoverPlaceholderOnBgColor,
-                        modifier = Modifier
-                            .size(
-                                when (size) {
-                                    Size.Big -> COVER_TEMPLATE_SIZE_BIG
-                                    Size.Medium -> COVER_TEMPLATE_SIZE_MEDIUM
-                                    else -> COVER_TEMPLATE_SIZE_NORMAL
-                                },
-                            )
-                            .align(Alignment.Center),
-                        strokeWidth = when (size) {
-                            Size.Normal -> 3.dp
-                            else -> 2.dp
-                        },
-                    )
-                }
-            },
-            error = {
-                Box(
-                    modifier = modifierColored,
-                ) {
-                    Image(
-                        imageVector = ImageVector.vectorResource(R.drawable.cover_error_vector),
-                        contentDescription = contentDescription,
-                        modifier = Modifier
-                            .size(
-                                when (size) {
-                                    Size.Big -> COVER_TEMPLATE_SIZE_BIG
-                                    Size.Medium -> COVER_TEMPLATE_SIZE_MEDIUM
-                                    else -> COVER_TEMPLATE_SIZE_NORMAL
-                                },
-                            )
-                            .align(Alignment.Center),
-                        colorFilter = ColorFilter.tint(
-                            tint?.let { Color(it) } ?: CoverPlaceholderOnBgColor,
-                        ),
-                    )
-                }
-            },
-            onSuccess = { result ->
-                succeed = true
-                if (onCoverLoaded != null) {
-                    when (data) {
-                        is Manga -> onCoverLoaded(data.asMangaCover(), result)
-                        is DomainMangaCover -> onCoverLoaded(data, result)
+        // KMK -->
+        // A plain AsyncImage with the loading and error looks drawn over it: SubcomposeAsyncImage builds a
+        // whole sub-composition for every cover, which made flinging through big libraries stutter
+        var state by remember { mutableStateOf<AsyncImagePainter.State>(AsyncImagePainter.State.Empty) }
+        val templateSize = when (size) {
+            Size.Big -> COVER_TEMPLATE_SIZE_BIG
+            Size.Medium -> COVER_TEMPLATE_SIZE_MEDIUM
+            else -> COVER_TEMPLATE_SIZE_NORMAL
+        }
+        Box(modifier = modifierColored) {
+            AsyncImage(
+                model = data,
+                contentDescription = contentDescription,
+                modifier = Modifier.matchParentSize(),
+                contentScale = scale,
+                onState = { new ->
+                    state = new
+                    if (new is AsyncImagePainter.State.Success) {
+                        succeed = true
+                        if (onCoverLoaded != null) {
+                            when (data) {
+                                is Manga -> onCoverLoaded(data.asMangaCover(), new)
+                                is DomainMangaCover -> onCoverLoaded(data, new)
+                            }
+                        }
                     }
-                }
-            },
-            // KMK <--
-            contentDescription = contentDescription,
-            modifier = modifierColored,
-            contentScale = scale,
-        )
+                },
+            )
+            when (state) {
+                is AsyncImagePainter.State.Loading -> CircularProgressIndicator(
+                    color = tint?.let { Color(it) } ?: CoverPlaceholderOnBgColor,
+                    modifier = Modifier
+                        .size(templateSize)
+                        .align(Alignment.Center),
+                    strokeWidth = when (size) {
+                        Size.Normal -> 3.dp
+                        else -> 2.dp
+                    },
+                )
+                is AsyncImagePainter.State.Error -> Image(
+                    imageVector = ImageVector.vectorResource(R.drawable.cover_error_vector),
+                    contentDescription = contentDescription,
+                    modifier = Modifier
+                        .size(templateSize)
+                        .align(Alignment.Center),
+                    colorFilter = ColorFilter.tint(
+                        tint?.let { Color(it) } ?: CoverPlaceholderOnBgColor,
+                    ),
+                )
+                else -> Unit
+            }
+        }
+        // KMK <--
     }
 
     companion object {

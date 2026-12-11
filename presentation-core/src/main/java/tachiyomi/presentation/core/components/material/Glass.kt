@@ -270,3 +270,33 @@ fun Modifier.eggikuListCard(
         .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = eggikuCardAlpha()))
 }
 // KMK <--
+
+// KMK -->
+/**
+ * The glass look without the live blur, for things repeated down a list (source tiles, chips, cards
+ * in a row). Dozens of live blurs on screen at once made flinging stutter; this looks the same at a
+ * glance and costs a plain fill.
+ */
+@Composable
+fun Modifier.glassLite(shape: Shape = RectangleShape): Modifier {
+    val scheme = MaterialTheme.colorScheme
+    if (!LocalGlassEnabled.current) return this.background(scheme.surfaceContainer, shape)
+    val isDark = scheme.background.luminance() < 0.5f
+    val strength = LocalGlassStrength.current - 0.5f
+    val glassTint = LocalGlassTint.current
+    val base = scheme.surfaceContainer
+    val tinted = if (glassTint > 0f) lerp(base, scheme.primary, glassTint * 0.35f) else base
+    val alpha = ((0.86f - strength * 0.3f) * eggikuCardAlpha()).coerceIn(0.4f, 0.97f)
+    val edgeTop = Color.White.copy(alpha = if (isDark) 0.22f else 0.6f)
+    val edgeBottom = scheme.outline.copy(alpha = 0.18f)
+    return this
+        .clip(shape)
+        .background(tinted.copy(alpha = alpha))
+        .background(
+            Brush.verticalGradient(
+                listOf(Color.White.copy(alpha = if (isDark) 0.07f else 0.25f), Color.Transparent),
+            ),
+        )
+        .border(0.75.dp, Brush.verticalGradient(listOf(edgeTop, edgeBottom)), shape)
+}
+// KMK <--

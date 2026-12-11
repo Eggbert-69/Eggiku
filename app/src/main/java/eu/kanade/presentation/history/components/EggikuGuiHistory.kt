@@ -39,6 +39,7 @@ import tachiyomi.domain.history.model.HistoryWithRelations
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.glass
+import tachiyomi.presentation.core.components.material.glassLite
 import tachiyomi.presentation.core.i18n.stringResource
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -258,7 +259,7 @@ fun AuroraJumpBackIn(
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier
                         .width(244.dp)
-                        .glass(shape = RoundedCornerShape(24.dp))
+                        .glassLite(shape = RoundedCornerShape(24.dp))
                         .clickable { onResume(entry) }
                         .padding(10.dp),
                 ) {

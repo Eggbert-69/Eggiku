@@ -69,6 +69,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.EggikuGui
 import tachiyomi.presentation.core.components.material.glass
+import tachiyomi.presentation.core.components.material.glassLite
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
@@ -185,7 +186,7 @@ fun EggikuGuiSources(
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier
-                                    .glass(shape = CircleShape)
+                                    .glassLite(shape = CircleShape)
                                     .clip(CircleShape)
                                     .clickable { navigator.push(GlobalSearchScreen(query)) }
                                     .padding(horizontal = 14.dp, vertical = 9.dp),
@@ -272,7 +273,7 @@ fun EggikuGuiSources(
                         modifier = Modifier
                             .padding(horizontal = side, vertical = 4.dp)
                             .fillMaxWidth()
-                            .glass(shape = RoundedCornerShape(26.dp)),
+                            .glassLite(shape = RoundedCornerShape(26.dp)),
                     ) {
                         group.sources.forEachIndexed { index, source ->
                             AuroraSourceRow(
@@ -447,7 +448,7 @@ private fun IslandsSourceTile(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
         modifier = modifier
-            .glass(shape = RoundedCornerShape(20.dp))
+            .glassLite(shape = RoundedCornerShape(20.dp))
             .clip(RoundedCornerShape(20.dp))
             .combinedClickable(onClick = { onClickItem(source, Listing.Popular) }, onLongClick = onLongClick)
             .padding(12.dp),

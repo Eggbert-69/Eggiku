@@ -14,7 +14,10 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,13 +28,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.more.settings.LocalPreferenceHighlighted
 import eu.kanade.presentation.more.settings.LocalPreferenceMinHeight
 import kotlinx.coroutines.delay
+import tachiyomi.presentation.core.components.material.EggikuGui
+import tachiyomi.presentation.core.components.material.eggikuGui
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -72,6 +79,9 @@ internal fun BasePreferenceWidget(
                     maxLines = 2,
                     style = MaterialTheme.typography.titleLarge,
                     fontSize = TitleFontSize,
+                    // KMK -->
+                    fontWeight = if (eggikuGui != EggikuGui.CUSTOM) FontWeight.SemiBold else null,
+                    // KMK <--
                 )
             }
             subcomponent?.invoke(this)
@@ -123,3 +133,28 @@ internal val TrailingWidgetBuffer = 16.dp
 internal val PrefsHorizontalPadding = 16.dp
 internal val PrefsVerticalPadding = 16.dp
 internal val TitleFontSize = 16.sp
+
+// KMK -->
+/**
+ * A GUI's icon tile for settings rows: a tinted rounded square (Floating Islands) or a tinted circle
+ * (Aurora). Classic, or a row without an icon, shows [content] as it was.
+ */
+@Composable
+internal fun EggikuGuiIconTile(show: Boolean, tint: Color, content: @Composable () -> Unit) {
+    val gui = eggikuGui
+    if (!show || gui == EggikuGui.CUSTOM) {
+        content()
+        return
+    }
+    val shape = if (gui == EggikuGui.AURORA) CircleShape else RoundedCornerShape(10.dp)
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(36.dp)
+            .clip(shape)
+            .background(tint.copy(alpha = 0.16f)),
+    ) {
+        Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) { content() }
+    }
+}
+// KMK <--

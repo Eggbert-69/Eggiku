@@ -369,7 +369,7 @@ fun AuroraShelves(
         item(key = "aurora-hero") { header() }
         categories.forEachIndexed { index, category ->
             if (category.id.toString() in lockedCategories && System.currentTimeMillis() >= unlockedUntil) {
-                item(key = "shelf-locked-${category.id}") {
+                item(key = "shelf-locked-${category.id}", contentType = "shelf-locked") {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -400,7 +400,7 @@ fun AuroraShelves(
             }
             val shelfItems = getItemsForCategory(category)
             if (shelfItems.isEmpty()) return@forEachIndexed
-            item(key = "shelf-head-${category.id}") {
+            item(key = "shelf-head-${category.id}", contentType = "shelf-head") {
                 Row(
                     verticalAlignment = Alignment.Bottom,
                     modifier = Modifier
@@ -430,12 +430,17 @@ fun AuroraShelves(
                     )
                 }
             }
-            item(key = "shelf-${category.id}") {
+            item(key = "shelf-${category.id}", contentType = "shelf") {
                 LazyRow(
                     contentPadding = PaddingValues(horizontal = 18.dp),
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    items(items = shelfItems, key = { "shelf-${category.id}-${it.id}" }) { item ->
+                    items(
+                        items = shelfItems,
+                        key = { "shelf-${category.id}-${it.id}" },
+                        // Reused while flinging, so shelves scroll without rebuilding covers
+                        contentType = { "shelf-cover" },
+                    ) { item ->
                         AuroraShelfCover(
                             item = item,
                             selected = item.libraryManga.id in selection,
