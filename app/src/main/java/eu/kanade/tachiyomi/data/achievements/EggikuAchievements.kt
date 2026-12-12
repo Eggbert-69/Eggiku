@@ -526,13 +526,22 @@ object EggikuAchievements {
                 setAutoCancel(true)
             }
         }
-        // The first check after installing counts all past reading at once: no flood of notifications
-        if (!seeded().get()) {
-            seeded().set(true)
-            return
+        val points = avatarAfter.standing.points
+        val (wasSeeded, gainedPoints) = synchronized(this) {
+            val seededPref = seeded()
+            val wasSeeded = seededPref.get()
+            if (!wasSeeded) seededPref.set(true)
+
+            // Keep the highest total so overlapping checks or a temporary drop cannot repeat a celebration.
+            val lastPoints = preferenceStore.getInt("eggiku_ach_last_seen_points", -1)
+            val previous = lastPoints.get()
+            if (points > previous) lastPoints.set(points)
+            wasSeeded to (previous >= 0 && points > previous)
         }
+        // The first check after installing counts all past reading at once: no flood of notifications
+        if (!wasSeeded) return
         // A new egg point to spend in the rank tree: celebrate on screen if the app is open
-        if (avatarAfter.standing.points > avatarBefore.standing.points) {
+        if (gainedPoints) {
             EggikuCelebrations.celebrate(
                 EggikuCelebrations.Event.RankUp(context.stringResource(KMR.strings.motion_rank_up_line)),
             )

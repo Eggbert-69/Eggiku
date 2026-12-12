@@ -94,6 +94,7 @@ object EggikuTitles {
         val line: String,
         val earned: Boolean,
         val earnedOn: LocalDate? = null,
+        val requirement: String? = null,
     )
 
     /** A series title a few chapters away */
@@ -120,6 +121,8 @@ object EggikuTitles {
 
     /** The title worn, or blank to show the rank title only */
     fun wornPref() = preferenceStore.getString("eggiku_title_worn", "")
+
+    fun favoritesPref() = preferenceStore.getStringSet("eggiku_title_favorites", emptySet())
 
     private fun stored(): Map<String, LocalDate> = earnedPref().get().mapNotNull {
         val key = it.substringBeforeLast('|')
@@ -199,7 +202,9 @@ object EggikuTitles {
             group: Group,
             line: String,
             qualifies: Boolean,
+            lockedRequirement: (() -> String)? = null,
         ) {
+            val earned = qualifies || key in stored
             titles += Title(
                 key = key,
                 name = name,
@@ -207,8 +212,9 @@ object EggikuTitles {
                 rarity = rarity,
                 group = group,
                 line = line,
-                earned = qualifies || key in stored,
+                earned = earned,
                 earnedOn = stored[key],
+                requirement = if (!earned && group != Group.SECRET) lockedRequirement?.invoke() else null,
             )
         }
 
@@ -225,6 +231,7 @@ object EggikuTitles {
                     entry.series,
                 ),
                 qualifies = entry.key in seriesDone,
+                lockedRequirement = { context.stringResource(KMR.strings.titles_series_requirement, entry.series) },
             )
         }
 
@@ -254,15 +261,16 @@ object EggikuTitles {
         // Feats: from achievements already earned
         val badges = EggikuAchievements.earned().keys
         catalog.feats.forEach { feat ->
-            val (needed, badgeName) = resolve(context, feat.needs) ?: return@forEach
+            val badge = resolve(context, feat.needs) ?: return@forEach
             add(
                 key = "f:${feat.key}",
                 name = feat.title,
                 emoji = feat.emoji,
                 rarity = Rarity.of(feat.rarity),
                 group = if (feat.secret) Group.SECRET else Group.FEAT,
-                line = context.stringResource(KMR.strings.titles_line_feat, badgeName),
-                qualifies = needed in badges,
+                line = context.stringResource(KMR.strings.titles_line_feat, badge.name),
+                qualifies = badge.key in badges,
+                lockedRequirement = { badge.requirement },
             )
         }
 
@@ -304,11 +312,13 @@ object EggikuTitles {
         return catalog(context).series.firstOrNull { entry -> entry.names.any { normalize(it) == wanted } }
     }
 
-    /** "O:key" or "L:ladder:last|half" to the earned key and the badge's display name */
-    private fun resolve(context: Context, needs: String): Pair<String, String>? {
+    private data class FeatBadge(val key: String, val name: String, val requirement: String)
+
+    /** "O:key" or "L:ladder:last|half" to the badge and its requirement */
+    private fun resolve(context: Context, needs: String): FeatBadge? {
         if (needs.startsWith("O:")) {
             val badge = EggikuAchievements.oneOffs.firstOrNull { it.earnedKey == needs } ?: return null
-            return needs to context.stringResource(badge.title)
+            return FeatBadge(needs, context.stringResource(badge.title), context.stringResource(badge.description))
         }
         val parts = needs.split(':')
         if (parts.size != 3 || parts[0] != "L") return null
@@ -318,8 +328,12 @@ object EggikuTitles {
             "half" -> ladder.thresholds.lastIndex / 2
             else -> parts[2].toIntOrNull() ?: return null
         }
+        val target = ladder.thresholds.getOrNull(index) ?: return null
         val name = "${context.stringResource(ladder.title)}: ${context.stringResource(ladder.tierName(index))}"
-        return ladder.tierKey(index) to name
+        // Ladder descriptions are written to follow other text, so they start in lower case
+        val requirement = context.stringResource(ladder.description, ladder.format(target))
+            .replaceFirstChar { it.uppercase() }
+        return FeatBadge(ladder.tierKey(index), name, requirement)
     }
 
     /**

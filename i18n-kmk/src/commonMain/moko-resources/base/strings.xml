@@ -2180,6 +2180,16 @@
     <string name="titles_notify">New title: %1$s</string>
     <string name="titles_pick">Pick a title</string>
     <string name="titles_sheet_title">Your titles</string>
+    <!-- KMK -> -->
+    <string name="titles_search_hint">Search titles</string>
+    <string name="titles_search_clear">Clear search</string>
+    <string name="titles_search_empty">No titles match your search.</string>
+    <string name="titles_section_favorites">Favorites</string>
+    <string name="titles_favorite_add">Pin %1$s to favorites</string>
+    <string name="titles_favorite_remove">Unpin %1$s from favorites</string>
+    <string name="titles_genre_pin_hint">Hold an earned genre rank to pin or unpin it.</string>
+    <string name="titles_series_requirement">Finish %1$s or catch up if it\'s still coming out</string>
+    <!-- KMK <- -->
     <string name="titles_count">%1$d of %2$d</string>
     <string name="titles_filter_all">All</string>
     <string name="titles_group_series">Series</string>

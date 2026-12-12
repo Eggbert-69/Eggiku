@@ -9,6 +9,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -24,15 +25,21 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.KeyboardArrowDown
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -56,7 +63,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.presentation.components.EggikuGlyph
 import eu.kanade.presentation.components.EggikuGlyphText
@@ -117,10 +123,12 @@ fun EggikuTitlePill(
 @Composable
 private fun TitleChip(
     title: EggikuTitles.Title,
-    onClick: (() -> Unit)?,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
     arrow: Boolean = false,
     selected: Boolean = false,
+    onLongClick: (() -> Unit)? = null,
+    onLongClickLabel: String? = null,
 ) {
     val color = Color(title.rarity.color)
     val glow = title.rarity >= Rarity.EPIC
@@ -147,7 +155,18 @@ private fun TitleChip(
             .background(MaterialTheme.colorScheme.surfaceContainerHighest)
             .background(background)
             .border(if (selected) 2.dp else 1.dp, color.copy(alpha = if (selected) 1f else 0.7f), PillShape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .then(
+                if (onLongClick == null) {
+                    Modifier.clickable(onClick = onClick)
+                } else {
+                    Modifier.combinedClickable(
+                        onClick = onClick,
+                        onLongClick = onLongClick,
+                        onLongClickLabel = onLongClickLabel,
+                        hapticFeedbackEnabled = true,
+                    )
+                },
+            )
             .padding(start = 8.dp, end = if (arrow) 6.dp else 10.dp, top = 4.dp, bottom = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -210,23 +229,53 @@ fun EggikuTitleSlot(modifier: Modifier = Modifier) {
     }
 }
 
-private enum class Filter(val label: StringResource) {
+private enum class Filter(val label: StringResource, val group: Group? = null) {
     ALL(KMR.strings.titles_filter_all),
-    SERIES(KMR.strings.titles_group_series),
-    GENRE(KMR.strings.titles_group_genre),
-    FEAT(KMR.strings.titles_group_feat),
-    RANK(KMR.strings.titles_group_rank),
-    SECRET(KMR.strings.titles_group_secret),
+    SERIES(KMR.strings.titles_group_series, Group.SERIES),
+    GENRE(KMR.strings.titles_group_genre, Group.GENRE),
+    FEAT(KMR.strings.titles_group_feat, Group.FEAT),
+    RANK(KMR.strings.titles_group_rank, Group.RANK),
+    SECRET(KMR.strings.titles_group_secret, Group.SECRET),
 }
 
+private val EggikuTitles.Title.isHidden: Boolean
+    get() = !earned && (group == Group.SECRET || group == Group.GENRE && rarity == Rarity.MYTHIC)
+
 /** Pick which title to wear. Earned ones can be tapped; locked ones show how to get them */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun EggikuTitlesSheet(snapshot: EggikuTitles.Snapshot, onWear: (String) -> Unit, onDismiss: () -> Unit) {
     var filter by rememberSaveable { mutableStateOf(Filter.ALL) }
+    var query by rememberSaveable { mutableStateOf("") }
+    val favoritesPref = remember { EggikuTitles.favoritesPref() }
+    val favorites by favoritesPref.collectPrefAsState()
     val wornKey = snapshot.worn?.key
-    fun shows(f: Filter) = filter == Filter.ALL || filter == f
-    val byGroup = snapshot.titles.groupBy { it.group }
+    fun shows(group: Group) = filter.group == null || filter.group == group
+    fun toggleFavorite(key: String) {
+        val pinned = favoritesPref.get()
+        favoritesPref.set(if (key in pinned) pinned - key else pinned + key)
+    }
+
+    val byGroup = remember(snapshot.titles) { snapshot.titles.groupBy { it.group } }
+    val pinnedTitles = remember(snapshot.titles, favorites) { snapshot.titles.filter { it.earned && it.key in favorites } }
+    val searchIndex = remember(snapshot.titles) {
+        snapshot.titles
+            .filterNot { it.isHidden }
+            .sortedWith(compareByDescending<EggikuTitles.Title> { it.earned }.thenByDescending { it.rarity })
+            .map { title ->
+                title to listOfNotNull(title.name, title.line, title.requirement).map(EggikuTitles::normalize)
+            }
+    }
+    val matches = remember(searchIndex, query, filter) {
+        val normalized = EggikuTitles.normalize(query)
+        if (normalized.isEmpty()) {
+            emptyList()
+        } else {
+            searchIndex.mapNotNull { (title, terms) ->
+                title.takeIf { shows(title.group) && terms.any { normalized in it } }
+            }
+        }
+    }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -235,6 +284,7 @@ fun EggikuTitlesSheet(snapshot: EggikuTitles.Snapshot, onWear: (String) -> Unit,
             modifier = Modifier
                 .fillMaxWidth()
                 .navigationBarsPadding(),
+            contentPadding = PaddingValues(bottom = 20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             item(key = "head") {
@@ -257,6 +307,29 @@ fun EggikuTitlesSheet(snapshot: EggikuTitles.Snapshot, onWear: (String) -> Unit,
                     )
                 }
             }
+            item(key = "search") {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    placeholder = { Text(stringResource(KMR.strings.titles_search_hint)) },
+                    leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (query.isNotEmpty()) {
+                            IconButton(onClick = { query = "" }) {
+                                Icon(
+                                    Icons.Outlined.Close,
+                                    contentDescription = stringResource(KMR.strings.titles_search_clear),
+                                )
+                            }
+                        }
+                    },
+                    shape = PillShape,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp),
+                )
+            }
             item(key = "filters") {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -271,6 +344,16 @@ fun EggikuTitlesSheet(snapshot: EggikuTitles.Snapshot, onWear: (String) -> Unit,
                     }
                 }
             }
+            if (query.isNotBlank()) {
+                if (matches.isEmpty()) {
+                    item(key = "search-empty") { Hint(stringResource(KMR.strings.titles_search_empty)) }
+                }
+                items(matches, key = { it.key }) { title ->
+                    TitleRow(title, wornKey, favorites, onWear, ::toggleFavorite)
+                }
+                return@LazyColumn
+            }
+
             item(key = "rank-only") {
                 TitleRow(
                     emoji = "🐣",
@@ -283,11 +366,18 @@ fun EggikuTitlesSheet(snapshot: EggikuTitles.Snapshot, onWear: (String) -> Unit,
                 )
             }
 
-            if (shows(Filter.SERIES)) {
+            if (pinnedTitles.isNotEmpty()) {
+                item(key = "favorites-head") { SectionLabel(KMR.strings.titles_section_favorites) }
+                items(pinnedTitles, key = { "favorite-${it.key}" }) { title ->
+                    TitleRow(title, wornKey, favorites, onWear, ::toggleFavorite)
+                }
+            }
+
+            if (shows(Group.SERIES)) {
                 val earned = byGroup[Group.SERIES].orEmpty().filter { it.earned }.sortedByDescending { it.rarity }
                 item(key = "series-head") { SectionLabel(KMR.strings.titles_section_series) }
                 items(earned, key = { it.key }) { title ->
-                    TitleRow(title, worn = title.key == wornKey) { onWear(title.key) }
+                    TitleRow(title, wornKey, favorites, onWear, ::toggleFavorite)
                 }
                 item(key = "series-more") {
                     Hint(
@@ -300,35 +390,36 @@ fun EggikuTitlesSheet(snapshot: EggikuTitles.Snapshot, onWear: (String) -> Unit,
                 }
             }
 
-            if (shows(Filter.GENRE)) {
+            if (shows(Group.GENRE)) {
                 item(key = "genre-head") { SectionLabel(KMR.strings.titles_section_genre) }
+                item(key = "genre-pin-hint") { Hint(stringResource(KMR.strings.titles_genre_pin_hint)) }
                 items(
                     snapshot.genres.sortedByDescending { it.finished },
                     key = { "genre-${it.genre.key}" },
                 ) { progress ->
-                    GenreCard(progress, wornKey, onWear)
+                    GenreCard(progress, wornKey, favorites, onWear, ::toggleFavorite)
                 }
             }
 
-            if (shows(Filter.FEAT)) {
+            if (shows(Group.FEAT)) {
                 item(key = "feat-head") { SectionLabel(KMR.strings.titles_group_feat) }
                 items(byGroup[Group.FEAT].orEmpty().sortedByDescending { it.earned }, key = { it.key }) { title ->
-                    TitleRow(title, worn = title.key == wornKey) { onWear(title.key) }
+                    TitleRow(title, wornKey, favorites, onWear, ::toggleFavorite)
                 }
             }
 
-            if (shows(Filter.RANK)) {
+            if (shows(Group.RANK)) {
                 item(key = "rank-head") { SectionLabel(KMR.strings.titles_group_rank) }
                 items(byGroup[Group.RANK].orEmpty().sortedByDescending { it.earned }, key = { it.key }) { title ->
-                    TitleRow(title, worn = title.key == wornKey) { onWear(title.key) }
+                    TitleRow(title, wornKey, favorites, onWear, ::toggleFavorite)
                 }
             }
 
-            if (shows(Filter.SECRET)) {
+            if (shows(Group.SECRET)) {
                 item(key = "secret-head") { SectionLabel(KMR.strings.titles_group_secret) }
                 items(byGroup[Group.SECRET].orEmpty().sortedByDescending { it.earned }, key = { it.key }) { title ->
                     if (title.earned) {
-                        TitleRow(title, worn = title.key == wornKey) { onWear(title.key) }
+                        TitleRow(title, wornKey, favorites, onWear, ::toggleFavorite)
                     } else {
                         TitleRow(
                             emoji = "❓",
@@ -342,7 +433,6 @@ fun EggikuTitlesSheet(snapshot: EggikuTitles.Snapshot, onWear: (String) -> Unit,
                     }
                 }
             }
-            item(key = "bottom") { Text("", modifier = Modifier.padding(bottom = 12.dp)) }
         }
     }
 }
@@ -369,15 +459,23 @@ private fun Hint(text: String) {
 }
 
 @Composable
-private fun TitleRow(title: EggikuTitles.Title, worn: Boolean, onClick: () -> Unit) {
+private fun TitleRow(
+    title: EggikuTitles.Title,
+    wornKey: String?,
+    favorites: Set<String>,
+    onWear: (String) -> Unit,
+    onToggleFavorite: (String) -> Unit,
+) {
     TitleRow(
         emoji = title.emoji,
         name = title.name,
-        line = title.line,
+        line = title.requirement ?: title.line,
         rarity = title.rarity,
         earned = title.earned,
-        worn = worn,
-        onClick = if (title.earned) onClick else null,
+        worn = title.key == wornKey,
+        onClick = { onWear(title.key) },
+        pinned = title.key in favorites,
+        onToggleFavorite = { onToggleFavorite(title.key) },
     )
 }
 
@@ -390,9 +488,12 @@ private fun TitleRow(
     earned: Boolean,
     worn: Boolean,
     onClick: (() -> Unit)?,
+    pinned: Boolean = false,
+    onToggleFavorite: (() -> Unit)? = null,
 ) {
     val shape = RoundedCornerShape(16.dp)
     val accent = rarity?.let { Color(it.color) } ?: MaterialTheme.colorScheme.primary
+    val pinAction = onToggleFavorite?.takeIf { earned }
     Row(
         modifier = Modifier
             .padding(horizontal = 16.dp)
@@ -403,8 +504,8 @@ private fun TitleRow(
                 if (worn) accent.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceContainerHigh,
             )
             .border(if (worn) 2.dp else 0.dp, if (worn) accent else Color.Transparent, shape)
-            .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
-            .padding(horizontal = 14.dp, vertical = 10.dp),
+            .then(if (earned && onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(horizontal = 14.dp, vertical = if (pinAction != null) 6.dp else 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
@@ -427,7 +528,7 @@ private fun TitleRow(
                     text = if (rarity != null) "$line · ${stringResource(rarity.label())}" else line,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2,
+                    maxLines = if (earned) 2 else Int.MAX_VALUE,
                     overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -437,12 +538,27 @@ private fun TitleRow(
         } else if (!earned) {
             EggikuGlyph(emoji = "🔒", size = 18.dp, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
+        if (pinAction != null) {
+            IconButton(onClick = pinAction) {
+                Icon(
+                    imageVector = if (pinned) Icons.Filled.Star else Icons.Outlined.StarOutline,
+                    contentDescription = stringResource(favoriteAction(pinned), name),
+                    tint = if (pinned) accent else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun GenreCard(progress: EggikuTitles.GenreProgress, wornKey: String?, onWear: (String) -> Unit) {
+private fun GenreCard(
+    progress: EggikuTitles.GenreProgress,
+    wornKey: String?,
+    favorites: Set<String>,
+    onWear: (String) -> Unit,
+    onToggleFavorite: (String) -> Unit,
+) {
     val steps = EggikuTitles.GENRE_STEPS
     val earnedRanks = progress.titles.count { it.earned }
     val next = steps.getOrNull(earnedRanks)
@@ -496,10 +612,11 @@ private fun GenreCard(progress: EggikuTitles.GenreProgress, wornKey: String?, on
                         title = title,
                         onClick = { onWear(title.key) },
                         selected = title.key == wornKey,
+                        onLongClick = { onToggleFavorite(title.key) },
+                        onLongClickLabel = stringResource(favoriteAction(title.key in favorites), title.name),
                     )
                 } else {
-                    val hidden = stringResource(KMR.strings.titles_hidden)
-                    val name = if (title.rarity == Rarity.MYTHIC) hidden else title.name
+                    val name = if (title.isHidden) stringResource(KMR.strings.titles_hidden) else title.name
                     Text(
                         text = "${steps[index]} · $name",
                         style = MaterialTheme.typography.labelMedium,
@@ -515,6 +632,8 @@ private fun GenreCard(progress: EggikuTitles.GenreProgress, wornKey: String?, on
         }
     }
 }
+
+private fun favoriteAction(pinned: Boolean) = if (pinned) KMR.strings.titles_favorite_remove else KMR.strings.titles_favorite_add
 
 private fun Rarity.label(): StringResource = when (this) {
     Rarity.COMMON -> KMR.strings.titles_rarity_common
