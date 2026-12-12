@@ -946,7 +946,7 @@
     <string name="avatar_progress">%1$s of %2$s so far</string>
     <string name="avatar_rank_unknown">Raw Egg</string>
     <string name="avatar_new_items">New avatar items: %1$d.</string>
-    <string name="avatar_slot_body">Egg</string>
+    <string name="avatar_slot_body">Character</string>
     <string name="avatar_slot_pattern">Pattern</string>
     <string name="avatar_slot_antenna">Antennae</string>
     <string name="avatar_slot_eyes">Eyes</string>
@@ -1460,6 +1460,15 @@
     <string name="ach_more_none">Read to earn your first badge</string>
     <string name="more_stats_week">%1$s read this week</string>
     <string name="avatar_outfits">Outfits (hold to save)</string>
+    <string name="avatar_looks">Ready-made looks</string>
+    <string name="avatar_look_ninja">Ninja</string>
+    <string name="avatar_look_shadow">Shadow hunter</string>
+    <string name="avatar_look_captain">Captain</string>
+    <string name="avatar_look_fox">Fox spirit</string>
+    <string name="avatar_look_oni">Oni</string>
+    <string name="avatar_look_ranger">Ranger</string>
+    <string name="avatar_look_swordsman">Swordsman</string>
+    <string name="avatar_look_slime">Slime tamer</string>
     <string name="avatar_outfit_worn">Outfit on</string>
     <string name="avatar_outfit_saved">Outfit saved</string>
     <string name="avatar_group_egg">Egg</string>

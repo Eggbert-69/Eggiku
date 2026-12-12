@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.request.ImageRequest
 import coil3.request.crossfade
+import coil3.size.Size
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatar
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog.drawOrder
@@ -124,6 +125,42 @@ private fun AvatarLayer(path: String, bounce: Boolean) {
             .graphicsLayer {
                 scaleX = scale.value
                 scaleY = scale.value
+            },
+    )
+}
+
+/**
+ * One avatar item on its own, zoomed in on where its art sits: most items only cover a corner of the
+ * avatar, which made them specks in the editor tiles.
+ */
+@Composable
+fun EggikuAvatarPartImage(
+    part: EggikuAvatarCatalog.Part,
+    path: String,
+    modifier: Modifier = Modifier,
+    contentDescription: String? = null,
+) {
+    val context = LocalContext.current
+    val zoom = part.focus.getOrNull(2) ?: 1f
+    val request = remember(path) {
+        ImageRequest.Builder(context)
+            .data(EGGIKU_AVATAR_ASSETS + path)
+            .memoryCacheKey("eggiku-avatar-full:$path")
+            // Full size, or the zoomed tiles would be blurry
+            .size(Size.ORIGINAL)
+            .crossfade(false)
+            .build()
+    }
+    AsyncImage(
+        model = request,
+        contentDescription = contentDescription,
+        modifier = modifier
+            .fillMaxSize()
+            .graphicsLayer {
+                scaleX = zoom
+                scaleY = zoom
+                translationX = (40f - (part.focus.getOrNull(0) ?: 40f)) / 80f * zoom * size.width
+                translationY = (40f - (part.focus.getOrNull(1) ?: 40f)) / 80f * zoom * size.height
             },
     )
 }

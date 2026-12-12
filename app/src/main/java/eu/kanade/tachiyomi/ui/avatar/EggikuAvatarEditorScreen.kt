@@ -71,6 +71,7 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.presentation.avatar.EGGIKU_AVATAR_ASSETS
 import eu.kanade.presentation.avatar.EggikuAvatarImage
+import eu.kanade.presentation.avatar.EggikuAvatarPartImage
 import eu.kanade.presentation.avatar.EggikuRankProgress
 import eu.kanade.presentation.avatar.eggikuBranchColor
 import eu.kanade.presentation.avatar.eggikuColor
@@ -85,6 +86,7 @@ import eu.kanade.tachiyomi.data.achievements.EggikuAchievements
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatar
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog.thumbnail
+import eu.kanade.tachiyomi.data.avatar.EggikuAvatarLooks
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarProgress
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatars
 import eu.kanade.tachiyomi.data.avatar.EggikuRankTree
@@ -258,6 +260,7 @@ class EggikuAvatarEditorScreen : Screen() {
                     onPick = { id -> change(saved.with(slot, id)) },
                     onPickColor = { change(saved.copy(bgColor = it)) },
                     onPickBorder = { id -> change(saved.copy(border = id)) },
+                    onWearLook = { changeWithUndo(it.copy(border = saved.border), KMR.strings.avatar_outfit_worn, context) },
                     onLocked = { lockedPart = it },
                     onLockedRank = { lockedRank = it },
                 )
@@ -296,7 +299,7 @@ class EggikuAvatarEditorScreen : Screen() {
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            EggikuAvatarImage(avatar = avatar, size = 140.dp, border = rank, bounce = true)
+            EggikuAvatarImage(avatar = avatar, size = 168.dp, border = rank, bounce = true)
             Column(
                 modifier = Modifier
                     .weight(1f)
@@ -405,6 +408,7 @@ class EggikuAvatarEditorScreen : Screen() {
         onPick: (String?) -> Unit,
         onPickColor: (String) -> Unit,
         onPickBorder: (String?) -> Unit,
+        onWearLook: (EggikuAvatar) -> Unit,
         onLocked: (EggikuAvatarCatalog.Part) -> Unit,
         onLockedRank: (EggikuAvatarCatalog.Rank) -> Unit,
     ) {
@@ -453,6 +457,9 @@ class EggikuAvatarEditorScreen : Screen() {
                     }
                 }
                 return@LazyVerticalGrid
+            }
+            if (slot == "body") {
+                item(key = "looks", span = { GridItemSpan(maxLineSpan) }) { Looks(onWearLook) }
             }
             if (slot == "background_pattern") {
                 item(key = "colors", span = { GridItemSpan(maxLineSpan) }) {
@@ -531,6 +538,33 @@ class EggikuAvatarEditorScreen : Screen() {
         }
     }
 
+    /** Ready-made outfits to start from, all from items everyone has */
+    @Composable
+    private fun Looks(onWear: (EggikuAvatar) -> Unit) {
+        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            SectionHeader(stringResource(KMR.strings.avatar_looks))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(EggikuAvatarLooks.all, key = { it.key }) { look ->
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(20.dp))
+                            .clickable { onWear(look.avatar) }
+                            .padding(4.dp),
+                    ) {
+                        EggikuAvatarImage(avatar = look.avatar, size = 84.dp)
+                        Text(
+                            text = stringResource(look.title),
+                            style = MaterialTheme.typography.labelSmall,
+                            maxLines = 1,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
     @Composable
     private fun PartTile(
         part: EggikuAvatarCatalog.Part,
@@ -559,11 +593,7 @@ class EggikuAvatarEditorScreen : Screen() {
                 )
             }
             part.thumbnail(avatar)?.let { path ->
-                AsyncImage(
-                    model = EGGIKU_AVATAR_ASSETS + path,
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
-                )
+                EggikuAvatarPartImage(part, path)
             }
         }
     }

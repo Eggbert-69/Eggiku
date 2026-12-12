@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -51,9 +50,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import coil3.compose.AsyncImage
-import eu.kanade.presentation.avatar.EGGIKU_AVATAR_ASSETS
 import eu.kanade.presentation.avatar.EggikuAvatarImage
+import eu.kanade.presentation.avatar.EggikuAvatarPartImage
 import eu.kanade.presentation.avatar.EggikuRankProgress
 import eu.kanade.presentation.avatar.eggikuRankTitle
 import eu.kanade.presentation.avatar.rememberEggikuAvatarCatalog
@@ -300,12 +298,12 @@ class EggikuRankTreeScreen : Screen() {
                             ) {
                                 val reward = rewardsFor(catalog, branch, node = node).firstOrNull()
                                 val path = reward?.thumbnail(EggikuAvatar())
-                                if (path != null) {
-                                    AsyncImage(
-                                        model = EGGIKU_AVATAR_ASSETS + path,
-                                        contentDescription = null,
+                                if (reward != null && path != null) {
+                                    // KMK: zoomed in on the item
+                                    EggikuAvatarPartImage(
+                                        part = reward,
+                                        path = path,
                                         modifier = Modifier
-                                            .fillMaxSize()
                                             .padding(2.dp)
                                             .alpha(if (done) 1f else 0.35f),
                                     )
@@ -342,12 +340,11 @@ class EggikuRankTreeScreen : Screen() {
                             contentAlignment = Alignment.Center,
                         ) {
                             part?.thumbnail(EggikuAvatar())?.let { path ->
-                                AsyncImage(
-                                    model = EGGIKU_AVATAR_ASSETS + path,
+                                EggikuAvatarPartImage(
+                                    part = part,
+                                    path = path,
                                     contentDescription = part.name,
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .alpha(if (prestige >= level) 1f else 0.3f),
+                                    modifier = Modifier.alpha(if (prestige >= level) 1f else 0.3f),
                                 )
                             }
                             if (prestige < level) {
@@ -391,7 +388,7 @@ class EggikuRankTreeScreen : Screen() {
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
             ) {
                 part.thumbnail(avatar)?.let { path ->
-                    AsyncImage(model = EGGIKU_AVATAR_ASSETS + path, contentDescription = null, modifier = Modifier.fillMaxSize())
+                    EggikuAvatarPartImage(part, path)
                 }
             }
             Text(part.name, modifier = Modifier.padding(start = 12.dp), style = MaterialTheme.typography.bodyLarge)

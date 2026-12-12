@@ -119,6 +119,8 @@ object EggikuAvatarCatalog {
         val unlock: Unlock = Unlock(),
         val collection: String? = null,
         val darkFace: Boolean = false,
+        /** Where the art sits on the 80 canvas (centre x, centre y) and how far the editor tile zooms in on it */
+        val focus: List<Float> = emptyList(),
     ) {
         val isTrope: Boolean get() = collection == "manga-webtoon-comic"
     }
@@ -187,7 +189,7 @@ object EggikuAvatarCatalog {
 
     /**
      * The asset files (inside assets/avatar/) to draw for one part, back to front.
-     * Bodies return base then shade; the pattern goes between them (see [layers]).
+     * Bodies return the painted egg; its shade file is only drawn again over a pattern (see [layers]).
      */
     fun Part.filesFor(avatar: EggikuAvatar, darkFace: Boolean, svg: Boolean = true): List<String> = when (slot) {
         "body" -> listOfNotNull(files.path("base", svg = svg))
@@ -214,7 +216,8 @@ object EggikuAvatarCatalog {
             addAll(pick("antenna"))
             body?.let { addAll(it.filesFor(avatar, dark, svg)) }
             pattern?.let { addAll(it.filesFor(avatar, dark, svg)) }
-            body?.shade(svg)?.let { add(it) }
+            // The painted eggs carry their own shading, so it only has to go back on top of a pattern
+            if (pattern != null) body?.shade(svg)?.let { add(it) }
             addAll(pick("cheeks"))
             addAll(pick("eyes"))
             addAll(pick("mouth"))
