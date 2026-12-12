@@ -111,7 +111,7 @@ private const val BORDER = "border"
 /** The editor's top-level groups of slots */
 private enum class SlotGroup(val title: StringResource, val slots: List<String>) {
     EGG(KMR.strings.avatar_group_egg, listOf("body", "pattern", "eyes", "mouth", "cheeks", "antenna")),
-    WEAR(KMR.strings.avatar_group_wear, listOf("hat", "face", "neck", "ear", "back", "held")),
+    WEAR(KMR.strings.avatar_group_wear, listOf("hat", "clothes", "face", "neck", "ear", "back", "held")),
     SCENE(KMR.strings.avatar_group_scene, listOf("background_pattern", "back_effect", "front_effect", BORDER)),
 }
 // KMK <--

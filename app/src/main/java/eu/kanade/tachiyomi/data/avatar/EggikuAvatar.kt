@@ -214,21 +214,52 @@ object EggikuAvatarCatalog {
 
     private fun Part.shade(svg: Boolean) = files.path("shade", svg = svg)
 
-    /** Every asset file of an avatar in drawing order (background colour not included) */
-    fun Catalog.drawOrder(avatar: EggikuAvatar, svg: Boolean = true): List<String> {
+    /**
+     * One picture of an avatar. [scale] (about the middle) and [shift] (down, on the 80 canvas) move it up
+     * above the collar when the egg wears clothes.
+     */
+    data class Layer(val path: String, val scale: Float = 1f, val shift: Float = 0f)
+
+    /** Draws a slot at [scale], so what was at height [from] on the 80 canvas lands at [to] */
+    private class Raise(val scale: Float, from: Float, to: Float) {
+        val shift = (to - 40f) - (from - 40f) * scale
+    }
+
+    /**
+     * The egg's arms sit level with its eyes, so sleeves would cover its face. With clothes on, the face
+     * and everything on the head move up and shrink a little; clothes are painted to fit that.
+     */
+    private val faceRaise = Raise(0.76f, from = 43f, to = 28.4f)
+    private val hatRaise = Raise(0.78f, from = 32f, to = 24.5f)
+    private val neckRaise = Raise(0.8f, from = 56f, to = 40f)
+
+    private fun raiseOf(slot: String): Raise? = when (slot) {
+        "cheeks", "eyes", "mouth", "face", "ear" -> faceRaise
+        "hat" -> hatRaise
+        "neck" -> neckRaise
+        else -> null
+    }
+
+    /** Every picture of an avatar in drawing order (background colour not included) */
+    fun Catalog.drawOrder(avatar: EggikuAvatar, svg: Boolean = true): List<Layer> {
         val body = part("body", avatar.body) ?: part("body", "shell")
         val pattern = part("pattern", avatar.pattern)
         val dark = (body?.id in darkBodies) || pattern?.darkFace == true
-        fun pick(slot: String) = part(slot, avatar[slot])?.filesFor(avatar, dark, svg).orEmpty()
+        val dressed = part("clothes", avatar.clothes) != null
+        fun pick(slot: String): List<Layer> {
+            val raise = if (dressed) raiseOf(slot) else null
+            return part(slot, avatar[slot])?.filesFor(avatar, dark, svg).orEmpty()
+                .map { Layer(it, raise?.scale ?: 1f, raise?.shift ?: 0f) }
+        }
         return buildList {
             addAll(pick("background_pattern"))
             addAll(pick("back_effect"))
             addAll(pick("back"))
             addAll(pick("antenna"))
-            body?.let { addAll(it.filesFor(avatar, dark, svg)) }
-            pattern?.let { addAll(it.filesFor(avatar, dark, svg)) }
+            body?.filesFor(avatar, dark, svg)?.forEach { add(Layer(it)) }
+            pattern?.filesFor(avatar, dark, svg)?.forEach { add(Layer(it)) }
             // The painted eggs carry their own shading, so it only has to go back on top of a pattern
-            if (pattern != null) body?.shade(svg)?.let { add(it) }
+            if (pattern != null) body?.shade(svg)?.let { add(Layer(it)) }
             addAll(pick("clothes"))
             addAll(pick("cheeks"))
             addAll(pick("eyes"))

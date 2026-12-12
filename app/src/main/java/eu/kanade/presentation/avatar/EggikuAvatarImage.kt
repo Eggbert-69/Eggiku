@@ -89,9 +89,9 @@ fun EggikuAvatarImage(
                 .clip(CircleShape)
                 .background(eggikuColor(avatar.bgColor)),
         ) {
-            layers.forEach { path ->
-                androidx.compose.runtime.key(path) {
-                    AvatarLayer(path, bounce)
+            layers.forEach { layer ->
+                androidx.compose.runtime.key(layer.path) {
+                    AvatarLayer(layer.path, bounce, layer.scale, layer.shift)
                 }
             }
         }
@@ -100,7 +100,7 @@ fun EggikuAvatarImage(
 }
 
 @Composable
-private fun AvatarLayer(path: String, bounce: Boolean) {
+private fun AvatarLayer(path: String, bounce: Boolean, fit: Float = 1f, shift: Float = 0f) {
     val context = LocalContext.current
     val request = remember(path) {
         ImageRequest.Builder(context)
@@ -123,8 +123,9 @@ private fun AvatarLayer(path: String, bounce: Boolean) {
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer {
-                scaleX = scale.value
-                scaleY = scale.value
+                scaleX = scale.value * fit
+                scaleY = scale.value * fit
+                translationY = shift / 80f * size.height
             },
     )
 }
