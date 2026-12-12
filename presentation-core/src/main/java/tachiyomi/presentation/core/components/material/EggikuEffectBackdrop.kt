@@ -313,6 +313,11 @@ fun EggikuEffectBackdrop(modifier: Modifier = Modifier) {
     // KMK -->
     val heroScene = effect.heroScene()
     val heroWall = remember(heroScene) { heroScene?.let { EggikuHeroWall() } }
+    val sprites = remember(effect) { effect.sprites() }
+    val spriteImages = rememberSpriteImages(sprites)
+    val drifting = remember(sprites, strength) {
+        spriteSeeds(((sprites?.count ?: 0) * strength.amount).roundToInt(), effect.ordinal * 7919 + 17)
+    }
     // KMK <--
     Canvas(modifier.fillMaxSize()) {
         val t = clock.floatValue
@@ -320,6 +325,18 @@ fun EggikuEffectBackdrop(modifier: Modifier = Modifier) {
 
         @Suppress("NAME_SHADOWING")
         val colors = colors.recolor(colorMode, t)
+        // KMK -->
+        // Painted effects keep it simple: only the drifting things, nothing else on top
+        if (sprites != null && spriteImages != null) {
+            val tint = when {
+                colorMode != EggikuEffectColors.THEME -> colors.primary
+                sprites.inked -> colors.ink
+                else -> null
+            }
+            drawSprites(t, sprites, spriteImages, drifting, tint, a)
+            return@Canvas
+        }
+        // KMK <--
         when (effect) {
             EggikuEffect.MANGA_INK -> drawMangaInk(t, colors, a)
             EggikuEffect.DEEP_SEA -> {

@@ -1470,6 +1470,12 @@
     <string name="avatar_look_ranger">Ranger</string>
     <string name="avatar_look_swordsman">Swordsman</string>
     <string name="avatar_look_slime">Slime tamer</string>
+    <string name="avatar_look_emperor">Emperor</string>
+    <string name="avatar_look_cultivator">Cultivator</string>
+    <string name="avatar_look_festival">Festival</string>
+    <string name="avatar_look_plum_swordsman">Plum blossom swordsman</string>
+    <string name="avatar_look_hero">Superhero</string>
+    <string name="avatar_look_estate">Estate developer</string>
     <string name="avatar_outfit_worn">Outfit on</string>
     <string name="avatar_outfit_saved">Outfit saved</string>
     <string name="avatar_group_egg">Egg</string>

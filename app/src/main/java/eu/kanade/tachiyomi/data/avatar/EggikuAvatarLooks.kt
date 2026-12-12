@@ -105,6 +105,77 @@ object EggikuAvatarLooks {
             KMR.strings.avatar_look_slime,
             EggikuAvatar(body = "chick", eyes = "happy", mouth = "cheer", held = "slime-buddy", bgColor = "#C9E4FF"),
         ),
+        Look(
+            "emperor",
+            KMR.strings.avatar_look_emperor,
+            EggikuAvatar(
+                eyes = "dots",
+                mouth = "flat",
+                hat = "mian-crown",
+                clothes = "dragon-robe",
+                held = "jian-sword",
+                bgPattern = "palace-courtyard",
+            ),
+        ),
+        Look(
+            "cultivator",
+            KMR.strings.avatar_look_cultivator,
+            EggikuAvatar(
+                eyes = "shiny",
+                hat = "hair-crown",
+                clothes = "cultivator-robe",
+                back = "silk-ribbon",
+                held = "folding-fan",
+                bgPattern = "misty-peaks",
+            ),
+        ),
+        Look(
+            "festival",
+            KMR.strings.avatar_look_festival,
+            EggikuAvatar(
+                eyes = "happy",
+                mouth = "cheer",
+                hat = "lion-dance",
+                clothes = "tang-jacket",
+                held = "tanghulu",
+                bgPattern = "lantern-street",
+            ),
+        ),
+        Look(
+            "plum-swordsman",
+            KMR.strings.avatar_look_plum_swordsman,
+            EggikuAvatar(
+                eyes = "dots",
+                mouth = "flat",
+                cheeks = null,
+                hat = "top-knot",
+                clothes = "mount-hua-robe",
+                held = "mount-hua-sword",
+                bgPattern = "moon-gate",
+            ),
+        ),
+        Look(
+            "hero",
+            KMR.strings.avatar_look_hero,
+            EggikuAvatar(
+                eyes = null,
+                mouth = "grin",
+                face = "invincible-mask",
+                clothes = "invincible-suit",
+                bgPattern = "city-rooftop",
+            ),
+        ),
+        Look(
+            "estate",
+            KMR.strings.avatar_look_estate,
+            EggikuAvatar(
+                eyes = "happy",
+                mouth = "grin",
+                clothes = "blacksmith-apron",
+                held = "lloyd-shovel",
+                bgColor = "#CDEBC5",
+            ),
+        ),
     )
 }
 // KMK <--
