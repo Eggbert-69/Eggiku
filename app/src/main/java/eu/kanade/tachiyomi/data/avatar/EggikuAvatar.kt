@@ -47,6 +47,8 @@ data class EggikuAvatar(
     val bgPattern: String? = "solid",
     /** Rank id to show as the border; null shows the current rank */
     val border: String? = null,
+    /** Robes, uniforms and other clothes, drawn over the egg and under its face */
+    val clothes: String? = null,
 ) {
     /** The pick for a catalog slot name ("body", "hat", "back_effect", ...) */
     operator fun get(slot: String): String? = when (slot) {
@@ -59,6 +61,7 @@ data class EggikuAvatar(
         "hat" -> hat
         "face" -> face
         "neck" -> neck
+        "clothes" -> clothes
         "ear" -> ear
         "back" -> back
         "held" -> held
@@ -78,6 +81,7 @@ data class EggikuAvatar(
         "hat" -> copy(hat = id)
         "face" -> copy(face = id)
         "neck" -> copy(neck = id)
+        "clothes" -> copy(clothes = id)
         "ear" -> copy(ear = id)
         "back" -> copy(back = id)
         "held" -> copy(held = id)
@@ -123,6 +127,9 @@ object EggikuAvatarCatalog {
         val focus: List<Float> = emptyList(),
     ) {
         val isTrope: Boolean get() = collection == "manga-webtoon-comic"
+
+        /** Part of a themed set that gets its own header in the editor */
+        val isSet: Boolean get() = collection == SET_CHINESE || collection == SET_SERIES
     }
 
     @Serializable
@@ -156,9 +163,13 @@ object EggikuAvatarCatalog {
         fun rank(id: String?): Rank? = ranks.firstOrNull { it.id == id }
     }
 
+    /** Themed sets (the "collection" of a part) */
+    const val SET_CHINESE = "chinese"
+    const val SET_SERIES = "series"
+
     /** Slots in the order the editor shows them */
     val SLOTS = listOf(
-        "body", "pattern", "antenna", "eyes", "mouth", "cheeks", "hat", "face", "neck", "ear",
+        "body", "pattern", "antenna", "eyes", "mouth", "cheeks", "hat", "clothes", "face", "neck", "ear",
         "back", "held", "front_effect", "back_effect", "background_pattern",
     )
 
@@ -218,6 +229,7 @@ object EggikuAvatarCatalog {
             pattern?.let { addAll(it.filesFor(avatar, dark, svg)) }
             // The painted eggs carry their own shading, so it only has to go back on top of a pattern
             if (pattern != null) body?.shade(svg)?.let { add(it) }
+            addAll(pick("clothes"))
             addAll(pick("cheeks"))
             addAll(pick("eyes"))
             addAll(pick("mouth"))

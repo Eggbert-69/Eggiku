@@ -111,7 +111,7 @@ private const val BORDER = "border"
 /** The editor's top-level groups of slots */
 private enum class SlotGroup(val title: StringResource, val slots: List<String>) {
     EGG(KMR.strings.avatar_group_egg, listOf("body", "pattern", "eyes", "mouth", "cheeks", "antenna")),
-    WEAR(KMR.strings.avatar_group_wear, listOf("hat", "face", "neck", "ear", "back", "held")),
+    WEAR(KMR.strings.avatar_group_wear, listOf("hat", "clothes", "face", "neck", "ear", "back", "held")),
     SCENE(KMR.strings.avatar_group_scene, listOf("background_pattern", "back_effect", "front_effect", BORDER)),
 }
 // KMK <--
@@ -416,8 +416,12 @@ class EggikuAvatarEditorScreen : Screen() {
         // KMK -->
         val tropes = parts.filter { it.isTrope }
         val treeParts = parts.filter { it.unlock.type == "tree" || it.unlock.type == "prestige" }
-        val starter = parts.filter { it.unlock.type == "free" && !it.isTrope }
-        val earnedParts = parts - tropes.toSet() - treeParts.toSet() - starter.toSet()
+        val sets = listOf(
+            EggikuAvatarCatalog.SET_CHINESE to KMR.strings.avatar_section_chinese,
+            EggikuAvatarCatalog.SET_SERIES to KMR.strings.avatar_section_series,
+        ).map { (set, title) -> Triple(set, title, parts.filter { it.collection == set }) }
+        val starter = parts.filter { it.unlock.type == "free" && !it.isTrope && !it.isSet }
+        val earnedParts = parts.filterNot { it.isSet } - tropes.toSet() - treeParts.toSet() - starter.toSet()
         // KMK <--
         LazyVerticalGrid(
             columns = GridCells.Adaptive(76.dp),
@@ -499,6 +503,14 @@ class EggikuAvatarEditorScreen : Screen() {
             // KMK -->
             items(starter, key = { it.slot + it.id }) { part ->
                 PartTile(part, avatar, catalog, progress, seen, onPick, onLocked)
+            }
+            sets.filter { it.third.isNotEmpty() }.forEach { (set, title, setParts) ->
+                item(key = "set-header-$set", span = { GridItemSpan(maxLineSpan) }) {
+                    SectionHeader(stringResource(title))
+                }
+                items(setParts, key = { it.slot + it.id }) { part ->
+                    PartTile(part, avatar, catalog, progress, seen, onPick, onLocked)
+                }
             }
             if (earnedParts.isNotEmpty()) {
                 item(key = "earned-header", span = { GridItemSpan(maxLineSpan) }) {
@@ -812,6 +824,7 @@ class EggikuAvatarEditorScreen : Screen() {
         "hat" -> KMR.strings.avatar_slot_hat
         "face" -> KMR.strings.avatar_slot_face
         "neck" -> KMR.strings.avatar_slot_neck
+        "clothes" -> KMR.strings.avatar_slot_clothes
         "ear" -> KMR.strings.avatar_slot_ear
         "back" -> KMR.strings.avatar_slot_back
         "held" -> KMR.strings.avatar_slot_held

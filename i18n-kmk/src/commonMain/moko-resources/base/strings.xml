@@ -955,6 +955,7 @@
     <string name="avatar_slot_hat">Hat</string>
     <string name="avatar_slot_face">Face</string>
     <string name="avatar_slot_neck">Neck</string>
+    <string name="avatar_slot_clothes">Clothes</string>
     <string name="avatar_slot_ear">Ears</string>
     <string name="avatar_slot_back">Back</string>
     <string name="avatar_slot_held">Held</string>
@@ -1474,6 +1475,8 @@
     <string name="avatar_group_egg">Egg</string>
     <string name="avatar_group_wear">Wear</string>
     <string name="avatar_group_scene">Scene</string>
+    <string name="avatar_section_chinese">Chinese style</string>
+    <string name="avatar_section_series">From the series</string>
     <string name="avatar_section_achievements">From achievements</string>
     <string name="avatar_section_branch">%1$s branch</string>
     <string name="avatar_reach_tree">Reach %1$s in the %2$s branch of the rank tree</string>
