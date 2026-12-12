@@ -47,7 +47,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.avatar.EggikuAvatarImage
@@ -59,6 +58,7 @@ import eu.kanade.presentation.avatar.rememberMyEggikuAvatar
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.components.EggikuGlyph
 import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.data.achievements.EggikuAchievements
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatar
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog.thumbnails
@@ -71,6 +71,7 @@ import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.AlertDialog
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.core.util.collectAsState
 
 // KMK -->
 
@@ -87,7 +88,8 @@ class EggikuRankTreeScreen : Screen() {
         val avatar = rememberMyEggikuAvatar()
         // Bumped after every change so the progress is worked out again
         var version by remember { mutableIntStateOf(0) }
-        val progress = remember(version) { EggikuAvatarProgress.mine() }
+        val readingChapters by remember { EggikuAchievements.readingChaptersPref() }.collectAsState()
+        val progress = remember(version, readingChapters) { EggikuAvatarProgress.mine() }
         val state = progress.treeState
         var confirmChoose by remember { mutableStateOf<Branch?>(null) }
         var confirmRebirth by remember { mutableStateOf<Branch?>(null) }

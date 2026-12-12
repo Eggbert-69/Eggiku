@@ -1509,7 +1509,7 @@
     <string name="theme_of_week_try">Try it</string>
     <string name="avatar_comes_with_theme">Comes with the %1$s theme</string>
     <string name="avatar_prestige_tree">Rebirth the %1$s branch (prestige ★%2$d)</string>
-    <string name="tree_how">Every %1$d XP gives you an egg point. Points go into the branch you\'re on, 3 steps per rank. Each rank unlocks an avatar reward. Finish a branch to rebirth it for a prestige star and gilded rewards.</string>
+    <string name="tree_how">Reading chapters also earns XP. Every %1$d XP gives you an egg point. Points go into the branch you\'re on, 3 steps per rank. Each rank unlocks an avatar reward. Finish a branch to rebirth it for a prestige star and gilded rewards.</string>
     <string name="tree_choose_title">Start the %1$s branch?</string>
     <string name="tree_choose_text">You\'ll stay on this branch until you finish it. Then you can rebirth it or pick another one.</string>
     <string name="tree_start">Start this branch</string>

@@ -352,8 +352,14 @@ data class EggikuAvatarProgress(
     val badges: Set<String>,
     /** Their rank tree; null for compare codes from before the tree, then it's guessed from XP */
     val tree: EggikuRankTree.State? = null,
+    val readingXp: Int = 0,
 ) {
-    val xp: Int get() = tiers.values.sum() * XP_PER_TIER + badges.size * XP_PER_BADGE
+    val xp: Int
+        get() {
+            val tierCount = tiers.values.sumOf { it.coerceAtLeast(0).toLong() }.coerceAtMost(Int.MAX_VALUE.toLong())
+            val total = tierCount * XP_PER_TIER + badges.size.toLong() * XP_PER_BADGE + readingXp.coerceAtLeast(0)
+            return total.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        }
 
     /** The secret Glib Glorb rank, earned with the liftoff badge */
     val glorb: Boolean get() = "liftoff" in badges
@@ -447,6 +453,7 @@ data class EggikuAvatarProgress(
     companion object {
         const val XP_PER_TIER = 10
         const val XP_PER_BADGE = 25
+        const val XP_PER_CHAPTER = 2
 
         /** Where everyone starts, before their first rank step */
         const val START_RANK = "egg"
@@ -463,7 +470,12 @@ data class EggikuAvatarProgress(
             "cosmic" to 1200,
         )
 
-        /** From your own earned achievements (these never go backwards) */
+        internal fun xpForChapters(chapters: Long): Int {
+            val xp = chapters.coerceIn(0L, Int.MAX_VALUE.toLong()) * XP_PER_CHAPTER
+            return xp.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()
+        }
+
+        /** From your own earned achievements and reading counter */
         fun mine(): EggikuAvatarProgress {
             val keys = EggikuAchievements.earned().keys
             val tiers = HashMap<String, Int>()
@@ -473,17 +485,20 @@ data class EggikuAvatarProgress(
                     key.startsWith("L:") -> {
                         val ladder = key.substringAfter("L:").substringBeforeLast(':')
                         val index = key.substringAfterLast(':').toIntOrNull() ?: return@forEach
-                        tiers[ladder] = maxOf(tiers[ladder] ?: 0, index + 1)
+                        if (index < 0) return@forEach
+                        val count = index.coerceAtMost(Int.MAX_VALUE - 1) + 1
+                        tiers[ladder] = maxOf(tiers[ladder] ?: 0, count)
                     }
                     key.startsWith("O:") -> badges += key.removePrefix("O:")
                 }
             }
-            val xp = tiers.values.sum() * XP_PER_TIER + badges.size * XP_PER_BADGE
-            return EggikuAvatarProgress(tiers, badges, EggikuRankTree.sync(xp))
+            val readingXp = xpForChapters(EggikuAchievements.readingChaptersPref().get())
+            val progress = EggikuAvatarProgress(tiers, badges, readingXp = readingXp)
+            return progress.copy(tree = EggikuRankTree.sync(progress.xp))
         }
 
         fun from(profile: EggikuCompare.Profile) =
-            EggikuAvatarProgress(profile.tiers, profile.badges.toSet(), profile.tree)
+            EggikuAvatarProgress(profile.tiers, profile.badges.toSet(), profile.tree, profile.readingXp)
     }
 }
 // KMK <--

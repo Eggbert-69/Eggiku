@@ -41,7 +41,8 @@ fun EggikuAvatarMoreCard(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val earned by remember { EggikuAchievements.earnedPref() }.collectPrefAsState()
     val seen by remember { EggikuAvatars.seenPref() }.collectPrefAsState()
     val nickname by remember { EggikuCompare.nickname() }.collectPrefAsState()
-    val progress = remember(earned) { EggikuAvatarProgress.mine() }
+    val readingChapters by remember { EggikuAchievements.readingChaptersPref() }.collectPrefAsState()
+    val progress = remember(earned, readingChapters) { EggikuAvatarProgress.mine() }
     val hasNew = remember(progress, seen) {
         catalog.parts.any {
             it.unlock.type != "free" && progress.isUnlocked(catalog, it) && "${it.slot}/${it.id}" !in seen

@@ -104,8 +104,8 @@ object EggikuReadingLog {
         return loaded
     }
 
-    fun today(now: LocalDateTime = LocalDateTime.now()): LocalDate =
-        now.minusHours(dayStartHour().get().toLong()).toLocalDate()
+    fun today(now: LocalDateTime = LocalDateTime.now(), startHour: Int = dayStartHour().get()): LocalDate =
+        now.minusHours(startHour.toLong()).toLocalDate()
 
     private inline fun update(crossinline block: (DayStats) -> DayStats) {
         synchronized(lock) {
@@ -116,11 +116,14 @@ object EggikuReadingLog {
         }
     }
 
-    fun chapterRead(mangaId: Long, isPrivate: Boolean) = update { day ->
-        day.copy(
-            chapters = day.chapters + 1,
-            series = if (isPrivate) day.series else day.series + (mangaId to (day.series[mangaId] ?: 0) + 1),
-        )
+    fun chapterRead(mangaId: Long, isPrivate: Boolean) {
+        update { day ->
+            day.copy(
+                chapters = day.chapters + 1,
+                series = if (isPrivate) day.series else day.series + (mangaId to (day.series[mangaId] ?: 0) + 1),
+            )
+        }
+        EggikuAchievements.bump(EggikuAchievements.COUNT_READING_CHAPTERS)
     }
 
     fun timeRead(seconds: Long, paddingKey: String?) {

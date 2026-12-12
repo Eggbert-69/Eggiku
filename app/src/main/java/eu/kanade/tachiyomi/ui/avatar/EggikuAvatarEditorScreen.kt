@@ -126,7 +126,8 @@ class EggikuAvatarEditorScreen : Screen() {
         val navigator = LocalNavigator.currentOrThrow
         val catalog = rememberEggikuAvatarCatalog()
         val saved = rememberMyEggikuAvatar()
-        val progress = remember { EggikuAvatarProgress.mine() }
+        val readingChapters by remember { EggikuAchievements.readingChaptersPref() }.collectPrefAsState()
+        val progress = remember(readingChapters) { EggikuAvatarProgress.mine() }
         val facts by produceState<EggikuAchievements.Facts?>(null) {
             value = withIOContext {
                 try {

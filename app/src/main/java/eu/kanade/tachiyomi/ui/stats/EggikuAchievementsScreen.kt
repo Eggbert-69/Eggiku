@@ -63,7 +63,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.avatar.EggikuAvatarImage
@@ -362,7 +361,8 @@ class EggikuAchievementsScreen : Screen() {
     private fun CustomizeAvatarButton(onClick: () -> Unit) {
         val catalog = rememberEggikuAvatarCatalog()
         val seen by remember { EggikuAvatars.seenPref() }.collectPrefAsState()
-        val hasNew = remember(seen) {
+        val readingChapters by remember { EggikuAchievements.readingChaptersPref() }.collectPrefAsState()
+        val hasNew = remember(seen, readingChapters) {
             val progress = EggikuAvatarProgress.mine()
             catalog.parts.any {
                 it.unlock.type != "free" && progress.isUnlocked(catalog, it) && "${it.slot}/${it.id}" !in seen
@@ -421,7 +421,8 @@ class EggikuAchievementsScreen : Screen() {
             val navigator = LocalNavigator.currentOrThrow
             val catalog = rememberEggikuAvatarCatalog()
             val avatar = rememberMyEggikuAvatar()
-            val progress = remember(earnedCount) { EggikuAvatarProgress.mine() }
+            val readingChapters by remember { EggikuAchievements.readingChaptersPref() }.collectPrefAsState()
+            val progress = remember(earnedCount, readingChapters) { EggikuAvatarProgress.mine() }
             val nickname = remember { EggikuCompare.nickname().get() }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 EggikuAvatarImage(

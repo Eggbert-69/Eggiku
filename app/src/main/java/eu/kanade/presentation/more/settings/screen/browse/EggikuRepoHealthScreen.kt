@@ -1,6 +1,7 @@
 package eu.kanade.presentation.more.settings.screen.browse
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -212,7 +213,10 @@ class EggikuRepoHealthScreen : Screen() {
                 return@Scaffold
             }
             if (list.isEmpty()) {
-                EmptyScreen(message = stringResource(KMR.strings.repo_health_none), modifier = Modifier.padding(padding))
+                Box(modifier = Modifier.padding(padding)) {
+                    EmptyScreen(message = stringResource(KMR.strings.repo_health_none))
+                    EggikuHiddenEgg(EggikuEggHunt.Egg.REPOS, modifier = Modifier.align(Alignment.BottomCenter))
+                }
                 return@Scaffold
             }
             LazyColumn(

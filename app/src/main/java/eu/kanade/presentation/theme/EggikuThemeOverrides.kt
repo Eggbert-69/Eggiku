@@ -259,6 +259,12 @@ object EggikuCustomThemes {
 
     /** Switches the app to [theme]. The caller restarts the screen so it shows */
     fun use(prefs: UiPreferences, theme: EggikuCustomTheme) {
+        apply(prefs, theme)
+        prefs.appTheme().set(AppTheme.CUSTOM)
+    }
+
+    /** Loads the shared Custom palette and effect */
+    fun apply(prefs: UiPreferences, theme: EggikuCustomTheme) {
         prefs.colorTheme().set(theme.seed)
         prefs.customThemeStyle().set(theme.paletteStyle)
         prefs.customThemeBackground().set(theme.dark.background)
@@ -273,7 +279,6 @@ object EggikuCustomThemes {
         } else {
             prefs.customThemeActiveId().delete()
         }
-        prefs.appTheme().set(AppTheme.CUSTOM)
     }
 }
 

@@ -4,6 +4,7 @@ import android.app.Activity
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -63,20 +64,22 @@ internal fun EggikuMoreLook(onAllThemes: () -> Unit, onMakeYourOwn: () -> Unit) 
     val favorites = remember(names) { EggikuThemeShuffle.favorites(prefs) }
     // Your own hearted themes from the theme customizer
     val customFavorites = remember(names) { EggikuCustomThemes.favorites(prefs) }
-    val current = remember { prefs.appTheme().get() }
-    val activeCustom = remember { EggikuCustomThemes.active(prefs)?.id }
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val isDark = isSystemInDarkTheme()
+    val darkSwatches = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val current = prefs.effectiveTheme(isDark)
+    val activeCustom = prefs.customThemeActiveId().get().takeIf { current == AppTheme.CUSTOM }
 
     fun use(theme: AppTheme) {
         if (theme == current) return
-        prefs.appTheme().set(theme)
+        prefs.setMoreTheme(theme, isDark)
         EggikuThemePacks.apply(context, theme)
         (context as? Activity)?.let { ActivityCompat.recreate(it) }
     }
 
     fun use(theme: EggikuCustomTheme) {
         if (theme.id == activeCustom) return
-        EggikuCustomThemes.use(prefs, theme)
+        EggikuCustomThemes.apply(prefs, theme)
+        prefs.setMoreTheme(AppTheme.CUSTOM, isDark)
         (context as? Activity)?.let { ActivityCompat.recreate(it) }
     }
 
@@ -113,7 +116,7 @@ internal fun EggikuMoreLook(onAllThemes: () -> Unit, onMakeYourOwn: () -> Unit) 
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     items(customFavorites, key = { "custom:" + it.id }) { theme ->
-                        val scheme = remember(theme, isDark) { eggikuCustomScheme(theme, isDark) }
+                        val scheme = remember(theme, darkSwatches) { eggikuCustomScheme(theme, darkSwatches) }
                         ThemeChip(
                             name = theme.name,
                             background = scheme.background,
@@ -123,7 +126,7 @@ internal fun EggikuMoreLook(onAllThemes: () -> Unit, onMakeYourOwn: () -> Unit) 
                         )
                     }
                     items(favorites, key = { it.name }) { theme ->
-                        val scheme = remember(theme, isDark) { eggikuThemeScheme(context, theme, isDark) }
+                        val scheme = remember(theme, darkSwatches) { eggikuThemeScheme(context, theme, darkSwatches) }
                         ThemeChip(
                             name = theme.titleRes?.let { stringResource(it) } ?: theme.name,
                             background = scheme.background,
@@ -147,6 +150,14 @@ internal fun EggikuMoreLook(onAllThemes: () -> Unit, onMakeYourOwn: () -> Unit) 
             }
             EggikuThemeOfWeekLine(modifier = Modifier.padding(start = 16.dp, end = 6.dp))
         }
+    }
+}
+
+internal fun UiPreferences.setMoreTheme(theme: AppTheme, isDark: Boolean) {
+    if (isDark && nightThemeOverride() != null) {
+        nightTheme().set(theme.name)
+    } else {
+        appTheme().set(theme)
     }
 }
 

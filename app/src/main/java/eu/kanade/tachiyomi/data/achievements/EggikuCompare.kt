@@ -40,6 +40,7 @@ object EggikuCompare {
         // KMK -->
         /** Their rank tree; left out by older versions */
         val tree: EggikuRankTree.State? = null,
+        val readingXp: Int = 0,
         // KMK <--
     )
 
@@ -51,6 +52,7 @@ object EggikuCompare {
 
     fun mine(facts: EggikuAchievements.Facts): Profile {
         val earned = EggikuAchievements.earned()
+        val progress = EggikuAvatarProgress.mine()
         return Profile(
             name = nickname().get(),
             tiers = EggikuAchievements.ladders.associate { it.key to it.tiersEarned(facts) },
@@ -60,7 +62,8 @@ object EggikuCompare {
             avatar = EggikuAvatars.mine(),
             picks = EggikuForYou.myTopTitles(),
             // KMK -->
-            tree = EggikuAvatarProgress.mine().treeState,
+            tree = progress.treeState,
+            readingXp = progress.readingXp,
             // KMK <--
         )
     }

@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -40,6 +41,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.tooling.preview.PreviewLightDark
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import cafe.adriel.voyager.navigator.LocalNavigator
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.avatar.rememberEggikuAvatarCatalog
@@ -67,6 +71,9 @@ import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.rememberSuperSaver
 import exh.pref.DelegateSourcePreferences
 import exh.source.ExhPreferences
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import mihon.feature.tutorial.EggikuTutorialScreen
 import tachiyomi.core.common.Constants
 import tachiyomi.domain.backup.service.BackupPreferences
@@ -81,6 +88,9 @@ import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.time.Duration
+import java.time.Instant
+import java.time.ZonedDateTime
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -121,11 +131,38 @@ fun MoreScreen(
     val avatar = rememberMyEggikuAvatar()
     val earned by remember { EggikuAchievements.earnedPref() }.collectAsState()
     val nickname by remember { EggikuCompare.nickname() }.collectAsState()
-    val progress = remember(earned) { EggikuAvatarProgress.mine() }
-    val log = remember(earned) { EggikuReadingLog.all() }
-    val today = remember { EggikuReadingLog.today() }
-    val weekSeconds = remember(log) { EggikuReadingLog.sum(log, EggikuReadingLog.weekStart(), today).seconds }
-    val streak = remember(log) { EggikuReadingLog.streak(log, today).current }
+    val readingChapters by remember { EggikuAchievements.readingChaptersPref() }.collectAsState()
+    val progress = remember(earned, readingChapters) { EggikuAvatarProgress.mine() }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val initialStats = remember { EggikuReadingLog.today() to EggikuReadingLog.all() }
+    val (today, log) = produceState(initialStats, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            combine(EggikuReadingLog.changes, EggikuReadingLog.dayStartHour().changes()) { _, hour -> hour }
+                .collectLatest { hour ->
+                    while (true) {
+                        val now = ZonedDateTime.now()
+                        val readingDay = EggikuReadingLog.today(now.toLocalDateTime(), hour)
+                        value = readingDay to EggikuReadingLog.all()
+
+                        val nowInstant = now.toInstant()
+                        val start = readingDay.plusDays(1).atStartOfDay().plusHours(hour.toLong()).atZone(now.zone)
+                        val rollover = if (start.toInstant().isAfter(nowInstant)) {
+                            start.toInstant()
+                        } else {
+                            start.withLaterOffsetAtOverlap().toInstant()
+                        }
+                        // A clock change can skip or repeat the reading-day boundary.
+                        val transition = now.zone.rules.nextTransition(nowInstant)?.instant
+                        val wakeAt = minOf(rollover, transition ?: rollover)
+                        delay(Duration.between(Instant.now(), wakeAt).toMillis().coerceAtLeast(1L))
+                    }
+                }
+        }
+    }.value
+    val weekSeconds = remember(log, today) {
+        EggikuReadingLog.sum(log, EggikuReadingLog.weekStart(today), today).seconds
+    }
+    val streak = remember(log, today) { EggikuReadingLog.streak(log, today).current }
     val badges = remember(earned) { EggikuAchievements.earned().size.coerceAtMost(EggikuAchievements.totalCount) }
     val errors by remember { Injekt.get<GetLibraryUpdateErrors>().subscribe() }.collectAsState(initial = emptyList())
     val uiPreferences = remember { Injekt.get<UiPreferences>() }

@@ -76,14 +76,14 @@ class UiPreferences(
     /** Theme used while dark mode is on; empty means the same theme day and night */
     fun nightTheme() = preferenceStore.getString("eggiku_night_theme", "")
 
-    /** The theme to show right now: the night theme while dark mode is on, if one is set */
-    fun effectiveTheme(isDark: Boolean): AppTheme {
-        val day = appTheme().get()
-        if (!isDark) return day
-        val night = nightTheme().get().takeIf { it.isNotBlank() }
-            ?.let { name -> AppTheme.entries.firstOrNull { it.name == name } }
-        return night?.takeIf { it.titleRes != null && isThemeAvailable(it) } ?: day
+    fun nightThemeOverride(): AppTheme? {
+        val name = nightTheme().get()
+        return AppTheme.entries.firstOrNull { it.name == name && it.titleRes != null && isThemeAvailable(it) }
     }
+
+    /** The theme to show right now: the night theme while dark mode is on, if one is set */
+    fun effectiveTheme(isDark: Boolean): AppTheme =
+        (if (isDark) nightThemeOverride() else null) ?: appTheme().get()
 
     /** Ask for the screen's highest refresh rate everywhere in Eggiku */
     fun eggikuSmoothScrolling() = preferenceStore.getBoolean("eggiku_smooth_scrolling", true)

@@ -135,17 +135,23 @@ fun EggikuHiddenEgg(egg: EggikuEggHunt.Egg, modifier: Modifier = Modifier, align
     val context = LocalContext.current
     val view = LocalView.current
     Box(modifier = modifier.fillMaxWidth().padding(8.dp), contentAlignment = alignment) {
-        Icon(
-            imageVector = Icons.Outlined.Egg,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f),
+        // Small to look at, but with enough room around it to tap
+        Box(
             modifier = Modifier
-                .size(14.dp)
+                .size(40.dp)
                 .clickable {
                     view.performHapticFeedback(HapticFeedbackConstants.VIRTUAL_KEY)
                     EggikuEggHunt.find(context, egg)
                 },
-        )
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Egg,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.32f),
+                modifier = Modifier.size(20.dp),
+            )
+        }
     }
 }
 // KMK <--

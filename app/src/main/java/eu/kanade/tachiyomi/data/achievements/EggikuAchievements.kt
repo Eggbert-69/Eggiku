@@ -58,14 +58,20 @@ object EggikuAchievements {
     const val COUNT_MIGRATED = "migrated"
     const val COUNT_REVIVED = "revived"
     const val COUNT_MUSIC_SECONDS = "music_seconds"
+    const val COUNT_READING_CHAPTERS = "reading_chapters"
 
     private val preferenceStore: PreferenceStore by lazy { Injekt.get() }
 
     private fun counter(key: String) = preferenceStore.getLong("eggiku_ach_count_$key", 0L)
 
+    fun readingChaptersPref() = counter(COUNT_READING_CHAPTERS)
+
+    @Synchronized
     fun bump(key: String, by: Long = 1L) {
+        if (by <= 0L) return
         val pref = counter(key)
-        pref.set(pref.get() + by)
+        val count = pref.get().coerceAtLeast(0L)
+        pref.set(count + by.coerceAtMost(Long.MAX_VALUE - count))
     }
 
     /** Everything the achievements look at, gathered once */

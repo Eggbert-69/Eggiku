@@ -4,6 +4,7 @@ import android.app.Activity
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -44,8 +45,7 @@ object EggikuThemeOfWeek {
         "${date.get(IsoFields.WEEK_BASED_YEAR)}-W${date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)}"
 
     /** This week's pick among the themes you can use, never the one you're on. Parchment & Quill in the fall. */
-    fun pick(prefs: UiPreferences, date: LocalDate = LocalDate.now()): AppTheme? {
-        val current = prefs.appTheme().get()
+    fun pick(prefs: UiPreferences, current: AppTheme, date: LocalDate = LocalDate.now()): AppTheme? {
         val fall = date.month in setOf(Month.SEPTEMBER, Month.OCTOBER, Month.NOVEMBER)
         if (fall && current != AppTheme.PARCHMENT_QUILL && date.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) % 2 == 0) {
             return AppTheme.PARCHMENT_QUILL
@@ -70,7 +70,9 @@ fun EggikuThemeOfWeekLine(modifier: Modifier = Modifier) {
     val prefs = remember { Injekt.get<UiPreferences>() }
     val dismissed by remember { prefs.themeOfWeekDismissed() }.collectAsState()
     val week = remember { EggikuThemeOfWeek.weekKey() }
-    val theme = remember { EggikuThemeOfWeek.pick(prefs) }
+    val isDark = isSystemInDarkTheme()
+    val current = prefs.effectiveTheme(isDark)
+    val theme = remember(current) { EggikuThemeOfWeek.pick(prefs, current) }
     AnimatedVisibility(
         visible = theme != null && dismissed != week,
         exit = fadeOut() + shrinkVertically(),
@@ -101,7 +103,7 @@ fun EggikuThemeOfWeekLine(modifier: Modifier = Modifier) {
             )
             TextButton(
                 onClick = {
-                    prefs.appTheme().set(picked)
+                    prefs.setMoreTheme(picked, isDark)
                     EggikuThemePacks.apply(context, picked)
                     (context as? Activity)?.let { ActivityCompat.recreate(it) }
                 },

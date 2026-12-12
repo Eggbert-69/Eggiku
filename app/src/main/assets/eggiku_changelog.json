@@ -1,5 +1,15 @@
 [
   {
+    "build": 91,
+    "date": "2026-12-12",
+    "changes": [
+      "Reading chapters now earns XP, so every rank tree branch and rebirth reward can be reached",
+      "Hidden golden eggs are easier to see and tap, and all six can be found by everyone",
+      "Theme shortcuts on More now change your night theme when it is active",
+      "Reading stats on More refresh when you come back or a new reading day starts"
+    ]
+  },
+  {
     "build": 90,
     "date": "2026-12-12",
     "changes": [
