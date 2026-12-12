@@ -125,6 +125,11 @@ object EggikuAvatarCatalog {
         val darkFace: Boolean = false,
         /** Where the art sits on the 80 canvas (centre x, centre y) and how far the editor tile zooms in on it */
         val focus: List<Float> = emptyList(),
+        /**
+         * How a hat or mask sits: [FIT_WORN] art is painted on the egg with its face already moved up, and
+         * [FIT_TIP] art is fixed to the egg's tip. Both stay where they are; everything else moves with the face.
+         */
+        val fit: String? = null,
     ) {
         val isTrope: Boolean get() = collection == "manga-webtoon-comic"
 
@@ -166,6 +171,10 @@ object EggikuAvatarCatalog {
     /** Themed sets (the "collection" of a part) */
     const val SET_CHINESE = "chinese"
     const val SET_SERIES = "series"
+
+    /** Values of a part's "fit" */
+    const val FIT_WORN = "worn"
+    const val FIT_TIP = "tip"
 
     /** Slots in the order the editor shows them */
     val SLOTS = listOf(
@@ -216,7 +225,7 @@ object EggikuAvatarCatalog {
 
     /**
      * One picture of an avatar. [scale] (about the middle) and [shift] (down, on the 80 canvas) move it up
-     * above the collar when the egg wears clothes.
+     * when the egg wears clothes or a fitted hat or mask.
      */
     data class Layer(val path: String, val scale: Float = 1f, val shift: Float = 0f)
 
@@ -227,7 +236,8 @@ object EggikuAvatarCatalog {
 
     /**
      * The egg's arms sit level with its eyes, so sleeves would cover its face. With clothes on, the face
-     * and everything on the head move up and shrink a little; clothes are painted to fit that.
+     * and everything on the head move up and shrink a little; clothes, and the hats and masks marked
+     * [FIT_WORN], are painted to fit that.
      */
     private val faceRaise = Raise(0.76f, from = 43f, to = 28.4f)
     private val hatRaise = Raise(0.78f, from = 32f, to = 24.5f)
@@ -246,9 +256,13 @@ object EggikuAvatarCatalog {
         val pattern = part("pattern", avatar.pattern)
         val dark = (body?.id in darkBodies) || pattern?.darkFace == true
         val dressed = part("clothes", avatar.clothes) != null
+        val faceUp = dressed || part("hat", avatar.hat)?.fit == FIT_WORN || part("face", avatar.face)?.fit == FIT_WORN
         fun pick(slot: String): List<Layer> {
-            val raise = if (dressed) raiseOf(slot) else null
-            return part(slot, avatar[slot])?.filesFor(avatar, dark, svg).orEmpty()
+            val part = part(slot, avatar[slot]) ?: return emptyList()
+            // Neck items only have a collar to clear when there are clothes
+            val moves = part.fit == null && if (slot == "neck") dressed else faceUp
+            val raise = if (moves) raiseOf(slot) else null
+            return part.filesFor(avatar, dark, svg)
                 .map { Layer(it, raise?.scale ?: 1f, raise?.shift ?: 0f) }
         }
         return buildList {
