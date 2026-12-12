@@ -2,6 +2,41 @@
 
 Komikku is an Android manga reader (min SDK 26, target SDK 36, JVM target 17 / Kotlin) forked from **Mihon** + **TachiyomiSY**. `applicationId`: `app.komikku` (debug: `app.komikku.dev`).
 
+---
+
+## Eggiku (read this first)
+
+This repo is **Eggiku**, a personal fork of Komikku used by a handful of people. Everything below Komikku's own rules still applies; these Eggiku rules come first.
+
+### Where the code is
+
+- **`master` is plain upstream Komikku. Eggiku's code is NOT on `master`.** Eggiku work lives on stacked `feat/eggiku-*` branches. Always start from the newest one (`git for-each-ref --sort=-committerdate refs/remotes/origin/feat/eggiku-*`), or the branch named in the task, and open PRs against that branch, never `master`.
+- Eggiku code is mostly in files named `Eggiku*.kt` (reader extras in `ui/reader/eggiku/`, music in `data/music/`, GUIs in `presentation/**/EggikuGui*.kt`). New code still goes inside `// KMK -->` … `// KMK <--` markers, as above.
+
+### Branches and builds
+
+- `.github/workflows/eggiku_build.yml` builds a signed APK **and publishes a GitHub pre-release for every push to a non-`master` branch**, except branches starting with `wip/` or `codex/`. Those pre-releases are what Eggiku users install.
+- Name your branches `wip/codex-<short-description>` so a work-in-progress push doesn't publish a release. The maintainer merges finished work into a `feat/eggiku-*` branch.
+- Branch names end up in release titles: never put "NSFW", "18+" or similar in a branch name, commit subject or release title.
+- Verify with `./gradlew spotlessCheck` and `./gradlew :app:compileDebugKotlin`; run `./gradlew testReleaseUnitTest` when touching logic that has tests (e.g. `EggikuThemeCapTest`). CI uses JDK 21 (`.github/.java-version`).
+
+### Patch notes
+
+- Patch notes live in `app/src/main/assets/eggiku_changelog.json` (the newest entry becomes the release notes).
+- **Don't add or edit patch notes in small fix PRs.** The maintainer adds them when the next build goes out. Never push a build just for patch-note changes.
+- When asked to write them: short and plain, one line per change, no over-explaining, and never mention things that didn't ship.
+
+### Product rules (don't break these)
+
+- **Look:** Eggiku should feel glassy and bubbly, never like classic Komikku. Two GUIs exist, Floating Islands and Aurora (Midnight Ink was removed). Any UI change must work in both GUIs and with every theme.
+- **Themes:** see "Eggiku themes" below (70-theme cap, never reorder `EggikuEffect`).
+- **Categories:** smart categories must never move a series out of its existing categories.
+- **Extensions:** must keep working with the user's existing extension repos.
+- **18+ handling:** the Browse 18+ toggle hides 18+ sources completely; users can mark/unmark extensions as 18+ manually.
+- **Performance:** runs on a Galaxy Z Fold8 Ultra and S26 Ultra (high refresh rate). Folded and unfolded layouts/settings are stored separately; keep both working. Respect Cool egg mode and Super battery saver: no extra background work, animation or reader extras while they're on.
+- **Motion:** animations are smooth but snappy, with a small settle jiggle; respect the Motion setting.
+- Don't remove user-facing options unless the task says to.
+
 Features: configurable reader, downloads/offline reading, trackers (MyAnimeList, AniList, Kitsu, MangaUpdates, Bangumi, Kavita, Komga, MangaDex, Shikimori, Suwayomi), recommendations, metadata editing, library categories/tags/filters, multi-source browsing and feed tabs.
 
 ### Upstreams

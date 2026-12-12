@@ -57,7 +57,7 @@ jobs:
 
       # wip/* branches only check that the app compiles; no APK is signed or published
       - name: Sign APK
-        if: ${{ !startsWith(github.ref_name, 'wip/') }}
+        if: ${{ !startsWith(github.ref_name, 'wip/') && !startsWith(github.ref_name, 'codex/') }}
         env:
           KS_PASS: ${{ secrets.EGGIKU_KEYSTORE_PASSWORD }}
           KS_B64: ${{ secrets.EGGIKU_KEYSTORE_BASE64 }}
@@ -79,7 +79,7 @@ jobs:
           rm -f "$RUNNER_TEMP/eggiku.p12"
 
       - name: Publish pre-release
-        if: ${{ !startsWith(github.ref_name, 'wip/') }}
+        if: ${{ !startsWith(github.ref_name, 'wip/') && !startsWith(github.ref_name, 'codex/') }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
