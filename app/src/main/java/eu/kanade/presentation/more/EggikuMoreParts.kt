@@ -1,5 +1,6 @@
 package eu.kanade.presentation.more
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,8 +24,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontFamily
@@ -33,6 +39,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.presentation.avatar.EggikuAvatarImage
+import eu.kanade.presentation.avatar.EggikuAvatarViewer
 import eu.kanade.presentation.avatar.EggikuRankProgress
 import eu.kanade.presentation.avatar.eggikuBranchColor
 import eu.kanade.presentation.avatar.eggikuRankTitle
@@ -93,6 +100,20 @@ internal fun EggikuMoreYou(
     val accent = eggikuBranchColor(progress.standing.branch, MaterialTheme.colorScheme.primary)
     val inner = MaterialTheme.colorScheme.surfaceContainerHighest
     val achievements = stringResource(KMR.strings.ach_title)
+    var viewing by rememberSaveable { mutableStateOf(false) }
+    if (viewing) {
+        EggikuAvatarViewer(
+            avatar = avatar,
+            progress = progress,
+            catalog = catalog,
+            name = name,
+            onEdit = {
+                viewing = false
+                onAvatar()
+            },
+            onDismiss = { viewing = false },
+        )
+    }
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -110,6 +131,9 @@ internal fun EggikuMoreYou(
                         size = 76.dp,
                         border = progress.border(catalog, avatar),
                         bounce = true,
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .clickable(onClickLabel = stringResource(KMR.strings.avatar_view)) { viewing = true },
                     )
                     Column(
                         modifier = Modifier

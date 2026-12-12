@@ -85,7 +85,7 @@ import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.achievements.EggikuAchievements
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatar
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog
-import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog.thumbnail
+import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog.thumbnails
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarLooks
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarProgress
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatars
@@ -604,7 +604,7 @@ class EggikuAvatarEditorScreen : Screen() {
                         .background(eggikuColor(avatar.bgColor)),
                 )
             }
-            part.thumbnail(avatar)?.let { path ->
+            part.thumbnails(avatar).forEach { path ->
                 EggikuAvatarPartImage(part, path)
             }
         }

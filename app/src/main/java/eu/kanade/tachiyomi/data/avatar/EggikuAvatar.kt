@@ -126,7 +126,7 @@ object EggikuAvatarCatalog {
         /** Where the art sits on the 80 canvas (centre x, centre y) and how far the editor tile zooms in on it */
         val focus: List<Float> = emptyList(),
         /**
-         * How a hat or mask sits: [FIT_WORN] art is painted on the egg with its face already moved up, and
+         * How something worn sits: [FIT_WORN] art is painted on the egg with its face already moved up, and
          * [FIT_TIP] art is fixed to the egg's tip. Both stay where they are; everything else moves with the face.
          */
         val fit: String? = null,
@@ -218,8 +218,12 @@ object EggikuAvatarCatalog {
         else -> listOfNotNull(files.path(svg = svg))
     }
 
-    /** A single picture of the part for the editor grid */
-    fun Part.thumbnail(avatar: EggikuAvatar): String? = filesFor(avatar, darkFace = false, svg = false).firstOrNull()
+    /** The pictures of the part for the editor grid, back to front */
+    fun Part.thumbnails(avatar: EggikuAvatar): List<String> =
+        listOfNotNull(filesFor(avatar, darkFace = false, svg = false).firstOrNull(), front(svg = false))
+
+    /** Back items have a second picture for what shows on the front of the egg: straps, a cape's collar */
+    private fun Part.front(svg: Boolean) = files.path("front", svg = svg)
 
     private fun Part.shade(svg: Boolean) = files.path("shade", svg = svg)
 
@@ -234,9 +238,12 @@ object EggikuAvatarCatalog {
         val shift = (to - 40f) - (from - 40f) * scale
     }
 
+    /** Slots that can be painted to fit the egg with its face moved up (see [FIT_WORN]) */
+    private val wearable = listOf("hat", "face", "neck", "ear", "back")
+
     /**
      * The egg's arms sit level with its eyes, so sleeves would cover its face. With clothes on, the face
-     * and everything on the head move up and shrink a little; clothes, and the hats and masks marked
+     * and everything on the head move up and shrink a little; clothes, and the items marked
      * [FIT_WORN], are painted to fit that.
      */
     private val faceRaise = Raise(0.76f, from = 43f, to = 28.4f)
@@ -256,7 +263,7 @@ object EggikuAvatarCatalog {
         val pattern = part("pattern", avatar.pattern)
         val dark = (body?.id in darkBodies) || pattern?.darkFace == true
         val dressed = part("clothes", avatar.clothes) != null
-        val faceUp = dressed || part("hat", avatar.hat)?.fit == FIT_WORN || part("face", avatar.face)?.fit == FIT_WORN
+        val faceUp = dressed || wearable.any { part(it, avatar[it])?.fit == FIT_WORN }
         fun pick(slot: String): List<Layer> {
             val part = part(slot, avatar[slot]) ?: return emptyList()
             // Neck items only have a collar to clear when there are clothes
@@ -275,6 +282,7 @@ object EggikuAvatarCatalog {
             // The painted eggs carry their own shading, so it only has to go back on top of a pattern
             if (pattern != null) body?.shade(svg)?.let { add(Layer(it)) }
             addAll(pick("clothes"))
+            part("back", avatar.back)?.front(svg)?.let { add(Layer(it)) }
             addAll(pick("cheeks"))
             addAll(pick("eyes"))
             addAll(pick("mouth"))

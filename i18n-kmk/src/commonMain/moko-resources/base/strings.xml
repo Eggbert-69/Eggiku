@@ -926,6 +926,7 @@
     <!-- Avatars -->
     <string name="avatar_title">Your avatar</string>
     <string name="avatar_customize">Customize avatar</string>
+    <string name="avatar_view">View avatar</string>
     <string name="avatar_customize_new">Customize avatar (new items)</string>
     <string name="avatar_randomize">Randomize</string>
     <string name="avatar_randomized">Avatar shuffled</string>
