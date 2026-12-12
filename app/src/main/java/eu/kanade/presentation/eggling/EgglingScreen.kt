@@ -35,7 +35,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.ContentPaste
-import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.FilledTonalButton
@@ -79,9 +78,7 @@ import eu.kanade.tachiyomi.data.eggling.Eggling
 import eu.kanade.tachiyomi.data.eggling.EgglingCodec
 import eu.kanade.tachiyomi.data.eggling.EgglingEvents
 import eu.kanade.tachiyomi.data.eggling.EgglingMood
-import eu.kanade.tachiyomi.data.eggling.EgglingOutfit
 import eu.kanade.tachiyomi.data.eggling.EgglingState
-import eu.kanade.tachiyomi.data.eggling.EgglingTrait
 import eu.kanade.tachiyomi.data.eggling.EgglingWidgetBridge
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.delay
@@ -90,7 +87,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.AlertDialog
 import tachiyomi.presentation.core.components.material.LocalEggikuCorners
-import tachiyomi.presentation.core.components.material.LocalEggikuEffect
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.eggikuListCard
 import tachiyomi.presentation.core.i18n.stringResource
@@ -104,22 +100,6 @@ private fun EgglingMood.text(): StringResource = when (this) {
     EgglingMood.GRUMPY -> KMR.strings.eggling_mood_grumpy
     EgglingMood.SLEEPING -> KMR.strings.eggling_mood_sleeping
     EgglingMood.CHEERING -> KMR.strings.eggling_mood_cheering
-}
-
-fun EgglingTrait.label(): StringResource = when (this) {
-    EgglingTrait.SPOOKY -> KMR.strings.eggling_trait_spooky
-    EgglingTrait.FLUFFY -> KMR.strings.eggling_trait_fluffy
-    EgglingTrait.SPIKY -> KMR.strings.eggling_trait_spiky
-    EgglingTrait.SLEEPY -> KMR.strings.eggling_trait_sleepy
-    EgglingTrait.MAGIC -> KMR.strings.eggling_trait_magic
-}
-
-private fun EgglingOutfit.label(): StringResource = when (this) {
-    EgglingOutfit.BOW -> KMR.strings.eggling_outfit_bow
-    EgglingOutfit.SCARF -> KMR.strings.eggling_outfit_scarf
-    EgglingOutfit.HEADPHONES -> KMR.strings.eggling_outfit_headphones
-    EgglingOutfit.WIZARD_HAT -> KMR.strings.eggling_outfit_wizard_hat
-    EgglingOutfit.CROWN -> KMR.strings.eggling_outfit_crown
 }
 
 /** "Mochi · Lv 4" (or just the name, before hatching) */
@@ -157,9 +137,7 @@ fun EgglingCard(modifier: Modifier = Modifier) {
         EgglingWidgetBridge.update()
     }
     val current = state ?: return
-    val scheme = MaterialTheme.colorScheme
-    val effect = LocalEggikuEffect.current
-    val look = remember(current, scheme, effect) { current.look(scheme, effect) }
+    val look = remember(current) { current.look() }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -217,10 +195,8 @@ fun EgglingCameo(modifier: Modifier = Modifier) {
         }
     }
     val current = state ?: return
-    val scheme = MaterialTheme.colorScheme
-    val effect = LocalEggikuEffect.current
-    val look = remember(current, scheme, effect) {
-        current.look(scheme, effect, withMood = if (current.hatched) EgglingMood.CHEERING else EgglingMood.CONTENT)
+    val look = remember(current) {
+        current.look(withMood = if (current.hatched) EgglingMood.CHEERING else EgglingMood.CONTENT)
     }
     AnimatedVisibility(
         visible = visible,
@@ -247,7 +223,7 @@ fun EgglingCameo(modifier: Modifier = Modifier) {
 
 private const val CAMEO_MS = 2_600L
 
-/** Your Eggling up close: name, outfits, friends' Egglings visiting, sharing */
+/** Your Eggling up close: name, forms, friends' Egglings visiting, sharing */
 class EgglingScreen(private val importCode: String? = null) : Screen() {
 
     @Composable
@@ -281,7 +257,8 @@ class EgglingScreen(private val importCode: String? = null) : Screen() {
             ) {
                 Hero(current)
                 NameAndStats(current)
-                Outfits(current)
+                EgglingFormPicker(current)
+                Habits(current)
                 Visitors(current)
                 Sharing(current)
                 OutlinedButton(onClick = { confirmStartOver = true }, modifier = Modifier.fillMaxWidth()) {
@@ -327,9 +304,7 @@ private const val MAX_VISITORS = 6
 
 @Composable
 private fun Hero(state: EgglingState) {
-    val scheme = MaterialTheme.colorScheme
-    val effect = LocalEggikuEffect.current
-    val look = remember(state, scheme, effect) { state.look(scheme, effect) }
+    val look = remember(state) { state.look() }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -406,12 +381,13 @@ private fun NameAndStats(state: EgglingState) {
                 modifier = Modifier.weight(1f),
             )
         }
-        val form = listOfNotNull(state.primary, state.secondary).map { stringResource(it.label()) }
+        val species = stringResource(state.species.label())
+        val form = state.form
         Text(
-            text = if (form.isEmpty()) {
-                stringResource(KMR.strings.eggling_form_none)
+            text = if (form == null) {
+                stringResource(KMR.strings.eggling_species, species)
             } else {
-                stringResource(KMR.strings.eggling_form, form.joinToString(" + "))
+                stringResource(KMR.strings.eggling_species_form, species, stringResource(form.label()))
             },
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -438,42 +414,8 @@ private fun Stat(value: String, label: String, modifier: Modifier = Modifier) {
 }
 
 @Composable
-private fun Outfits(state: EgglingState) {
+private fun Habits(state: EgglingState) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = stringResource(KMR.strings.eggling_outfits),
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = FontWeight.SemiBold,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            item {
-                OutfitChip(
-                    label = stringResource(KMR.strings.eggling_outfit_none),
-                    selected = state.outfit == null,
-                    locked = false,
-                    onClick = { Eggling.update { it.copy(outfit = "") } },
-                )
-            }
-            items(EgglingOutfit.entries) { outfit ->
-                val locked = state.level < outfit.level
-                OutfitChip(
-                    label = if (locked) {
-                        stringResource(KMR.strings.eggling_outfit_locked, outfit.level)
-                    } else {
-                        stringResource(outfit.label())
-                    },
-                    selected = state.outfit == outfit,
-                    locked = locked,
-                    onClick = { Eggling.update { it.copy(outfit = outfit.name) } },
-                )
-            }
-        }
-        SwitchLine(
-            title = stringResource(KMR.strings.eggling_theme_outfits),
-            checked = state.save.themeOutfits,
-            onChange = { on -> Eggling.update { it.copy(themeOutfits = on) } },
-        )
         SwitchLine(
             title = stringResource(KMR.strings.eggling_reader_cameo),
             checked = state.save.readerCameo,
@@ -484,33 +426,6 @@ private fun Outfits(state: EgglingState) {
             subtitle = stringResource(KMR.strings.eggling_starve_summary),
             checked = state.save.starved,
             onChange = { on -> Eggling.setStarved(on) },
-        )
-    }
-}
-
-@Composable
-private fun OutfitChip(label: String, selected: Boolean, locked: Boolean, onClick: () -> Unit) {
-    val scheme = MaterialTheme.colorScheme
-    Row(
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(if (selected) scheme.primary else scheme.surfaceContainerLow)
-            .clickable(enabled = !locked, onClick = onClick)
-            .padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (locked) {
-            Icon(Icons.Outlined.Lock, null, modifier = Modifier.size(14.dp), tint = scheme.onSurfaceVariant)
-            Spacer(Modifier.width(4.dp))
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            color = when {
-                selected -> scheme.onPrimary
-                locked -> scheme.onSurfaceVariant
-                else -> scheme.onSurface
-            },
         )
     }
 }
@@ -549,7 +464,6 @@ private fun SwitchLine(
 @Composable
 private fun Visitors(state: EgglingState) {
     if (state.save.visitors.isEmpty()) return
-    val scheme = MaterialTheme.colorScheme
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = stringResource(KMR.strings.eggling_visitors),
@@ -559,7 +473,7 @@ private fun Visitors(state: EgglingState) {
         )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             items(state.save.visitors, key = { it.name }) { visitor ->
-                val look = remember(visitor, scheme) { visitor.look(scheme) }
+                val look = remember(visitor) { visitor.look() }
                 Column(
                     modifier = Modifier
                         .width(92.dp)
