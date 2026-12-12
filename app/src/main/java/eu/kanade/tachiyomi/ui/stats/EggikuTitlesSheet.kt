@@ -239,7 +239,7 @@ private enum class Filter(val label: StringResource, val group: Group? = null) {
 }
 
 private val EggikuTitles.Title.isHidden: Boolean
-    get() = !earned && (group == Group.SECRET || group == Group.GENRE && rarity == Rarity.MYTHIC)
+    get() = !earned && (group == Group.SECRET || (group == Group.GENRE && rarity == Rarity.MYTHIC))
 
 /** Pick which title to wear. Earned ones can be tapped; locked ones show how to get them */
 @OptIn(ExperimentalMaterial3Api::class)
