@@ -61,7 +61,7 @@ import eu.kanade.presentation.components.EggikuGlyph
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatar
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog
-import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog.thumbnail
+import eu.kanade.tachiyomi.data.avatar.EggikuAvatarCatalog.thumbnails
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarProgress
 import eu.kanade.tachiyomi.data.avatar.EggikuRankTree
 import eu.kanade.tachiyomi.data.avatar.EggikuRankTree.Branch
@@ -297,16 +297,18 @@ class EggikuRankTreeScreen : Screen() {
                                 contentAlignment = Alignment.Center,
                             ) {
                                 val reward = rewardsFor(catalog, branch, node = node).firstOrNull()
-                                val path = reward?.thumbnail(EggikuAvatar())
-                                if (reward != null && path != null) {
+                                val paths = reward?.thumbnails(EggikuAvatar()).orEmpty()
+                                if (reward != null && paths.isNotEmpty()) {
                                     // KMK: zoomed in on the item
-                                    EggikuAvatarPartImage(
-                                        part = reward,
-                                        path = path,
-                                        modifier = Modifier
-                                            .padding(2.dp)
-                                            .alpha(if (done) 1f else 0.35f),
-                                    )
+                                    paths.forEach { path ->
+                                        EggikuAvatarPartImage(
+                                            part = reward,
+                                            path = path,
+                                            modifier = Modifier
+                                                .padding(2.dp)
+                                                .alpha(if (done) 1f else 0.35f),
+                                        )
+                                    }
                                 } else {
                                     Text(node.toString(), style = MaterialTheme.typography.labelLarge)
                                 }
@@ -339,13 +341,15 @@ class EggikuRankTreeScreen : Screen() {
                                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                             contentAlignment = Alignment.Center,
                         ) {
-                            part?.thumbnail(EggikuAvatar())?.let { path ->
-                                EggikuAvatarPartImage(
-                                    part = part,
-                                    path = path,
-                                    contentDescription = part.name,
-                                    modifier = Modifier.alpha(if (prestige >= level) 1f else 0.3f),
-                                )
+                            if (part != null) {
+                                part.thumbnails(EggikuAvatar()).forEachIndexed { index, path ->
+                                    EggikuAvatarPartImage(
+                                        part = part,
+                                        path = path,
+                                        contentDescription = part.name.takeIf { index == 0 },
+                                        modifier = Modifier.alpha(if (prestige >= level) 1f else 0.3f),
+                                    )
+                                }
                             }
                             if (prestige < level) {
                                 Icon(Icons.Outlined.Lock, contentDescription = null, modifier = Modifier.size(14.dp))
@@ -387,7 +391,7 @@ class EggikuRankTreeScreen : Screen() {
                     .clip(RoundedCornerShape(12.dp))
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest),
             ) {
-                part.thumbnail(avatar)?.let { path ->
+                part.thumbnails(avatar).forEach { path ->
                     EggikuAvatarPartImage(part, path)
                 }
             }
