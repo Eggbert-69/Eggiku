@@ -562,6 +562,7 @@
     <string name="eggiku_updates">Eggiku updates</string>
     <string name="eggiku_update_new_build">A new build is out</string>
     <string name="eggiku_update_based_on">Based on Komikku %1$s</string>
+    <string name="eggiku_crash_egg">A cracked egg</string>
     <string name="eggiku_update_installed">Installed</string>
     <string name="eggiku_update_unknown_build">A build that isn\'t in the releases (built by hand?)</string>
     <string name="eggiku_update_latest">Latest Eggiku build</string>

@@ -1,5 +1,12 @@
 [
   {
+    "build": 94,
+    "date": "2026-12-13",
+    "changes": [
+      "If Eggiku crashes, a confused cracked egg now greets you on the crash screen. Usually."
+    ]
+  },
+  {
     "build": 93,
     "date": "2026-12-12",
     "changes": [

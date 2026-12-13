@@ -42,6 +42,10 @@ fun InfoScreen(
     canAccept: Boolean = true,
     rejectText: String? = null,
     onRejectClick: (() -> Unit)? = null,
+    // KMK -->
+    /** Shown in place of [icon] when set, e.g. the crash screen's egg */
+    picture: (@Composable () -> Unit)? = null,
+    // KMK <--
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Scaffold(
@@ -101,14 +105,22 @@ fun InfoScreen(
                 .padding(top = 48.dp)
                 .padding(horizontal = MaterialTheme.padding.medium),
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier
-                    .padding(bottom = MaterialTheme.padding.small)
-                    .size(48.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
+            // KMK -->
+            if (picture != null) {
+                Box(modifier = Modifier.padding(bottom = MaterialTheme.padding.medium)) { picture() }
+            } else {
+                // KMK <--
+                Icon(
+                    imageVector = icon,
+                    contentDescription = null,
+                    modifier = Modifier
+                        .padding(bottom = MaterialTheme.padding.small)
+                        .size(48.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                // KMK -->
+            }
+            // KMK <--
             Text(
                 text = headingText,
                 style = MaterialTheme.typography.headlineLarge,
