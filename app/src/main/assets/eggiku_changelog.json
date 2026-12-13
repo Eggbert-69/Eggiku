@@ -1,5 +1,16 @@
 [
   {
+    "build": 97,
+    "date": "2026-12-13",
+    "changes": [
+      "Me is rebuilt from scratch: a cleaner profile card, a themes bar that's never empty, a calmer Eggling card you can pet, and everything else tucked behind the gear",
+      "The Me tab has a person icon now instead of three dots",
+      "In Aurora and Floating Islands, a series page gets a big cover, a Resume card, new-chapter highlights and fully read volumes you can fold away",
+      "Categories, Updates and the download queue are redesigned for Aurora and Floating Islands, with covers, unread counts, progress rings and retry for failed downloads",
+      "A friendlier crash screen in Aurora and Floating Islands that shows what went wrong and lets you copy it"
+    ]
+  },
+  {
     "build": 96,
     "date": "2026-12-13",
     "changes": [

@@ -361,7 +361,7 @@ internal fun EggikuMeProfile(
                     text = hint,
                     style = MaterialTheme.typography.labelMedium,
                     color = muted,
-                    maxLines = 1,
+                    maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.padding(top = 3.dp),
                 )
