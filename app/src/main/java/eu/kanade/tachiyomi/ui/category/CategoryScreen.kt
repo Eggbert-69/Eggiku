@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.category
 
+// KMK -->
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -14,10 +15,12 @@ import eu.kanade.presentation.category.components.CategoryCreateDialog
 import eu.kanade.presentation.category.components.CategoryDeleteDialog
 import eu.kanade.presentation.category.components.CategoryRenameDialog
 import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.ui.library.EggikuSmartRulesScreen
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.flow.collectLatest
 import tachiyomi.presentation.core.screens.LoadingScreen
+// KMK <--
 
 class CategoryScreen : Screen() {
 
@@ -44,6 +47,7 @@ class CategoryScreen : Screen() {
             onChangeOrder = screenModel::changeOrder,
             // KMK -->
             onClickHide = screenModel::hideCategory,
+            onSmartShelves = { navigator.push(EggikuSmartRulesScreen()) },
             // KMK <--
             navigateUp = navigator::pop,
         )

@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.download
 
+// KMK -->
 import android.view.LayoutInflater
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
@@ -56,10 +57,13 @@ import kotlinx.collections.immutable.persistentListOf
 import tachiyomi.core.common.util.lang.launchUI
 import tachiyomi.i18n.MR
 import tachiyomi.presentation.core.components.Pill
+import tachiyomi.presentation.core.components.material.EggikuGui
 import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.eggikuGui
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import kotlin.math.roundToInt
+// KMK <--
 
 object DownloadQueueScreen : Screen() {
     @Suppress("unused")
@@ -76,6 +80,10 @@ object DownloadQueueScreen : Screen() {
                 // KMK <--
             )
         }
+        // KMK -->
+        val gui = eggikuGui
+        val styled = gui == EggikuGui.FLOATING_ISLANDS || gui == EggikuGui.AURORA
+        // KMK <--
         val downloadList by screenModel.state.collectAsState()
         val downloadCount by remember {
             derivedStateOf { downloadList.sumOf { it.subItems.size } }
@@ -143,7 +151,10 @@ object DownloadQueueScreen : Screen() {
                                         DropdownMenuItem(
                                             text = { Text(text = stringResource(MR.strings.action_newest)) },
                                             onClick = {
+                                                // KMK -->
                                                 screenModel.reorderQueue(
+                                                    styled,
+                                                    // KMK <--
                                                     { it.download.chapter.dateUpload },
                                                     true,
                                                 )
@@ -153,7 +164,10 @@ object DownloadQueueScreen : Screen() {
                                         DropdownMenuItem(
                                             text = { Text(text = stringResource(MR.strings.action_oldest)) },
                                             onClick = {
+                                                // KMK -->
                                                 screenModel.reorderQueue(
+                                                    styled,
+                                                    // KMK <--
                                                     { it.download.chapter.dateUpload },
                                                     false,
                                                 )
@@ -168,7 +182,10 @@ object DownloadQueueScreen : Screen() {
                                         DropdownMenuItem(
                                             text = { Text(text = stringResource(MR.strings.action_asc)) },
                                             onClick = {
+                                                // KMK -->
                                                 screenModel.reorderQueue(
+                                                    styled,
+                                                    // KMK <--
                                                     { it.download.chapter.chapterNumber },
                                                     false,
                                                 )
@@ -178,7 +195,10 @@ object DownloadQueueScreen : Screen() {
                                         DropdownMenuItem(
                                             text = { Text(text = stringResource(MR.strings.action_desc)) },
                                             onClick = {
+                                                // KMK -->
                                                 screenModel.reorderQueue(
+                                                    styled,
+                                                    // KMK <--
                                                     { it.download.chapter.chapterNumber },
                                                     true,
                                                 )
@@ -208,37 +228,43 @@ object DownloadQueueScreen : Screen() {
                 )
             },
             floatingActionButton = {
-                val isRunning by screenModel.isDownloaderRunning.collectAsState()
-                SmallExtendedFloatingActionButton(
-                    text = {
-                        val id = if (isRunning) {
-                            MR.strings.action_pause
-                        } else {
-                            MR.strings.action_resume
-                        }
-                        Text(text = stringResource(id))
-                    },
-                    icon = {
-                        val icon = if (isRunning) {
-                            Icons.Outlined.Pause
-                        } else {
-                            Icons.Filled.PlayArrow
-                        }
-                        Icon(imageVector = icon, contentDescription = null)
-                    },
-                    onClick = {
-                        if (isRunning) {
-                            screenModel.pauseDownloads()
-                        } else {
-                            screenModel.startDownloads()
-                        }
-                    },
-                    expanded = fabExpanded,
-                    modifier = Modifier.animateFloatingActionButton(
-                        visible = downloadList.isNotEmpty(),
-                        alignment = Alignment.BottomEnd,
-                    ),
-                )
+                // KMK -->
+                if (!styled) {
+                    // KMK <--
+                    val isRunning by screenModel.isDownloaderRunning.collectAsState()
+                    SmallExtendedFloatingActionButton(
+                        text = {
+                            val id = if (isRunning) {
+                                MR.strings.action_pause
+                            } else {
+                                MR.strings.action_resume
+                            }
+                            Text(text = stringResource(id))
+                        },
+                        icon = {
+                            val icon = if (isRunning) {
+                                Icons.Outlined.Pause
+                            } else {
+                                Icons.Filled.PlayArrow
+                            }
+                            Icon(imageVector = icon, contentDescription = null)
+                        },
+                        onClick = {
+                            if (isRunning) {
+                                screenModel.pauseDownloads()
+                            } else {
+                                screenModel.startDownloads()
+                            }
+                        },
+                        expanded = fabExpanded,
+                        modifier = Modifier.animateFloatingActionButton(
+                            visible = downloadList.isNotEmpty(),
+                            alignment = Alignment.BottomEnd,
+                        ),
+                    )
+                    // KMK -->
+                }
+                // KMK <--
             },
         ) { contentPadding ->
             if (downloadList.isEmpty()) {
@@ -249,6 +275,12 @@ object DownloadQueueScreen : Screen() {
                 return@Scaffold
             }
 
+            // KMK -->
+            if (styled) {
+                EggikuDownloadQueue(screenModel, contentPadding, aurora = gui == EggikuGui.AURORA)
+                return@Scaffold
+            }
+            // KMK <--
             val density = LocalDensity.current
             val layoutDirection = LocalLayoutDirection.current
             val left = with(density) { contentPadding.calculateLeftPadding(layoutDirection).toPx().roundToInt() }
