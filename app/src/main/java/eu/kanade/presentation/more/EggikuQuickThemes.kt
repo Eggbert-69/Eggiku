@@ -18,6 +18,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.FavoriteBorder
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
@@ -34,6 +35,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.app.ActivityCompat
 import eu.kanade.domain.ui.UiPreferences
@@ -45,6 +48,7 @@ import eu.kanade.presentation.theme.EggikuThemeShuffle
 import eu.kanade.presentation.theme.eggikuCustomScheme
 import eu.kanade.presentation.theme.eggikuThemeScheme
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
@@ -57,7 +61,14 @@ import uy.kohesive.injekt.api.get
  * customizer and this week's theme to try
  */
 @Composable
-internal fun EggikuMoreLook(onAllThemes: () -> Unit, onMakeYourOwn: () -> Unit) {
+internal fun EggikuMoreLook(
+    onAllThemes: () -> Unit,
+    onMakeYourOwn: () -> Unit,
+    // KMK -->
+    /** Me tab: a Themes header with All, then just the row of favorites */
+    compact: Boolean = false,
+    // KMK <--
+) {
     val context = LocalContext.current
     val prefs = remember { Injekt.get<UiPreferences>() }
     val names by remember { prefs.favoriteThemes() }.collectAsState()
@@ -83,15 +94,66 @@ internal fun EggikuMoreLook(onAllThemes: () -> Unit, onMakeYourOwn: () -> Unit) 
         (context as? Activity)?.let { ActivityCompat.recreate(it) }
     }
 
+    // KMK -->
+    val shape = RoundedCornerShape(if (compact) 22.dp else 20.dp)
+    val currentName = if (activeCustom != null) {
+        customFavorites.firstOrNull { it.id == activeCustom }?.name
+            ?: EggikuCustomThemes.all(prefs).firstOrNull { it.id == activeCustom }?.name
+            ?: stringResource(KMR.strings.me_themes)
+    } else {
+        current.titleRes?.let { stringResource(it) } ?: current.name
+    }
+    // KMK <--
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth(),
+        shape = shape,
+        color = if (compact) Color.Transparent else MaterialTheme.colorScheme.surfaceContainer,
+        modifier = Modifier
+            .fillMaxWidth()
+            // KMK -->
+            .then(if (compact) Modifier.glass(shape) else Modifier),
+        // KMK <--
     ) {
         Column(
-            modifier = Modifier.padding(vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(vertical = if (compact) 12.dp else 14.dp),
+            verticalArrangement = Arrangement.spacedBy(if (compact) 10.dp else 12.dp),
         ) {
+            // KMK -->
+            if (compact) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onAllThemes)
+                        .padding(horizontal = 16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(KMR.strings.me_themes),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = stringResource(KMR.strings.me_themes_current, currentName),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(
+                        text = stringResource(KMR.strings.me_themes_all),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Icon(
+                        Icons.AutoMirrored.Outlined.KeyboardArrowRight,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+            // KMK <--
             if (favorites.isEmpty() && customFavorites.isEmpty()) {
                 Row(
                     modifier = Modifier.padding(horizontal = 16.dp),
@@ -137,18 +199,24 @@ internal fun EggikuMoreLook(onAllThemes: () -> Unit, onMakeYourOwn: () -> Unit) 
                     }
                 }
             }
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                FilledTonalButton(onClick = onAllThemes, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(KMR.strings.more_all_themes), maxLines = 1)
+            // KMK -->
+            if (!compact) {
+                // KMK <--
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilledTonalButton(onClick = onAllThemes, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(KMR.strings.more_all_themes), maxLines = 1)
+                    }
+                    Button(onClick = onMakeYourOwn, modifier = Modifier.weight(1f)) {
+                        Text(stringResource(KMR.strings.theme_studio_make_your_own), maxLines = 1)
+                    }
                 }
-                Button(onClick = onMakeYourOwn, modifier = Modifier.weight(1f)) {
-                    Text(stringResource(KMR.strings.theme_studio_make_your_own), maxLines = 1)
-                }
+                EggikuThemeOfWeekLine(modifier = Modifier.padding(start = 16.dp, end = 6.dp))
+                // KMK -->
             }
-            EggikuThemeOfWeekLine(modifier = Modifier.padding(start = 16.dp, end = 6.dp))
+            // KMK <--
         }
     }
 }

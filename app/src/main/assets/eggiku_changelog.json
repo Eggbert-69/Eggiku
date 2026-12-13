@@ -1,5 +1,14 @@
 [
   {
+    "build": 96,
+    "date": "2026-12-13",
+    "changes": [
+      "The More tab is now Me: your avatar and rank up top, quick theme switching, and Badges, Rank path, Titles and Stats at a glance",
+      "Four shortcut buttons on Me that you fill with the settings and actions you use most. Hold one to change it",
+      "Me shows when you have new badges to collect"
+    ]
+  },
+  {
     "build": 95,
     "date": "2026-12-13",
     "changes": [

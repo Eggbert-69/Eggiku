@@ -42,7 +42,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import tachiyomi.core.common.util.lang.launchIO
-import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.LocalGlibGlorb
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
@@ -58,8 +58,8 @@ data object MoreTab : Tab {
             val isSelected = LocalTabNavigator.current.current.key == key
             return TabOptions(
                 index = 4u,
-                title = stringResource(MR.strings.label_more),
                 // KMK -->
+                title = stringResource(KMR.strings.me_tab),
                 icon = if (LocalGlibGlorb.current) {
                     rememberVectorPainter(EggikuTabIcons.Alien.More)
                 } else {

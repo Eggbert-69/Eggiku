@@ -31,10 +31,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -57,7 +62,9 @@ import eu.kanade.presentation.util.relativeTimeSpanString
 import eu.kanade.presentation.util.toDurationString
 import eu.kanade.tachiyomi.data.achievements.EggikuAchievements
 import eu.kanade.tachiyomi.data.achievements.EggikuCompare
+import eu.kanade.tachiyomi.data.achievements.EggikuTitles
 import eu.kanade.tachiyomi.data.avatar.EggikuAvatarProgress
+import eu.kanade.tachiyomi.data.avatar.EggikuRankTree
 import eu.kanade.tachiyomi.data.backup.EggikuBackupHealth
 import eu.kanade.tachiyomi.data.eggikuupdate.EggikuUpdates
 import eu.kanade.tachiyomi.data.stats.EggikuReadingLog
@@ -66,6 +73,7 @@ import eu.kanade.tachiyomi.ui.more.DownloadQueueState
 import eu.kanade.tachiyomi.ui.more.EggikuUpdateScreen
 import eu.kanade.tachiyomi.ui.stats.EggikuAchievementsScreen
 import eu.kanade.tachiyomi.ui.stats.EggikuRankTreeScreen
+import eu.kanade.tachiyomi.ui.stats.EggikuTitlesSheet
 import eu.kanade.tachiyomi.util.system.EggikuSuperSaver
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.rememberSuperSaver
@@ -74,15 +82,19 @@ import exh.source.ExhPreferences
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
+import mihon.feature.tutorial.EggikuTutorial
 import mihon.feature.tutorial.EggikuTutorialScreen
 import tachiyomi.core.common.Constants
+import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.libraryUpdateError.interactor.GetLibraryUpdateErrors
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
+import tachiyomi.presentation.core.components.material.EggikuGui
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.TextButton
+import tachiyomi.presentation.core.components.material.eggikuGui
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -286,40 +298,111 @@ fun MoreScreen(
     val name = nickname.ifBlank { stringResource(KMR.strings.avatar_title) }
     val week = if (weekSeconds >= 60) weekSeconds.seconds.toDurationString(context, "0m") else "0m"
 
-    val you: @Composable () -> Unit = {
-        EggikuMoreSection(stringResource(KMR.strings.more_section_you)) {
-            EggikuMoreYou(
-                avatar = avatar,
-                progress = progress,
-                catalog = catalog,
-                name = name,
-                badges = badges,
-                totalBadges = EggikuAchievements.totalCount,
-                week = week,
-                streak = streak,
-                onAchievements = { navigator?.push(EggikuAchievementsScreen()) },
-                onRankTree = { navigator?.push(EggikuRankTreeScreen()) },
-                onAvatar = { navigator?.push(EggikuAvatarEditorScreen()) },
-                onStats = onClickStats,
-            )
+    // Me tab: you up top, then themes, your shortcuts, the four tiles and your Eggling
+    val aurora = eggikuGui == EggikuGui.AURORA
+    val seenBadges by remember { EggikuMeBadges.seenPref() }.collectAsState()
+    LaunchedEffect(Unit) { EggikuMeBadges.unseen(badges) }
+    val newBadges = if (seenBadges < 0) 0 else (badges - seenBadges).coerceAtLeast(0)
+    val openAchievements = {
+        EggikuMeBadges.markSeen(badges)
+        navigator?.push(EggikuAchievementsScreen())
+        Unit
+    }
+    var titlesVersion by remember { mutableIntStateOf(0) }
+    val titles by produceState<EggikuTitles.Snapshot?>(null, titlesVersion, earned) {
+        value = withIOContext { runCatching { EggikuTitles.snapshot(context) }.getOrNull() }
+    }
+    var showTitles by rememberSaveable { mutableStateOf(false) }
+    titles?.takeIf { showTitles }?.let { snapshot ->
+        EggikuTitlesSheet(
+            snapshot = snapshot,
+            onWear = { key ->
+                EggikuTitles.wornPref().set(key)
+                showTitles = false
+                titlesVersion++
+            },
+            onDismiss = { showTitles = false },
+        )
+    }
+    val treeState = progress.standing.state
+    val branch = treeState.activeBranch ?: progress.standing.branch
+    val branchSteps = branch?.let { treeState.steps(it) } ?: 0
+    val achievementsLabel = stringResource(KMR.strings.ach_title)
+    val tiles = listOf(
+        EggikuMeTile(
+            title = stringResource(KMR.strings.me_badges),
+            summary = stringResource(KMR.strings.more_badges_of, badges, EggikuAchievements.totalCount),
+            value = "$badges",
+            label = stringResource(KMR.strings.me_badges),
+            tutorialTarget = EggikuTutorial.moreTarget(achievementsLabel),
+            onClick = openAchievements,
+        ),
+        EggikuMeTile(
+            title = stringResource(KMR.strings.me_rank_path),
+            summary = if (branch == null) {
+                stringResource(KMR.strings.me_rank_path_pick)
+            } else {
+                stringResource(
+                    KMR.strings.me_rank_path_summary,
+                    stringResource(branch.title),
+                    branchSteps,
+                    EggikuRankTree.STEPS_PER_BRANCH,
+                )
+            },
+            value = if (branch == null) "–" else "$branchSteps/${EggikuRankTree.STEPS_PER_BRANCH}",
+            label = stringResource(KMR.strings.me_rank_path),
+            onClick = { navigator?.push(EggikuRankTreeScreen()) },
+        ),
+        EggikuMeTile(
+            title = stringResource(KMR.strings.me_titles),
+            summary = stringResource(KMR.strings.me_titles_summary, titles?.earnedCount ?: 0),
+            value = "${titles?.earnedCount ?: 0}",
+            label = stringResource(KMR.strings.me_titles),
+            onClick = {
+                titlesVersion++
+                showTitles = true
+            },
+        ),
+        EggikuMeTile(
+            title = stringResource(KMR.strings.me_stats),
+            summary = stringResource(KMR.strings.me_stats_summary, week),
+            value = week,
+            label = stringResource(KMR.strings.me_this_week),
+            tutorialTarget = EggikuTutorial.MORE_STATS,
+            onClick = onClickStats,
+        ),
+    )
+
+    val profile: @Composable () -> Unit = {
+        EggikuMeProfile(
+            avatar = avatar,
+            progress = progress,
+            catalog = catalog,
+            name = name,
+            newBadges = if (aurora) newBadges else 0,
+            aurora = aurora,
+            onEditAvatar = { navigator?.push(EggikuAvatarEditorScreen()) },
+            onNewBadges = openAchievements,
+        )
+    }
+    val themes: @Composable () -> Unit = {
+        EggikuMoreLook(
+            onAllThemes = { navigator?.push(EggikuLookScreen()) },
+            onMakeYourOwn = { navigator?.openThemeCustomizer() },
+            compact = true,
+        )
+    }
+    val shortcuts: @Composable () -> Unit = {
+        EggikuMeShortcutRow(aurora = aurora)
+        if (!aurora && newBadges > 0) {
+            EggikuMeBadgeNotice(count = newBadges, onClick = openAchievements)
         }
     }
-    val eggling: @Composable () -> Unit = {
-        EggikuMoreSection(stringResource(KMR.strings.more_section_eggling)) {
-            EgglingCard()
-        }
-    }
+    val tileGrid: @Composable () -> Unit = { EggikuMeTiles(tiles, aurora) }
+    val eggling: @Composable () -> Unit = { EgglingCard() }
     val reading: @Composable () -> Unit = {
         EggikuMoreSection(stringResource(KMR.strings.more_section_reading)) {
             EggikuMoreActionGrid(actions)
-        }
-    }
-    val look: @Composable () -> Unit = {
-        EggikuMoreSection(stringResource(KMR.strings.more_section_look)) {
-            EggikuMoreLook(
-                onAllThemes = { navigator?.push(EggikuLookScreen()) },
-                onMakeYourOwn = { navigator?.openThemeCustomizer() },
-            )
         }
     }
     val app: @Composable () -> Unit = {
@@ -336,25 +419,34 @@ fun MoreScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(contentPadding)
                 .padding(horizontal = 16.dp, vertical = 8.dp)
+            val gap = Arrangement.spacedBy(12.dp)
             if (wide) {
-                // Unfolded: you and your Eggling on the left, everything else on the right
-                Row(modifier = pad, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                        you()
-                        eggling()
-                    }
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                        reading()
-                        look()
-                        app()
+                // Unfolded: you, your tiles and your Eggling on the left, everything else on the right
+                Column(modifier = pad, verticalArrangement = gap) {
+                    EggikuMeHeader(onSettings = onClickSettings)
+                    Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = gap) {
+                            profile()
+                            tileGrid()
+                            eggling()
+                        }
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = gap) {
+                            themes()
+                            shortcuts()
+                            reading()
+                            app()
+                        }
                     }
                 }
             } else {
-                Column(modifier = pad, verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                    you()
+                Column(modifier = pad, verticalArrangement = gap) {
+                    EggikuMeHeader(onSettings = onClickSettings)
+                    profile()
+                    themes()
+                    shortcuts()
+                    tileGrid()
                     eggling()
                     reading()
-                    look()
                     app()
                 }
             }
