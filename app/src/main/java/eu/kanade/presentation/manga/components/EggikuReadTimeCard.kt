@@ -27,6 +27,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.components.EggikuGlyphText
 import eu.kanade.presentation.util.toDurationString
+import kotlinx.coroutines.flow.combine
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.history.interactor.GetReadDurationPerManga
@@ -144,10 +145,17 @@ private fun readTimeOf(history: List<History>): ReadTime {
 
 /** Milliseconds read per chapter of a series, keyed by chapter id */
 @Composable
-fun rememberEggikuChapterReadTimes(mangaId: Long): Map<Long, Long> {
-    val times by produceState(emptyMap<Long, Long>(), mangaId) {
-        Injekt.get<GetHistory>().subscribeByMangaId(mangaId).collect { history ->
-            value = history
+fun rememberEggikuChapterReadTimes(mangaId: Long, mergedIds: Set<Long> = emptySet()): Map<Long, Long> {
+    val times by produceState(emptyMap<Long, Long>(), mangaId, mergedIds) {
+        val history = Injekt.get<GetHistory>()
+        val ids = mergedIds + mangaId
+        val updates = if (ids.size > 1) {
+            combine(ids.map(history::subscribeByMangaId)) { it.flatMap { entries -> entries } }
+        } else {
+            history.subscribeByMangaId(mangaId)
+        }
+        updates.collect { entries ->
+            value = entries
                 .filter { it.readDuration >= 1_000 }
                 .associate { it.chapterId to it.readDuration }
         }

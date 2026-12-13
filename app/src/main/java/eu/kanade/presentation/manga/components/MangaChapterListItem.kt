@@ -1,9 +1,12 @@
 package eu.kanade.presentation.manga.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -19,6 +22,7 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.FileDownloadOff
 import androidx.compose.material.icons.outlined.RemoveDone
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ProvideTextStyle
@@ -43,6 +47,7 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import me.saket.swipe.SwipeableActionsBox
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.i18n.stringResource
@@ -73,6 +78,9 @@ fun MangaChapterListItem(
     // KMK -->
     spoiler: Boolean = false,
     readTime: String? = null,
+    seriesLayout: Boolean = false,
+    newChapter: Boolean = false,
+    pageFraction: Float? = null,
     // KMK <--
 ) {
     // KMK -->
@@ -110,6 +118,15 @@ fun MangaChapterListItem(
     ) {
         Row(
             modifier = Modifier
+                // KMK -->
+                .then(
+                    if (newChapter && !selected) {
+                        Modifier.background(MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.58f))
+                    } else {
+                        Modifier
+                    },
+                )
+                // KMK <--
                 .selectedBackground(selected)
                 .combinedClickable(
                     onClick = onClick,
@@ -156,7 +173,23 @@ fun MangaChapterListItem(
                     // KMK <--
                 }
 
-                Row {
+                // KMK -->
+                if (newChapter) {
+                    Text(
+                        text = stringResource(KMR.strings.series_chapter_new),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onTertiaryContainer,
+                    )
+                }
+                if (pageFraction != null) {
+                    LinearProgressIndicator(
+                        progress = { pageFraction },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+
+                ChapterMetadataLayout(seriesLayout) {
+                    // KMK <--
                     val subtitleStyle = MaterialTheme.typography.bodySmall
                         .merge(
                             color = LocalContentColor.current
@@ -231,6 +264,17 @@ fun MangaChapterListItem(
         }
     }
 }
+
+// KMK -->
+@Composable
+private fun ChapterMetadataLayout(seriesLayout: Boolean, content: @Composable () -> Unit) {
+    if (seriesLayout) {
+        FlowRow(verticalArrangement = Arrangement.spacedBy(2.dp)) { content() }
+    } else {
+        Row { content() }
+    }
+}
+// KMK <--
 
 internal fun getSwipeAction(
     action: LibraryPreferences.ChapterSwipeAction,

@@ -2533,4 +2533,14 @@
     <string name="me_stats_summary">%1$s this week</string>
     <string name="me_this_week">This week</string>
     <string name="me_edit_avatar">Edit your avatar</string>
+    <!-- KMK -->
+    <string name="series_up_next">Up next</string>
+    <string name="series_volume">Volume %1$s</string>
+    <string name="series_volume_read">All read</string>
+    <string name="series_volume_expanded">Expanded</string>
+    <string name="series_volume_collapsed">Collapsed</string>
+    <string name="series_chapter_new">New</string>
+    <string name="series_chapter_page_of">Page %1$d of %2$d</string>
+    <string name="series_chapter_counts">%1$d unread · %2$d bookmarked</string>
+    <!-- KMK -->
 </resources>
