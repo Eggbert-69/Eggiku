@@ -8,6 +8,7 @@ import eu.kanade.domain.ui.model.EggikuRetiredThemes
 import eu.kanade.domain.ui.model.HiddenAppThemes
 import eu.kanade.domain.ui.model.TabletUiMode
 import eu.kanade.domain.ui.model.ThemeMode
+import eu.kanade.domain.ui.model.exclusiveGui
 import eu.kanade.presentation.theme.EggikuFont
 import tachiyomi.core.common.preference.Preference
 import tachiyomi.core.common.preference.PreferenceStore
@@ -70,8 +71,12 @@ class UiPreferences(
     fun showAllThemes() = preferenceStore.getBoolean("eggiku_show_all_themes", false)
 
     /** Whether a hidden theme can be picked: found, earned, or shown by "Show all themes" */
-    fun isThemeAvailable(theme: AppTheme): Boolean =
-        theme !in HiddenAppThemes || isHiddenThemeUnlocked(theme) || (theme in EarnedAppThemes && showAllThemes().get())
+    fun isThemeAvailable(theme: AppTheme): Boolean {
+        // A style exclusive is only offered while its GUI is on (the Library's GUI, with Mix on)
+        theme.exclusiveGui?.let { return it == (eggikuGuiMix()?.library ?: eggikuGui().get()) }
+        return theme !in HiddenAppThemes || isHiddenThemeUnlocked(theme) ||
+            (theme in EarnedAppThemes && showAllThemes().get())
+    }
 
     /** Theme used while dark mode is on; empty means the same theme day and night */
     fun nightTheme() = preferenceStore.getString("eggiku_night_theme", "")
@@ -82,8 +87,11 @@ class UiPreferences(
     }
 
     /** The theme to show right now: the night theme while dark mode is on, if one is set */
-    fun effectiveTheme(isDark: Boolean): AppTheme =
-        (if (isDark) nightThemeOverride() else null) ?: appTheme().get()
+    fun effectiveTheme(isDark: Boolean): AppTheme {
+        val theme = (if (isDark) nightThemeOverride() else null) ?: appTheme().get()
+        // A style exclusive left over from another GUI falls back to the default
+        return if (theme.exclusiveGui != null && !isThemeAvailable(theme)) AppTheme.DEFAULT else theme
+    }
 
     /** Ask for the screen's highest refresh rate everywhere in Eggiku */
     fun eggikuSmoothScrolling() = preferenceStore.getBoolean("eggiku_smooth_scrolling", true)

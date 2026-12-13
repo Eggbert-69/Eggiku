@@ -3,6 +3,7 @@ package eu.kanade.domain.ui.model
 import dev.icerock.moko.resources.StringResource
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.EggikuGui
 
 // KMK -->
 // Eggiku keeps at most EGGIKU_THEME_CAP (70) pickable themes. Retire one before adding past it
@@ -95,6 +96,14 @@ enum class AppTheme(val titleRes: StringResource?) {
     GO_VIRAL(KMR.strings.theme_goviral),
     SHADOW_MONARCH(KMR.strings.theme_shadowmonarch),
 
+    // Eggiku style exclusives: only offered while their GUI is on, and outside the theme cap
+    SYNTHWAVE(KMR.strings.theme_synthwave),
+    NORTHERN_LIGHTS(KMR.strings.theme_northernlights),
+    NEBULA(KMR.strings.theme_nebula),
+    SKY_GARDEN(KMR.strings.theme_skygarden),
+    DAYDREAM(KMR.strings.theme_daydream),
+    CORAL_COVE(KMR.strings.theme_coralcove),
+
     /** Hidden until unlocked: type "wyatt" in the settings search and launch the rocket */
     GLIB_GLORB(KMR.strings.theme_glibglorb),
 
@@ -171,6 +180,22 @@ val MangaAppThemes = setOf(
     AppTheme.GO_VIRAL,
     AppTheme.SHADOW_MONARCH,
 )
+
+/**
+ * Themes that belong to one GUI: they're offered only while that GUI is on, and they don't count
+ * towards EGGIKU_THEME_CAP.
+ */
+val StyleAppThemes: Map<AppTheme, EggikuGui> = mapOf(
+    AppTheme.SYNTHWAVE to EggikuGui.AURORA,
+    AppTheme.NORTHERN_LIGHTS to EggikuGui.AURORA,
+    AppTheme.NEBULA to EggikuGui.AURORA,
+    AppTheme.SKY_GARDEN to EggikuGui.FLOATING_ISLANDS,
+    AppTheme.DAYDREAM to EggikuGui.FLOATING_ISLANDS,
+    AppTheme.CORAL_COVE to EggikuGui.FLOATING_ISLANDS,
+)
+
+/** The GUI this theme belongs to, or null for themes every GUI can use */
+val AppTheme.exclusiveGui: EggikuGui? get() = StyleAppThemes[this]
 
 /** Eggiku themes that stay out of the theme list until you find them */
 val HiddenAppThemes = setOf(

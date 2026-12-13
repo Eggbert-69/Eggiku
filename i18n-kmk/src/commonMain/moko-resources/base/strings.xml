@@ -1139,6 +1139,12 @@
     <string name="theme_forgeglow">Forge Glow</string>
     <string name="theme_goviral">Go Viral</string>
     <string name="theme_shadowmonarch">Shadow Monarch</string>
+    <string name="theme_synthwave">Synthwave</string>
+    <string name="theme_northernlights">Northern Lights</string>
+    <string name="theme_nebula">Nebula</string>
+    <string name="theme_skygarden">Sky Garden</string>
+    <string name="theme_daydream">Daydream</string>
+    <string name="theme_coralcove">Coral Cove</string>
     <string name="theme_seaglass">Sea Glass</string>
     <string name="theme_paperlantern">Paper Lantern</string>
     <string name="icon_theme_libraryatmidnight">Library at Midnight egg</string>

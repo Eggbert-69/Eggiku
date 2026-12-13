@@ -1,0 +1,358 @@
+package eu.kanade.presentation.theme.colorscheme
+
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
+import androidx.compose.ui.graphics.Color
+
+// KMK -->
+// Style exclusives: Aurora gets Synthwave, Northern Lights and Nebula; Floating Islands gets
+// Sky Garden, Daydream and Coral Cove.
+
+/** Eggiku (Aurora only): hot pink and laser cyan over a purple night, with a sunset orange */
+internal object SynthwaveColorScheme : BaseColorScheme() {
+
+    override val darkScheme = darkColorScheme(
+        primary = Color(0xFFFF3EA5),
+        onPrimary = Color(0xFF2E0018),
+        primaryContainer = Color(0xFF6A1350),
+        onPrimaryContainer = Color(0xFFFFDDEE),
+        secondary = Color(0xFF2DE2FF),
+        onSecondary = Color(0xFF00242B),
+        secondaryContainer = Color(0xFF0E4A5C),
+        onSecondaryContainer = Color(0xFFD6F8FF),
+        tertiary = Color(0xFFFFA24A),
+        onTertiary = Color(0xFF2F1500),
+        tertiaryContainer = Color(0xFF6B3A12),
+        onTertiaryContainer = Color(0xFFFFE6CF),
+        background = Color(0xFF0C0420),
+        onBackground = Color(0xFFF6E9FF),
+        surface = Color(0xFF0C0420),
+        onSurface = Color(0xFFF6E9FF),
+        surfaceVariant = Color(0xFF261046),
+        onSurfaceVariant = Color(0xFFC9B6E0),
+        outline = Color(0xFF7A5F9C),
+        surfaceContainerLowest = Color(0xFF070214),
+        surfaceContainerLow = Color(0xFF140A2C),
+        surfaceContainer = Color(0xFF1B1036),
+        surfaceContainerHigh = Color(0xFF241641),
+        surfaceContainerHighest = Color(0xFF2E1D4E),
+    )
+
+    override val lightScheme = lightColorScheme(
+        primary = Color(0xFFC2186F),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFFFD8EA),
+        onPrimaryContainer = Color(0xFF3E0022),
+        secondary = Color(0xFF00788C),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFC9F3FC),
+        onSecondaryContainer = Color(0xFF00222A),
+        tertiary = Color(0xFFB45A0C),
+        onTertiary = Color(0xFFFFFFFF),
+        tertiaryContainer = Color(0xFFFFDDC2),
+        onTertiaryContainer = Color(0xFF3A1800),
+        background = Color(0xFFFBF2FF),
+        onBackground = Color(0xFF22103A),
+        surface = Color(0xFFFBF2FF),
+        onSurface = Color(0xFF22103A),
+        surfaceVariant = Color(0xFFEDDDF8),
+        onSurfaceVariant = Color(0xFF5A4870),
+        outline = Color(0xFF8C7AA2),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFF5EAFB),
+        surfaceContainer = Color(0xFFF0E4F7),
+        surfaceContainerHigh = Color(0xFFEADDF2),
+        surfaceContainerHighest = Color(0xFFE3D6EC),
+    )
+}
+
+/** Eggiku (Aurora only): aurora green and glacier teal over a polar night */
+internal object NorthernLightsColorScheme : BaseColorScheme() {
+
+    override val darkScheme = darkColorScheme(
+        primary = Color(0xFF4CF0A6),
+        onPrimary = Color(0xFF00281A),
+        primaryContainer = Color(0xFF0F5A3D),
+        onPrimaryContainer = Color(0xFFD2FFE9),
+        secondary = Color(0xFF5CC8FF),
+        onSecondary = Color(0xFF00243A),
+        secondaryContainer = Color(0xFF134864),
+        onSecondaryContainer = Color(0xFFDAF1FF),
+        tertiary = Color(0xFFB79CFF),
+        onTertiary = Color(0xFF1F0F45),
+        tertiaryContainer = Color(0xFF433173),
+        onTertiaryContainer = Color(0xFFEDE5FF),
+        background = Color(0xFF040B12),
+        onBackground = Color(0xFFE4F4F0),
+        surface = Color(0xFF040B12),
+        onSurface = Color(0xFFE4F4F0),
+        surfaceVariant = Color(0xFF0E2430),
+        onSurfaceVariant = Color(0xFFA9C2C4),
+        outline = Color(0xFF5B7479),
+        surfaceContainerLowest = Color(0xFF02060A),
+        surfaceContainerLow = Color(0xFF0B151C),
+        surfaceContainer = Color(0xFF111C24),
+        surfaceContainerHigh = Color(0xFF18242C),
+        surfaceContainerHighest = Color(0xFF202D36),
+    )
+
+    override val lightScheme = lightColorScheme(
+        primary = Color(0xFF00875A),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFC4F5DD),
+        onPrimaryContainer = Color(0xFF00281A),
+        secondary = Color(0xFF00699B),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFCDE9FA),
+        onSecondaryContainer = Color(0xFF001E30),
+        tertiary = Color(0xFF6346B8),
+        onTertiary = Color(0xFFFFFFFF),
+        tertiaryContainer = Color(0xFFE5DCFA),
+        onTertiaryContainer = Color(0xFF1C0B45),
+        background = Color(0xFFF0F8F6),
+        onBackground = Color(0xFF0D1E1C),
+        surface = Color(0xFFF0F8F6),
+        onSurface = Color(0xFF0D1E1C),
+        surfaceVariant = Color(0xFFD9ECE8),
+        onSurfaceVariant = Color(0xFF465B58),
+        outline = Color(0xFF768C88),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFE8F2F0),
+        surfaceContainer = Color(0xFFE2EDEA),
+        surfaceContainerHigh = Color(0xFFDCE7E4),
+        surfaceContainerHighest = Color(0xFFD5E1DE),
+    )
+}
+
+/** Eggiku (Aurora only): star violet and rose dust in deep space */
+internal object NebulaColorScheme : BaseColorScheme() {
+
+    override val darkScheme = darkColorScheme(
+        primary = Color(0xFFB98CFF),
+        onPrimary = Color(0xFF250A4F),
+        primaryContainer = Color(0xFF4B2A87),
+        onPrimaryContainer = Color(0xFFEFE3FF),
+        secondary = Color(0xFFFF8AC4),
+        onSecondary = Color(0xFF3A0723),
+        secondaryContainer = Color(0xFF6E2350),
+        onSecondaryContainer = Color(0xFFFFE0EF),
+        tertiary = Color(0xFF8FB4FF),
+        onTertiary = Color(0xFF0B1F4A),
+        tertiaryContainer = Color(0xFF2A4378),
+        onTertiaryContainer = Color(0xFFE2EBFF),
+        background = Color(0xFF07050F),
+        onBackground = Color(0xFFEEE8FA),
+        surface = Color(0xFF07050F),
+        onSurface = Color(0xFFEEE8FA),
+        surfaceVariant = Color(0xFF1E1638),
+        onSurfaceVariant = Color(0xFFBDB2D4),
+        outline = Color(0xFF6E6489),
+        surfaceContainerLowest = Color(0xFF040309),
+        surfaceContainerLow = Color(0xFF100C1C),
+        surfaceContainer = Color(0xFF171225),
+        surfaceContainerHigh = Color(0xFF1F192F),
+        surfaceContainerHighest = Color(0xFF28213A),
+    )
+
+    override val lightScheme = lightColorScheme(
+        primary = Color(0xFF6B3FC4),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFEADDFF),
+        onPrimaryContainer = Color(0xFF230A4D),
+        secondary = Color(0xFFB0306F),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFFFD9EA),
+        onSecondaryContainer = Color(0xFF3E0425),
+        tertiary = Color(0xFF3558A8),
+        onTertiary = Color(0xFFFFFFFF),
+        tertiaryContainer = Color(0xFFDAE3FF),
+        onTertiaryContainer = Color(0xFF071B46),
+        background = Color(0xFFF7F3FD),
+        onBackground = Color(0xFF1C1530),
+        surface = Color(0xFFF7F3FD),
+        onSurface = Color(0xFF1C1530),
+        surfaceVariant = Color(0xFFE7DFF4),
+        onSurfaceVariant = Color(0xFF52496A),
+        outline = Color(0xFF847A9C),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFF1ECF8),
+        surfaceContainer = Color(0xFFEBE6F3),
+        surfaceContainerHigh = Color(0xFFE5DFEE),
+        surfaceContainerHighest = Color(0xFFDED8E8),
+    )
+}
+
+/** Eggiku (Floating Islands only): open sky blue and leafy green */
+internal object SkyGardenColorScheme : BaseColorScheme() {
+
+    override val darkScheme = darkColorScheme(
+        primary = Color(0xFF7CC4FF),
+        onPrimary = Color(0xFF00213A),
+        primaryContainer = Color(0xFF1B4A70),
+        onPrimaryContainer = Color(0xFFDCEEFF),
+        secondary = Color(0xFF8FD98A),
+        onSecondary = Color(0xFF0B2A09),
+        secondaryContainer = Color(0xFF2B5A27),
+        onSecondaryContainer = Color(0xFFDDF8D9),
+        tertiary = Color(0xFFFFD36E),
+        onTertiary = Color(0xFF2B1F00),
+        tertiaryContainer = Color(0xFF5E4A12),
+        onTertiaryContainer = Color(0xFFFFF0CC),
+        background = Color(0xFF0E1620),
+        onBackground = Color(0xFFE6EEF6),
+        surface = Color(0xFF0E1620),
+        onSurface = Color(0xFFE6EEF6),
+        surfaceVariant = Color(0xFF1C2D3C),
+        onSurfaceVariant = Color(0xFFB0BFCC),
+        outline = Color(0xFF66778A),
+        surfaceContainerLowest = Color(0xFF09101A),
+        surfaceContainerLow = Color(0xFF141E28),
+        surfaceContainer = Color(0xFF1A242F),
+        surfaceContainerHigh = Color(0xFF212C38),
+        surfaceContainerHighest = Color(0xFF293542),
+    )
+
+    override val lightScheme = lightColorScheme(
+        primary = Color(0xFF1F78C8),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFD3E8FF),
+        onPrimaryContainer = Color(0xFF001D36),
+        secondary = Color(0xFF3B8A35),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFD5F2CF),
+        onSecondaryContainer = Color(0xFF0B2A09),
+        tertiary = Color(0xFF9A6E00),
+        onTertiary = Color(0xFFFFFFFF),
+        tertiaryContainer = Color(0xFFFFEBB8),
+        onTertiaryContainer = Color(0xFF2B1F00),
+        background = Color(0xFFF1F7FD),
+        onBackground = Color(0xFF13202C),
+        surface = Color(0xFFF1F7FD),
+        onSurface = Color(0xFF13202C),
+        surfaceVariant = Color(0xFFDCE8F3),
+        onSurfaceVariant = Color(0xFF4A5866),
+        outline = Color(0xFF7A8896),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFEAF1F8),
+        surfaceContainer = Color(0xFFE4ECF4),
+        surfaceContainerHigh = Color(0xFFDEE6EE),
+        surfaceContainerHighest = Color(0xFFD7E0E9),
+    )
+}
+
+/** Eggiku (Floating Islands only): soft periwinkle clouds with a lilac glow */
+internal object DaydreamColorScheme : BaseColorScheme() {
+
+    override val darkScheme = darkColorScheme(
+        primary = Color(0xFFA9B8FF),
+        onPrimary = Color(0xFF14204F),
+        primaryContainer = Color(0xFF34417A),
+        onPrimaryContainer = Color(0xFFE3E8FF),
+        secondary = Color(0xFFE2B6FF),
+        onSecondary = Color(0xFF2E1240),
+        secondaryContainer = Color(0xFF55396A),
+        onSecondaryContainer = Color(0xFFF6E6FF),
+        tertiary = Color(0xFF9EE6E0),
+        onTertiary = Color(0xFF00302C),
+        tertiaryContainer = Color(0xFF225651),
+        onTertiaryContainer = Color(0xFFDAF8F5),
+        background = Color(0xFF12131E),
+        onBackground = Color(0xFFE9EAF6),
+        surface = Color(0xFF12131E),
+        onSurface = Color(0xFFE9EAF6),
+        surfaceVariant = Color(0xFF242638),
+        onSurfaceVariant = Color(0xFFBBBDD2),
+        outline = Color(0xFF71738A),
+        surfaceContainerLowest = Color(0xFF0C0D16),
+        surfaceContainerLow = Color(0xFF181926),
+        surfaceContainer = Color(0xFF1E1F2D),
+        surfaceContainerHigh = Color(0xFF252635),
+        surfaceContainerHighest = Color(0xFF2D2E3E),
+    )
+
+    override val lightScheme = lightColorScheme(
+        primary = Color(0xFF4A5BC4),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFDFE3FF),
+        onPrimaryContainer = Color(0xFF0E1A4A),
+        secondary = Color(0xFF8A4FB0),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFF2DEFF),
+        onSecondaryContainer = Color(0xFF2E1240),
+        tertiary = Color(0xFF1F7F78),
+        onTertiary = Color(0xFFFFFFFF),
+        tertiaryContainer = Color(0xFFCDF1EE),
+        onTertiaryContainer = Color(0xFF00201D),
+        background = Color(0xFFF5F5FD),
+        onBackground = Color(0xFF1A1B2A),
+        surface = Color(0xFFF5F5FD),
+        onSurface = Color(0xFF1A1B2A),
+        surfaceVariant = Color(0xFFE3E3F3),
+        onSurfaceVariant = Color(0xFF4E5066),
+        outline = Color(0xFF7F8198),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFEFEFF9),
+        surfaceContainer = Color(0xFFE9E9F4),
+        surfaceContainerHigh = Color(0xFFE3E3EF),
+        surfaceContainerHighest = Color(0xFFDCDCE9),
+    )
+}
+
+/** Eggiku (Floating Islands only): warm coral, lagoon teal and sand */
+internal object CoralCoveColorScheme : BaseColorScheme() {
+
+    override val darkScheme = darkColorScheme(
+        primary = Color(0xFFFF8F7A),
+        onPrimary = Color(0xFF3A0B02),
+        primaryContainer = Color(0xFF7A2E20),
+        onPrimaryContainer = Color(0xFFFFE0D8),
+        secondary = Color(0xFF5ED6CC),
+        onSecondary = Color(0xFF00302C),
+        secondaryContainer = Color(0xFF145A54),
+        onSecondaryContainer = Color(0xFFD3F7F3),
+        tertiary = Color(0xFFF2D49B),
+        onTertiary = Color(0xFF2E2208),
+        tertiaryContainer = Color(0xFF5E4C26),
+        onTertiaryContainer = Color(0xFFFFF0D6),
+        background = Color(0xFF15100F),
+        onBackground = Color(0xFFF6EAE7),
+        surface = Color(0xFF15100F),
+        onSurface = Color(0xFFF6EAE7),
+        surfaceVariant = Color(0xFF34211D),
+        onSurfaceVariant = Color(0xFFD2BDB8),
+        outline = Color(0xFF8A7570),
+        surfaceContainerLowest = Color(0xFF0E0A09),
+        surfaceContainerLow = Color(0xFF1C1614),
+        surfaceContainer = Color(0xFF231C1A),
+        surfaceContainerHigh = Color(0xFF2B2321),
+        surfaceContainerHighest = Color(0xFF342B29),
+    )
+
+    override val lightScheme = lightColorScheme(
+        primary = Color(0xFFD2492F),
+        onPrimary = Color(0xFFFFFFFF),
+        primaryContainer = Color(0xFFFFDCD4),
+        onPrimaryContainer = Color(0xFF3A0B02),
+        secondary = Color(0xFF007C73),
+        onSecondary = Color(0xFFFFFFFF),
+        secondaryContainer = Color(0xFFC8F1EC),
+        onSecondaryContainer = Color(0xFF00201D),
+        tertiary = Color(0xFF8C6A1E),
+        onTertiary = Color(0xFFFFFFFF),
+        tertiaryContainer = Color(0xFFFBE7BF),
+        onTertiaryContainer = Color(0xFF2E2208),
+        background = Color(0xFFFFF6F2),
+        onBackground = Color(0xFF2A1A16),
+        surface = Color(0xFFFFF6F2),
+        onSurface = Color(0xFF2A1A16),
+        surfaceVariant = Color(0xFFF5E1DA),
+        onSurfaceVariant = Color(0xFF5E4A44),
+        outline = Color(0xFF917B74),
+        surfaceContainerLowest = Color(0xFFFFFFFF),
+        surfaceContainerLow = Color(0xFFFBEEE9),
+        surfaceContainer = Color(0xFFF6E8E3),
+        surfaceContainerHigh = Color(0xFFF0E2DD),
+        surfaceContainerHighest = Color(0xFFEADBD6),
+    )
+}
+// KMK <--

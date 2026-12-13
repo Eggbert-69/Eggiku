@@ -13,8 +13,8 @@ enum class EggikuThemeMood {
     MATTE,
 }
 
-/** Themes added in the latest wave, shown under "New" (the manga and manhwa themes) */
-val NewAppThemes = MangaAppThemes
+/** Themes added in the latest wave, shown under "New" (the manga and manhwa themes, and the style exclusives) */
+val NewAppThemes = MangaAppThemes + StyleAppThemes.keys
 
 private val cozy = setOf(
     AppTheme.MATTE_OLIVE,

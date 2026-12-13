@@ -42,11 +42,12 @@ import eu.kanade.presentation.theme.colorscheme.CampfireColorScheme
 import eu.kanade.presentation.theme.colorscheme.CatppuccinColorScheme
 import eu.kanade.presentation.theme.colorscheme.ChaosHexColorScheme
 import eu.kanade.presentation.theme.colorscheme.CherryColaColorScheme
-import eu.kanade.presentation.theme.colorscheme.CloudNineColorScheme
 import eu.kanade.presentation.theme.colorscheme.CloudflareColorScheme
 import eu.kanade.presentation.theme.colorscheme.CoalitionScoutColorScheme
+import eu.kanade.presentation.theme.colorscheme.CoralCoveColorScheme
 import eu.kanade.presentation.theme.colorscheme.CottoncandyColorScheme
 import eu.kanade.presentation.theme.colorscheme.CustomColorScheme
+import eu.kanade.presentation.theme.colorscheme.DaydreamColorScheme
 import eu.kanade.presentation.theme.colorscheme.DeepSeaColorScheme
 import eu.kanade.presentation.theme.colorscheme.DeepSpaceStationColorScheme
 import eu.kanade.presentation.theme.colorscheme.DesertDuskColorScheme
@@ -101,7 +102,9 @@ import eu.kanade.presentation.theme.colorscheme.MochaColorScheme
 import eu.kanade.presentation.theme.colorscheme.MonetColorScheme
 import eu.kanade.presentation.theme.colorscheme.MonochromeColorScheme
 import eu.kanade.presentation.theme.colorscheme.MysticSanctumColorScheme
+import eu.kanade.presentation.theme.colorscheme.NebulaColorScheme
 import eu.kanade.presentation.theme.colorscheme.NordColorScheme
+import eu.kanade.presentation.theme.colorscheme.NorthernLightsColorScheme
 import eu.kanade.presentation.theme.colorscheme.ObsidianJadeColorScheme
 import eu.kanade.presentation.theme.colorscheme.OccultOverdriveColorScheme
 import eu.kanade.presentation.theme.colorscheme.OldArcadeColorScheme
@@ -119,6 +122,7 @@ import eu.kanade.presentation.theme.colorscheme.SapphireColorScheme
 import eu.kanade.presentation.theme.colorscheme.SeaGlassColorScheme
 import eu.kanade.presentation.theme.colorscheme.SecondBodyColorScheme
 import eu.kanade.presentation.theme.colorscheme.ShadowMonarchColorScheme
+import eu.kanade.presentation.theme.colorscheme.SkyGardenColorScheme
 import eu.kanade.presentation.theme.colorscheme.SmokedAmethystColorScheme
 import eu.kanade.presentation.theme.colorscheme.SolarSentinelColorScheme
 import eu.kanade.presentation.theme.colorscheme.SolarizedColorScheme
@@ -126,6 +130,7 @@ import eu.kanade.presentation.theme.colorscheme.SpeedForceColorScheme
 import eu.kanade.presentation.theme.colorscheme.StrawberryColorScheme
 import eu.kanade.presentation.theme.colorscheme.SunnySideUpColorScheme
 import eu.kanade.presentation.theme.colorscheme.SymbiosisColorScheme
+import eu.kanade.presentation.theme.colorscheme.SynthwaveColorScheme
 import eu.kanade.presentation.theme.colorscheme.TachiyomiColorScheme
 import eu.kanade.presentation.theme.colorscheme.TakoColorScheme
 import eu.kanade.presentation.theme.colorscheme.TealTurqoiseColorScheme
@@ -576,6 +581,12 @@ private val colorSchemes: Map<AppTheme, BaseColorScheme> = mapOf(
     AppTheme.FORGE_GLOW to ForgeGlowColorScheme,
     AppTheme.GO_VIRAL to GoViralColorScheme,
     AppTheme.SHADOW_MONARCH to ShadowMonarchColorScheme,
+    AppTheme.SYNTHWAVE to SynthwaveColorScheme,
+    AppTheme.NORTHERN_LIGHTS to NorthernLightsColorScheme,
+    AppTheme.NEBULA to NebulaColorScheme,
+    AppTheme.SKY_GARDEN to SkyGardenColorScheme,
+    AppTheme.DAYDREAM to DaydreamColorScheme,
+    AppTheme.CORAL_COVE to CoralCoveColorScheme,
     // KMK <--
 )
 

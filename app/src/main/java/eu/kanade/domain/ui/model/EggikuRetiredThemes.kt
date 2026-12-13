@@ -60,6 +60,6 @@ object EggikuRetiredThemes {
     fun replace(name: String): String = replacements[name]?.name ?: name
 }
 
-/** The most themes Eggiku will offer in the picker. Retire one before adding past this. */
+/** The most themes Eggiku will offer in the picker. Retire one before adding past this. Style exclusives don't count. */
 const val EGGIKU_THEME_CAP = 70
 // KMK <--

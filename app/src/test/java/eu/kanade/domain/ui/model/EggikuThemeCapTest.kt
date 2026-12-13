@@ -9,7 +9,13 @@ class EggikuThemeCapTest {
 
     @Test
     fun `theme picker stays at or under the cap`() {
-        AppTheme.entries.count { it.titleRes != null } shouldBeLessThanOrEqual EGGIKU_THEME_CAP
+        AppTheme.entries.count { it.titleRes != null && it !in StyleAppThemes } shouldBeLessThanOrEqual EGGIKU_THEME_CAP
+    }
+
+    @Test
+    fun `each style has three exclusive themes`() {
+        StyleAppThemes.values.groupingBy { it }.eachCount().values.all { it == 3 } shouldBe true
+        StyleAppThemes.keys.all { it.titleRes != null } shouldBe true
     }
 
     @Test
