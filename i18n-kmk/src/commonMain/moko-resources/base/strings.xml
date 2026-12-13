@@ -2552,4 +2552,14 @@
     <string name="me_themes_current_all">%1$s · All</string>
     <string name="me_your_eggling">Your Eggling</string>
     <string name="me_eggling_pet">Pet</string>
+    <!-- KMK -->
+    <string name="series_up_next">Up next</string>
+    <string name="series_volume">Volume %1$s</string>
+    <string name="series_volume_read">All read</string>
+    <string name="series_volume_expanded">Expanded</string>
+    <string name="series_volume_collapsed">Collapsed</string>
+    <string name="series_chapter_new">New</string>
+    <string name="series_chapter_page_of">Page %1$d of %2$d</string>
+    <string name="series_chapter_counts">%1$d unread · %2$d bookmarked</string>
+    <!-- KMK -->
 </resources>

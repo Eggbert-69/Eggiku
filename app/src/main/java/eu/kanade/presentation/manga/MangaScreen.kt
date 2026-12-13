@@ -36,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.animateFloatingActionButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.MutableFloatState
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -43,6 +44,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -78,7 +80,6 @@ import eu.kanade.presentation.manga.components.EggikuRatingRow
 import eu.kanade.presentation.manga.components.EggikuReadTimeCard
 import eu.kanade.presentation.manga.components.EggikuShelfCard
 import eu.kanade.presentation.manga.components.EggikuTimelineCard
-import eu.kanade.presentation.manga.components.EggikuTitleProgress
 import eu.kanade.presentation.manga.components.ExpandableMangaDescription
 import eu.kanade.presentation.manga.components.MangaActionRow
 import eu.kanade.presentation.manga.components.MangaBottomActionMenu
@@ -92,7 +93,11 @@ import eu.kanade.presentation.manga.components.PagePreviewItems
 import eu.kanade.presentation.manga.components.PagePreviews
 import eu.kanade.presentation.manga.components.RelatedMangasRow
 import eu.kanade.presentation.manga.components.SearchMetadataChips
+import eu.kanade.presentation.manga.components.SeriesChapterSection
+import eu.kanade.presentation.manga.components.SeriesVolumeHeader
 import eu.kanade.presentation.manga.components.rememberEggikuChapterReadTimes
+import eu.kanade.presentation.manga.components.rememberSeriesChapterPageCount
+import eu.kanade.presentation.manga.components.seriesChapterSections
 import eu.kanade.presentation.music.EggikuReadingPlaylistCard
 import eu.kanade.presentation.music.EggikuSoundtrackCard
 import eu.kanade.presentation.util.formatChapterNumber
@@ -148,6 +153,7 @@ import uy.kohesive.injekt.api.get
 import java.time.Instant
 import java.time.ZoneId
 import java.time.ZonedDateTime
+import java.time.temporal.ChronoUnit
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.milliseconds
 
@@ -438,7 +444,13 @@ private fun MangaScreenSmallImpl(
     // KMK <--
 ) {
     // KMK -->
-    val eggikuChapterReadTimes = rememberEggikuChapterReadTimes(state.manga.id)
+    val gui = eggikuGui
+    val seriesLayout = gui == EggikuGui.FLOATING_ISLANDS || gui == EggikuGui.AURORA
+    val eggikuChapterReadTimes = rememberEggikuChapterReadTimes(
+        mangaId = state.manga.id,
+        mergedIds = if (seriesLayout) state.mergedData?.manga?.keys.orEmpty() else emptySet(),
+    )
+    val expandedVolumes = rememberSaveable(state.manga.id) { mutableStateOf(emptyList<String>()) }
     // KMK <--
     val chapterListState = rememberLazyListState()
 
@@ -449,6 +461,18 @@ private fun MangaScreenSmallImpl(
             third = state.isAnySelected,
         )
     }
+    // KMK -->
+    val chapterSections = remember(seriesLayout, listItem, state.chapters, eggikuChapterReadTimes) {
+        if (seriesLayout) seriesChapterSections(listItem, state.chapters, eggikuChapterReadTimes) else emptyList()
+    }
+    val seriesCounts = remember(seriesLayout, state.chapters) {
+        if (seriesLayout) {
+            state.chapters.count { !it.chapter.read } to state.chapters.count { it.chapter.bookmark }
+        } else {
+            null
+        }
+    }
+    // KMK <--
     // SY -->
     val metadataDescription = metadataDescription(state.source)
     var maxWidth by remember {
@@ -635,24 +659,20 @@ private fun MangaScreenSmallImpl(
                     ) {
                         // KMK -->
                         // Each GUI has its own top for a title page; Classic keeps the usual box
-                        val gui = eggikuGui
-                        if (gui != EggikuGui.CUSTOM) {
-                            val progress = remember(state.chapters) {
-                                EggikuTitleProgress(
-                                    read = state.chapters.count { it.chapter.read },
-                                    total = state.chapters.size,
-                                    started = state.chapters.fastAny { it.chapter.read },
-                                )
-                            }
+                        if (seriesLayout) {
                             EggikuGuiTitleHero(
                                 gui = gui,
                                 manga = state.manga,
                                 sourceName = remember { state.source.getNameForMangaInfo(state.mergedData?.sources) },
-                                progress = progress,
+                                chapters = state.chapters,
+                                chapterReadTimes = eggikuChapterReadTimes,
+                                selectionActive = isAnySelected,
+                                coverRatio = coverRatio,
                                 appBarPadding = topPadding,
                                 onContinue = onContinueReading,
                                 onCoverClick = onCoverClicked,
                                 onSourceClick = onSourceClick,
+                                onCoverLoaded = onCoverLoaded,
                             )
                             return@item
                         }
@@ -856,6 +876,9 @@ private fun MangaScreenSmallImpl(
                             chapterCount = chapters.size,
                             missingChapterCount = missingChapterCount,
                             onClick = onFilterClicked,
+                            // KMK -->
+                            seriesCounts = seriesCounts,
+                            // KMK <--
                         )
                     }
 
@@ -875,6 +898,9 @@ private fun MangaScreenSmallImpl(
                         onChapterSwipe = onChapterSwipe,
                         // KMK -->
                         chapterReadTimes = eggikuChapterReadTimes,
+                        seriesLayout = seriesLayout,
+                        sections = chapterSections,
+                        expandedVolumes = expandedVolumes,
                         // KMK <--
                     )
                 }
@@ -960,7 +986,13 @@ private fun MangaScreenLargeImpl(
     // KMK <--
 ) {
     // KMK -->
-    val eggikuChapterReadTimes = rememberEggikuChapterReadTimes(state.manga.id)
+    val gui = eggikuGui
+    val seriesLayout = gui == EggikuGui.FLOATING_ISLANDS || gui == EggikuGui.AURORA
+    val eggikuChapterReadTimes = rememberEggikuChapterReadTimes(
+        mangaId = state.manga.id,
+        mergedIds = if (seriesLayout) state.mergedData?.manga?.keys.orEmpty() else emptySet(),
+    )
+    val expandedVolumes = rememberSaveable(state.manga.id) { mutableStateOf(emptyList<String>()) }
     // KMK <--
     val layoutDirection = LocalLayoutDirection.current
     val density = LocalDensity.current
@@ -973,6 +1005,18 @@ private fun MangaScreenLargeImpl(
         )
     }
 
+    // KMK -->
+    val chapterSections = remember(seriesLayout, listItem, state.chapters, eggikuChapterReadTimes) {
+        if (seriesLayout) seriesChapterSections(listItem, state.chapters, eggikuChapterReadTimes) else emptyList()
+    }
+    val seriesCounts = remember(seriesLayout, state.chapters) {
+        if (seriesLayout) {
+            state.chapters.count { !it.chapter.read } to state.chapters.count { it.chapter.bookmark }
+        } else {
+            null
+        }
+    }
+    // KMK <--
     // SY -->
     val metadataDescription = metadataDescription(state.source)
     // SY <--
@@ -1149,24 +1193,20 @@ private fun MangaScreenLargeImpl(
                     ) {
                         // KMK -->
                         // Unfolded too: each GUI's own title top in the left pane; Classic keeps the usual box
-                        val gui = eggikuGui
-                        if (gui != EggikuGui.CUSTOM) {
-                            val progress = remember(state.chapters) {
-                                EggikuTitleProgress(
-                                    read = state.chapters.count { it.chapter.read },
-                                    total = state.chapters.size,
-                                    started = state.chapters.fastAny { it.chapter.read },
-                                )
-                            }
+                        if (seriesLayout) {
                             EggikuGuiTitleHero(
                                 gui = gui,
                                 manga = state.manga,
                                 sourceName = remember { state.source.getNameForMangaInfo(state.mergedData?.sources) },
-                                progress = progress,
+                                chapters = state.chapters,
+                                chapterReadTimes = eggikuChapterReadTimes,
+                                selectionActive = isAnySelected,
+                                coverRatio = coverRatio,
                                 appBarPadding = contentPadding.calculateTopPadding(),
                                 onContinue = onContinueReading,
                                 onCoverClick = onCoverClicked,
                                 onSourceClick = onSourceClick,
+                                onCoverLoaded = onCoverLoaded,
                             )
                         } else {
                             // KMK <--
@@ -1336,6 +1376,9 @@ private fun MangaScreenLargeImpl(
                                     chapterCount = chapters.size,
                                     missingChapterCount = missingChapterCount,
                                     onClick = onFilterButtonClicked,
+                                    // KMK -->
+                                    seriesCounts = seriesCounts,
+                                    // KMK <--
                                 )
                             }
 
@@ -1355,6 +1398,9 @@ private fun MangaScreenLargeImpl(
                                 onChapterSwipe = onChapterSwipe,
                                 // KMK -->
                                 chapterReadTimes = eggikuChapterReadTimes,
+                                seriesLayout = seriesLayout,
+                                sections = chapterSections,
+                                expandedVolumes = expandedVolumes,
                                 // KMK <--
                             )
                         }
@@ -1422,7 +1468,10 @@ private fun LazyListScope.sharedChapterItems(
     onChapterSelected: (ChapterList.Item, Boolean, Boolean) -> Unit,
     onChapterSwipe: (ChapterList.Item, LibraryPreferences.ChapterSwipeAction) -> Unit,
     // KMK -->
-    chapterReadTimes: Map<Long, Long> = emptyMap(),
+    chapterReadTimes: Map<Long, Long>,
+    seriesLayout: Boolean,
+    sections: List<SeriesChapterSection>,
+    expandedVolumes: MutableState<List<String>>,
     // KMK <--
 ) {
     // KMK -->
@@ -1433,18 +1482,10 @@ private fun LazyListScope.sharedChapterItems(
         .minWithOrNull(compareBy({ it.chapter.chapterNumber < 0 }, { it.chapter.chapterNumber }, { -it.chapter.sourceOrder }))
         ?.id
     // KMK <--
-    items(
-        items = chapters,
-        key = { item ->
-            when (item) {
-                // KMK: using hashcode to prevent edge-cases where the missing count might duplicate,
-                // especially on merged manga
-                is ChapterList.MissingCount -> "missing-count-${item.hashCode()}"
-                is ChapterList.Item -> "chapter-${item.id}"
-            }
-        },
-        contentType = { MangaScreenItem.CHAPTER },
-    ) { item ->
+    // KMK -->
+    val newSince = Instant.now().minus(7, ChronoUnit.DAYS).toEpochMilli()
+    val chapterRow: @Composable (ChapterList) -> Unit = { item ->
+        // KMK <--
         val haptic = LocalHapticFeedback.current
         // KMK -->
         val spoilerShield by remember { EggikuSpoilerShield.pref() }.collectAsState()
@@ -1456,6 +1497,14 @@ private fun LazyListScope.sharedChapterItems(
                 MissingChapterCountListItem(count = item.count)
             }
             is ChapterList.Item -> {
+                // KMK -->
+                val chapter = item.chapter
+                val isPartial = seriesLayout && !chapter.read && chapter.lastPageRead > 0
+                val chapterManga = mergedData?.manga?.get(chapter.mangaId) ?: manga
+                val pages = if (isPartial) rememberSeriesChapterPageCount(item, chapterManga) else null
+                val newChapter = seriesLayout && !chapter.read && !isPartial &&
+                    (chapter.dateUpload.takeIf { it > 0 } ?: chapter.dateFetch) >= newSince
+                // KMK <--
                 MangaChapterListItem(
                     // KMK -->
                     // Each chapter is a rounded card
@@ -1481,16 +1530,24 @@ private fun LazyListScope.sharedChapterItems(
                             }
                             // SY <--
                         },
-                    readProgress = item.chapter.lastPageRead
-                        .takeIf {
-                            /* SY --> */(!item.chapter.read || alwaysShowReadingProgress)/* SY <-- */ && it > 0L
-                        }
-                        ?.let {
-                            stringResource(
-                                MR.strings.chapter_progress,
-                                it + 1,
-                            )
-                        },
+                    // KMK -->
+                    readProgress = if (pages != null) {
+                        stringResource(KMR.strings.series_chapter_page_of, chapter.lastPageRead + 1, pages)
+                    } else {
+                        // KMK <--
+                        item.chapter.lastPageRead
+                            .takeIf {
+                                /* SY --> */(!item.chapter.read || alwaysShowReadingProgress)/* SY <-- */ && it > 0L
+                            }
+                            ?.let {
+                                stringResource(
+                                    MR.strings.chapter_progress,
+                                    it + 1,
+                                )
+                            }
+                        // KMK -->
+                    },
+                    // KMK <--
                     scanlator = item.chapter.scanlator.takeIf {
                         !it.isNullOrBlank() /* SY --> */ && item.showScanlator /* SY <-- */
                     },
@@ -1505,6 +1562,9 @@ private fun LazyListScope.sharedChapterItems(
                     // KMK -->
                     spoiler = spoilerShield && !item.chapter.read && item.id != nextUnreadId,
                     readTime = chapterReadTimes[item.chapter.id]?.milliseconds?.toDurationString(readTimeContext, ""),
+                    seriesLayout = seriesLayout,
+                    newChapter = newChapter,
+                    pageFraction = pages?.let { (chapter.lastPageRead + 1).toFloat() / it },
                     // KMK <--
                     downloadStateProvider = { item.downloadState },
                     downloadProgressProvider = { item.downloadProgress },
@@ -1534,6 +1594,53 @@ private fun LazyListScope.sharedChapterItems(
             }
         }
     }
+    // KMK -->
+    fun addRows(rows: List<ChapterList>) {
+        items(
+            items = rows,
+            key = { item ->
+                when (item) {
+                    is ChapterList.MissingCount -> "missing-count-${item.hashCode()}"
+                    is ChapterList.Item -> "chapter-${item.id}"
+                }
+            },
+            contentType = { MangaScreenItem.CHAPTER },
+        ) { chapterRow(it) }
+    }
+
+    if (sections.isEmpty()) {
+        addRows(chapters)
+    } else {
+        sections.forEach { section ->
+            val volume = section.volume
+            val canCollapse = volume != null && section.fullyRead && !isAnyChapterSelected
+            val expanded = !canCollapse || (volume != null && volume in expandedVolumes.value)
+            if (volume != null) {
+                val first = section.entries.first() as ChapterList.Item
+                item(key = "series-volume-${first.id}") {
+                    SeriesVolumeHeader(
+                        volume = volume,
+                        fullyRead = section.fullyRead,
+                        readTime = section.readTime,
+                        expanded = expanded,
+                        onToggle = if (canCollapse) {
+                            {
+                                expandedVolumes.value = if (expanded) {
+                                    expandedVolumes.value - volume
+                                } else {
+                                    expandedVolumes.value + volume
+                                }
+                            }
+                        } else {
+                            null
+                        },
+                    )
+                }
+            }
+            if (expanded) addRows(section.entries)
+        }
+    }
+    // KMK <--
 }
 
 private fun onChapterItemClick(

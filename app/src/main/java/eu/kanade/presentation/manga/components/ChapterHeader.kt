@@ -6,6 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.FilterList
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -14,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.SECONDARY_ALPHA
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.pluralStringResource
@@ -26,6 +30,9 @@ fun ChapterHeader(
     missingChapterCount: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    // KMK -->
+    seriesCounts: Pair<Int, Int>? = null,
+    // KMK <--
 ) {
     Row(
         // KMK <--
@@ -42,6 +49,9 @@ fun ChapterHeader(
     ) {
         // KMK <--
         Column(
+            // KMK -->
+            modifier = if (seriesCounts != null) Modifier.weight(1f) else Modifier,
+            // KMK <--
             verticalArrangement = Arrangement.spacedBy(MaterialTheme.padding.extraSmall),
         ) {
             Text(
@@ -50,12 +60,33 @@ fun ChapterHeader(
                 } else {
                     pluralStringResource(MR.plurals.manga_num_chapters, count = chapterCount, chapterCount)
                 },
-                style = MaterialTheme.typography.titleMedium,
+                // KMK -->
+                style = if (seriesCounts != null) MaterialTheme.typography.titleLarge else MaterialTheme.typography.titleMedium,
+                // KMK <--
                 color = MaterialTheme.colorScheme.onBackground,
             )
 
+            // KMK -->
+            if (seriesCounts != null) {
+                val (unread, bookmarked) = seriesCounts
+                Text(
+                    text = stringResource(KMR.strings.series_chapter_counts, unread, bookmarked),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            // KMK <--
             MissingChaptersWarning(missingChapterCount)
         }
+        // KMK -->
+        if (seriesCounts != null) {
+            Icon(
+                imageVector = Icons.Outlined.FilterList,
+                contentDescription = stringResource(MR.strings.action_filter),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+        // KMK <--
     }
 }
 
