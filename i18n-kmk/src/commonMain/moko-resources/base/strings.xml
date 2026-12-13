@@ -2544,4 +2544,12 @@
     <string name="crash_copy">Copy</string>
     <string name="crash_restart">Restart Eggiku</string>
     <string name="crash_share_log">Share crash log</string>
+    <!-- Me tab, rebuilt -->
+    <string name="me_menu_title">Settings and more</string>
+    <string name="me_xp_to_next">%1$d XP to the next rank</string>
+    <string name="me_wear_a_title">Tap to wear a title</string>
+    <string name="me_wearing">Wearing “%1$s”</string>
+    <string name="me_themes_current_all">%1$s · All</string>
+    <string name="me_your_eggling">Your Eggling</string>
+    <string name="me_eggling_pet">Pet</string>
 </resources>

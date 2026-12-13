@@ -1,9 +1,8 @@
 package eu.kanade.presentation.more
 
 import android.app.Activity
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.border
+import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -17,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.material.icons.outlined.Add
@@ -39,7 +39,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,7 +53,14 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
@@ -243,16 +249,34 @@ internal fun EggikuMeShortcutRow(aurora: Boolean, modifier: Modifier = Modifier)
 
     Row(modifier = modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         slots.forEachIndexed { index, shortcut ->
-            val shape = RoundedCornerShape(18.dp)
+            val shape = RoundedCornerShape(if (aurora) 20.dp else 18.dp)
             val colors = MaterialTheme.colorScheme
             val lit = shortcut != null && shortcut.kind == EggikuMeShortcuts.Kind.SWITCH && isOn(shortcut)
+            val dashColor = if (aurora) Color.White.copy(alpha = 0.35f) else colors.outline.copy(alpha = 0.7f)
             val base = Modifier
                 .weight(1f)
-                .height(64.dp)
-                .clip(shape)
+                .height(if (aurora) 62.dp else 64.dp)
+            // Empty: a dashed outline. Filled: a glass button. Switched on: solid
             val styled = when {
-                shortcut == null -> base.border(BorderStroke(1.5.dp, colors.outline.copy(alpha = 0.6f)), shape)
-                lit -> base
+                shortcut == null ->
+                    base
+                        .clip(shape)
+                        .drawBehind {
+                            val stroke = 1.5.dp.toPx()
+                            val radius = (if (aurora) 20.dp else 18.dp).toPx()
+                            drawRoundRect(
+                                color = dashColor,
+                                topLeft = Offset(stroke / 2, stroke / 2),
+                                size = Size(size.width - stroke, size.height - stroke),
+                                cornerRadius = CornerRadius(radius),
+                                style = Stroke(width = stroke, pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))),
+                            )
+                        }
+                lit ->
+                    base
+                        .clip(shape)
+                        .background(if (aurora) Color.White else colors.primary)
+                aurora -> base.auroraCard(shape, fill = 0.10f)
                 else -> base.glassLite(shape)
             }
             val label = if (shortcut == null) stringResource(KMR.strings.me_add) else stringResource(shortcut.short)
@@ -261,51 +285,49 @@ internal fun EggikuMeShortcutRow(aurora: Boolean, modifier: Modifier = Modifier)
             } else {
                 stringResource(shortcut.long)
             }
-            Surface(
-                color = when {
-                    lit && aurora -> Color.White
-                    lit -> colors.primary
-                    else -> Color.Transparent
-                },
-                modifier = styled.combinedClickable(
-                    role = Role.Button,
-                    onClickLabel = description,
-                    onClick = {
-                        if (shortcut == null) picking = index else run(shortcut)
-                    },
-                    onLongClick = {
-                        haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        picking = index
-                    },
-                ),
+            val tint = when {
+                lit && aurora -> Color(0xFF14162B)
+                lit -> colors.onPrimary
+                shortcut == null -> colors.onSurfaceVariant
+                aurora -> colors.onSurface
+                else -> colors.primary
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center,
+                modifier = styled
+                    .combinedClickable(
+                        role = Role.Button,
+                        onClickLabel = description,
+                        onClick = {
+                            if (shortcut == null) picking = index else run(shortcut)
+                        },
+                        onLongClick = {
+                            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            picking = index
+                        },
+                    )
+                    .padding(4.dp),
             ) {
-                val tint = when {
-                    lit && aurora -> Color(0xFF14162B)
-                    lit -> colors.onPrimary
-                    shortcut == null -> colors.onSurfaceVariant
-                    else -> colors.primary
-                }
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                    modifier = Modifier.padding(4.dp),
-                ) {
-                    Icon(
-                        imageVector = shortcut?.icon ?: Icons.Outlined.Add,
-                        contentDescription = null,
-                        tint = tint,
-                        modifier = Modifier.size(22.dp),
-                    )
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.SemiBold,
-                        color = if (lit) tint else colors.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
+                Icon(
+                    imageVector = shortcut?.icon ?: Icons.Outlined.Add,
+                    contentDescription = null,
+                    tint = tint,
+                    modifier = Modifier.size(if (shortcut == null) 20.dp else 22.dp),
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = if (lit) FontWeight.Bold else FontWeight.SemiBold,
+                    color = when {
+                        lit -> tint
+                        shortcut == null -> colors.onSurfaceVariant
+                        else -> colors.onSurface
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
             }
         }
     }
@@ -361,17 +383,42 @@ private fun EggikuMeShortcutPicker(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
-            OutlinedTextField(
-                value = query,
-                onValueChange = { query = it },
-                singleLine = true,
-                leadingIcon = { Icon(Icons.Outlined.Search, contentDescription = null) },
-                placeholder = { Text(stringResource(KMR.strings.me_pick_search)) },
-                shape = RoundedCornerShape(24.dp),
+            // A soft pill search box, as in the mockup
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(vertical = 4.dp),
-            )
+                    .padding(vertical = 4.dp)
+                    .height(44.dp)
+                    .clip(RoundedCornerShape(22.dp))
+                    .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+                    .padding(horizontal = 14.dp),
+            ) {
+                Icon(
+                    Icons.Outlined.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp),
+                )
+                Box(Modifier.weight(1f)) {
+                    if (query.isEmpty()) {
+                        Text(
+                            text = stringResource(KMR.strings.me_pick_search),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    BasicTextField(
+                        value = query,
+                        onValueChange = { query = it },
+                        singleLine = true,
+                        textStyle = MaterialTheme.typography.bodyMedium.copy(color = MaterialTheme.colorScheme.onSurface),
+                        cursorBrush = SolidColor(MaterialTheme.colorScheme.primary),
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            }
             LazyColumn(
                 modifier = Modifier
                     .fillMaxWidth()

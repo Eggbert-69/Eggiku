@@ -1,8 +1,8 @@
 package eu.kanade.tachiyomi.ui.more
 
-import androidx.compose.animation.graphics.res.animatedVectorResource
-import androidx.compose.animation.graphics.res.rememberAnimatedVectorPainter
-import androidx.compose.animation.graphics.vector.AnimatedImageVector
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Person
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -63,10 +63,8 @@ data object MoreTab : Tab {
                 icon = if (LocalGlibGlorb.current) {
                     rememberVectorPainter(EggikuTabIcons.Alien.More)
                 } else {
-                    rememberAnimatedVectorPainter(
-                        AnimatedImageVector.animatedVectorResource(R.drawable.anim_more_enter),
-                        isSelected,
-                    )
+                    // The Me tab is about you, so it gets a person instead of More's three dots
+                    rememberVectorPainter(if (isSelected) Icons.Filled.Person else Icons.Outlined.Person)
                 },
                 // KMK <--
             )
