@@ -134,6 +134,14 @@ internal fun LazyListScope.updatesUiItems(
     } else {
         emptyMap()
     }
+    // A collapsed group counts as unread if any chapter in it is, not just the one on top
+    val unreadGroups = if (styledToday != null) {
+        uiModels.filterIsInstance<UpdatesUiModel.Item>()
+            .filterNot { it.item.update.read }
+            .mapTo(HashSet()) { it.item.update.groupKey() }
+    } else {
+        emptySet()
+    }
     val rowPlace = HashMap<UpdatesUiModel, Pair<Int, Int>>()
     run {
         var group = mutableListOf<UpdatesUiModel>()
@@ -283,6 +291,7 @@ internal fun LazyListScope.updatesUiItems(
                         expanded = isExpanded,
                         collapseToggle = { collapseToggle(groupKey) },
                         collapsedCount = groupCount.takeIf { collapsedGroup },
+                        collapsedUnread = collapsedGroup && groupKey in unreadGroups,
                         usePanoramaCover = usePanoramaCover,
                         // KMK <--
                     )
@@ -313,6 +322,7 @@ private fun UpdatesUiItem(
     expanded: Boolean,
     collapseToggle: () -> Unit,
     collapsedCount: Int?,
+    collapsedUnread: Boolean,
     usePanoramaCover: Boolean,
     // KMK <--
     modifier: Modifier = Modifier,
@@ -321,7 +331,9 @@ private fun UpdatesUiItem(
     // KMK <--
 ) {
     val haptic = LocalHapticFeedback.current
-    val textAlpha = if (update.read) DISABLED_ALPHA else 1f
+    // KMK -->
+    val textAlpha = if (update.read && !collapsedUnread) DISABLED_ALPHA else 1f
+    // KMK <--
 
     // KMK -->
     val swipeBackground = MaterialTheme.colorScheme.primaryContainer

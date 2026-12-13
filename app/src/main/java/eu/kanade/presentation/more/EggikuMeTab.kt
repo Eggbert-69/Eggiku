@@ -878,11 +878,35 @@ internal fun EggikuMeMenuSheet(
                 fontWeight = FontWeight.Black,
                 modifier = Modifier.padding(horizontal = 4.dp),
             )
+            // Picking something closes the sheet, so it isn't still open when you come back
             EggikuMoreSection(stringResource(KMR.strings.more_section_reading)) {
-                EggikuMoreActionGrid(actions)
+                EggikuMoreActionGrid(
+                    actions.map { action ->
+                        action.copy(
+                            onClick = {
+                                onDismiss()
+                                action.onClick()
+                            },
+                        )
+                    },
+                )
             }
             EggikuMoreSection(stringResource(KMR.strings.more_section_app)) {
-                EggikuMoreList(rows)
+                // Switches (Super battery saver) flip in place and keep the sheet open
+                EggikuMoreList(
+                    rows.map { row ->
+                        if (row.checked != null) {
+                            row
+                        } else {
+                            row.copy(
+                                onClick = {
+                                    onDismiss()
+                                    row.onClick()
+                                },
+                            )
+                        }
+                    },
+                )
             }
         }
     }

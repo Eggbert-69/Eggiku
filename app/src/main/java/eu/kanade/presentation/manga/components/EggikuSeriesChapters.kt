@@ -76,7 +76,8 @@ internal fun seriesChapterSections(
             volume = volume,
             entries = entries,
             fullyRead = volumeChapters.isNotEmpty() && volumeChapters.all { it.chapter.read },
-            readTime = volumeChapters.sumOf { readTimes[it.id] ?: 0L },
+            // Time for the chapters under this header, so split volumes don't count twice
+            readTime = entries.sumOf { entry -> (entry as? ChapterList.Item)?.let { readTimes[it.id] } ?: 0L },
         )
         start = end
     }

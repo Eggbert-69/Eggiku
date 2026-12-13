@@ -97,6 +97,7 @@ import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.eggikuGui
 import tachiyomi.presentation.core.components.material.glassLite
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -190,6 +191,7 @@ internal fun EggikuMeShortcutRow(aurora: Boolean, modifier: Modifier = Modifier)
     val basePreferences = remember { Injekt.get<BasePreferences>() }
     val themeMode by uiPreferences.themeMode().collectAsState()
     val amoled by uiPreferences.themeDarkAmoled().collectAsState()
+    val blackForced = eggikuGui.look?.trueBlack == true
     val downloadedOnly by basePreferences.downloadedOnly().collectAsState()
     val incognito by basePreferences.incognitoMode().collectAsState()
     val superSaver = rememberSuperSaver()
@@ -202,7 +204,8 @@ internal fun EggikuMeShortcutRow(aurora: Boolean, modifier: Modifier = Modifier)
 
     fun isOn(shortcut: EggikuMeShortcuts.Shortcut): Boolean = when (shortcut) {
         EggikuMeShortcuts.Shortcut.DARK -> isDark
-        EggikuMeShortcuts.Shortcut.BLACK -> amoled
+        // Some GUIs (Aurora) are true black whatever the setting says
+        EggikuMeShortcuts.Shortcut.BLACK -> amoled || blackForced
         EggikuMeShortcuts.Shortcut.OFFLINE -> downloadedOnly
         EggikuMeShortcuts.Shortcut.INCOGNITO -> incognito
         EggikuMeShortcuts.Shortcut.SAVER -> superSaver
@@ -217,6 +220,10 @@ internal fun EggikuMeShortcutRow(aurora: Boolean, modifier: Modifier = Modifier)
                 setAppCompatDelegateThemeMode(mode)
             }
             EggikuMeShortcuts.Shortcut.BLACK -> {
+                if (blackForced) {
+                    context.toast(KMR.strings.me_sc_black_forced)
+                    return
+                }
                 uiPreferences.themeDarkAmoled().set(!amoled)
                 (context as? Activity)?.let { ActivityCompat.recreate(it) }
             }

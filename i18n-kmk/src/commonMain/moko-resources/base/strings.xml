@@ -2552,6 +2552,7 @@
     <string name="me_themes_current_all">%1$s · All</string>
     <string name="me_your_eggling">Your Eggling</string>
     <string name="me_eggling_pet">Pet</string>
+    <string name="me_sc_black_forced">This style is always true black</string>
     <!-- KMK -->
     <string name="series_up_next">Up next</string>
     <string name="series_volume">Volume %1$s</string>
@@ -2570,6 +2571,7 @@
     <string name="gui_category_color">Change category colour</string>
     <string name="gui_category_counts">%1$d series · %2$d unread</string>
     <string name="gui_updates_summary">%1$d new chapters across %2$d series</string>
+    <string name="gui_updates_summary_many">%1$d+ new chapters across %2$d+ series</string>
     <string name="gui_updates_estimate">About %1$s of reading</string>
     <string name="gui_updates_read_all">Mark all as read</string>
     <string name="gui_updates_biggest">Biggest release today</string>

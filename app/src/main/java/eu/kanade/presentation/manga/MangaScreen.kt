@@ -1613,11 +1613,12 @@ private fun LazyListScope.sharedChapterItems(
     } else {
         sections.forEach { section ->
             val volume = section.volume
-            val canCollapse = volume != null && section.fullyRead && !isAnyChapterSelected
-            val expanded = !canCollapse || (volume != null && volume in expandedVolumes.value)
-            if (volume != null) {
-                val first = section.entries.first() as ChapterList.Item
-                item(key = "series-volume-${first.id}") {
+            // A volume can show up in more than one run when sorted by date, so each run opens on its own
+            val runKey = (section.entries.firstOrNull() as? ChapterList.Item)?.let { "$volume:${it.id}" }
+            val canCollapse = volume != null && runKey != null && section.fullyRead && !isAnyChapterSelected
+            val expanded = !canCollapse || runKey in expandedVolumes.value
+            if (volume != null && runKey != null) {
+                item(key = "series-volume-$runKey") {
                     SeriesVolumeHeader(
                         volume = volume,
                         fullyRead = section.fullyRead,
@@ -1626,9 +1627,9 @@ private fun LazyListScope.sharedChapterItems(
                         onToggle = if (canCollapse) {
                             {
                                 expandedVolumes.value = if (expanded) {
-                                    expandedVolumes.value - volume
+                                    expandedVolumes.value - runKey
                                 } else {
-                                    expandedVolumes.value + volume
+                                    expandedVolumes.value + runKey
                                 }
                             }
                         } else {

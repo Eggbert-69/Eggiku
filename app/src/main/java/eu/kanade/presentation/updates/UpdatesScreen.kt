@@ -346,7 +346,12 @@ private fun UpdatesOverview(
                 .padding(16.dp),
         ) {
             Text(
-                text = stringResource(KMR.strings.gui_updates_summary, unread.size, unread.distinctBy { it.update.mangaId }.size),
+                // Updates only loads the newest 500 chapters, so a full list means "at least"
+                text = stringResource(
+                    if (items.size >= 500) KMR.strings.gui_updates_summary_many else KMR.strings.gui_updates_summary,
+                    unread.size,
+                    unread.distinctBy { it.update.mangaId }.size,
+                ),
                 style = MaterialTheme.typography.titleLarge,
             )
             val estimate = (averageMs * unread.size).milliseconds
