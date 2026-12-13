@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.updates
 
+// KMK -->
 import android.app.Application
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
@@ -61,7 +62,9 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.time.LocalDate
 import java.time.ZonedDateTime
+// KMK <--
 
 class UpdatesScreenModel(
     private val sourceManager: SourceManager = Injekt.get(),
@@ -385,6 +388,7 @@ class UpdatesScreenModel(
         val fromLongPress: Boolean = false,
         val isGroup: Boolean = false,
         val isExpanded: Boolean = false,
+        val earlierThan: LocalDate? = null,
     )
     // KMK <--
 
@@ -395,7 +399,7 @@ class UpdatesScreenModel(
         // KMK <--
     ) {
         // KMK -->
-        val (selected, fromLongPress, isGroup, isExpanded) = selectionOptions
+        val (selected, fromLongPress, isGroup, isExpanded, earlierThan) = selectionOptions
         // KMK <--
         mutableState.update { state ->
             // KMK -->
@@ -420,7 +424,13 @@ class UpdatesScreenModel(
                     state.items.mapIndexed { index, item -> index to item }
                         .filter {
                             it.second.update.mangaId == selectedItem.update.mangaId &&
-                                it.second.update.dateFetch in dayStartMillis..<dayEndMillis
+                                (
+                                    if (earlierThan != null) {
+                                        it.second.update.dateFetch.toLocalDate() < earlierThan
+                                    } else {
+                                        it.second.update.dateFetch in dayStartMillis..<dayEndMillis
+                                    }
+                                    )
                         }
                         .forEach { (index, item) ->
                             set(index, item.copy(selected = selected))
@@ -613,12 +623,15 @@ class UpdatesScreenModel(
         val selected = items.filter { it.selected }
         val selectionMode = selected.isNotEmpty()
 
-        fun getUiModel(): List<UpdatesUiModel> {
+        // KMK -->
+        fun getUiModel(styledToday: LocalDate? = null): List<UpdatesUiModel> {
             // KMK -->
             return items
-                .groupBy { it.update.dateFetch.toLocalDate() }
+                .groupBy { item ->
+                    item.update.dateFetch.toLocalDate().takeUnless { styledToday != null && it < styledToday }
+                }
                 .flatMap { (date, mangas) ->
-                    val header = UpdatesUiModel.Header(date, mangas.size)
+                    val header = if (date == null) UpdatesUiModel.Earlier else UpdatesUiModel.Header(date, mangas.size)
                     val mangaItems = mangas
                         .groupBy { it.update.mangaId }
                         .values
@@ -639,11 +652,13 @@ class UpdatesScreenModel(
                 .distinctBy {
                     when (it) {
                         is UpdatesUiModel.Header -> it.hashCode()
+                        UpdatesUiModel.Earlier -> "earlier"
                         is UpdatesUiModel.Item -> "${it.item.update.mangaId}-${it.item.update.chapterId}"
                     }
                 }
             // KMK <--
         }
+        // KMK <--
     }
 
     sealed interface Dialog {

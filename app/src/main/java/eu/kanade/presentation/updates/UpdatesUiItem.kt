@@ -1,5 +1,6 @@
 package eu.kanade.presentation.updates
 
+// KMK -->
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -13,13 +14,16 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.sizeIn
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.filled.Circle
@@ -60,21 +64,27 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.ui.updates.UpdatesItem
 import eu.kanade.tachiyomi.ui.updates.UpdatesScreenModel.UpdateSelectionOptions
 import eu.kanade.tachiyomi.ui.updates.groupByDateAndManga
+import eu.kanade.tachiyomi.util.lang.toLocalDate
 import exh.debug.DebugToggles
 import me.saket.swipe.SwipeableActionsBox
 import mihon.feature.upcoming.DateHeading
 import tachiyomi.domain.library.service.LibraryPreferences
 import tachiyomi.domain.updates.model.UpdatesWithRelations
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.DISABLED_ALPHA
 import tachiyomi.presentation.core.components.material.Icon
 import tachiyomi.presentation.core.components.material.IconButton
+import tachiyomi.presentation.core.components.material.LocalEggikuCorners
 import tachiyomi.presentation.core.components.material.eggikuGuiRow
 import tachiyomi.presentation.core.components.material.eggikuListCard
+import tachiyomi.presentation.core.components.material.glassLite
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.presentation.core.util.selectedBackground
+import java.time.LocalDate
+// KMK <--
 
 internal fun LazyListScope.updatesLastUpdatedItem(
     lastUpdated: Long,
@@ -97,6 +107,7 @@ internal fun LazyListScope.updatesUiItems(
     uiModels: List<UpdatesUiModel>,
     // KMK -->
     expandedState: Set<String>,
+    styledToday: LocalDate?,
     collapseToggle: (key: String) -> Unit,
     usePanoramaCover: Boolean,
     // KMK <--
@@ -116,6 +127,13 @@ internal fun LazyListScope.updatesUiItems(
 ) {
     // KMK -->
     // Where each shown row sits in its day, so a GUI can join a day's rows into one panel
+    fun UpdatesWithRelations.isEarlier() = styledToday != null && dateFetch.toLocalDate() < styledToday
+    fun UpdatesWithRelations.groupKey() = if (isEarlier()) "earlier-$mangaId" else groupByDateAndManga()
+    val counts = if (styledToday != null) {
+        uiModels.filterIsInstance<UpdatesUiModel.Item>().groupingBy { it.item.update.groupKey() }.eachCount()
+    } else {
+        emptyMap()
+    }
     val rowPlace = HashMap<UpdatesUiModel, Pair<Int, Int>>()
     run {
         var group = mutableListOf<UpdatesUiModel>()
@@ -125,10 +143,10 @@ internal fun LazyListScope.updatesUiItems(
         }
         uiModels.forEach { m ->
             when (m) {
-                is UpdatesUiModel.Header -> flush()
+                is UpdatesUiModel.Header, UpdatesUiModel.Earlier -> flush()
                 is UpdatesUiModel.Item -> {
                     val shown = m is UpdatesUiModel.Leader ||
-                        expandedState.contains(m.item.update.groupByDateAndManga())
+                        expandedState.contains(m.item.update.groupKey())
                     if (shown) group.add(m)
                 }
             }
@@ -140,18 +158,26 @@ internal fun LazyListScope.updatesUiItems(
         items = uiModels,
         contentType = {
             when (it) {
-                is UpdatesUiModel.Header -> "header"
+                is UpdatesUiModel.Header, UpdatesUiModel.Earlier -> "header"
                 is UpdatesUiModel.Item -> "item"
             }
         },
         key = {
             when (it) {
                 is UpdatesUiModel.Header -> "updatesHeader-${it.hashCode()}"
+                UpdatesUiModel.Earlier -> "updates-earlier"
                 is UpdatesUiModel.Item -> "updates-${it.item.update.mangaId}-${it.item.update.chapterId}"
             }
         },
     ) { item ->
         when (item) {
+            // KMK -->
+            UpdatesUiModel.Earlier -> Text(
+                text = stringResource(KMR.strings.gui_updates_earlier),
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            // KMK <--
             is UpdatesUiModel.Header -> {
                 // KMK -->
                 DateHeading(
@@ -166,7 +192,11 @@ internal fun LazyListScope.updatesUiItems(
                 val updatesItem = item.item
                 // KMK -->
                 val isLeader = item is UpdatesUiModel.Leader
-                val isExpanded = expandedState.contains(updatesItem.update.groupByDateAndManga())
+                val groupKey = updatesItem.update.groupKey()
+                val isExpanded = groupKey in expandedState
+                val groupCount = counts[groupKey] ?: 1
+                val collapsedGroup = isLeader && !isExpanded && groupCount > 1
+                val earlierThan = styledToday.takeIf { updatesItem.update.isEarlier() }
 
                 AnimatedVisibility(
                     visible = isLeader || isExpanded,
@@ -177,7 +207,14 @@ internal fun LazyListScope.updatesUiItems(
                     UpdatesUiItem(
                         modifier = Modifier.animateItemFastScroll().let { m ->
                             val (index, count) = rowPlace[item] ?: (0 to 1)
-                            m.eggikuGuiRow(index, count) { eggikuListCard() }
+                            // KMK -->
+                            if (styledToday != null) {
+                                m.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 12.dp, vertical = 3.dp)
+                                    .glassLite(RoundedCornerShape(LocalEggikuCorners.current.card))
+                            } else {
+                                m.eggikuGuiRow(index, count) { eggikuListCard() }
+                            }
+                            // KMK <--
                         },
                         update = updatesItem.update,
                         selected = updatesItem.selected,
@@ -204,6 +241,7 @@ internal fun LazyListScope.updatesUiItems(
                                     fromLongPress = true,
                                     isGroup = isLeader && item.isExpandable,
                                     isExpanded = isExpanded,
+                                    earlierThan = earlierThan,
                                 ),
                                 // KMK <--
                             )
@@ -218,9 +256,13 @@ internal fun LazyListScope.updatesUiItems(
                                         fromLongPress = false,
                                         isGroup = isLeader && item.isExpandable,
                                         isExpanded = isExpanded,
+                                        earlierThan = earlierThan,
                                     ),
                                     // KMK <--
                                 )
+                                // KMK -->
+                                collapsedGroup -> collapseToggle(groupKey)
+                                // KMK <--
                                 else -> onClickUpdate(updatesItem)
                             }
                         },
@@ -239,7 +281,8 @@ internal fun LazyListScope.updatesUiItems(
                         isLeader = isLeader,
                         isExpandable = item.isExpandable,
                         expanded = isExpanded,
-                        collapseToggle = collapseToggle,
+                        collapseToggle = { collapseToggle(groupKey) },
+                        collapsedCount = groupCount.takeIf { collapsedGroup },
                         usePanoramaCover = usePanoramaCover,
                         // KMK <--
                     )
@@ -268,7 +311,8 @@ private fun UpdatesUiItem(
     isLeader: Boolean,
     isExpandable: Boolean,
     expanded: Boolean,
-    collapseToggle: (key: String) -> Unit,
+    collapseToggle: () -> Unit,
+    collapsedCount: Int?,
     usePanoramaCover: Boolean,
     // KMK <--
     modifier: Modifier = Modifier,
@@ -405,57 +449,68 @@ private fun UpdatesUiItem(
                     )
                 }
 
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    var textHeight by remember { mutableIntStateOf(0) }
-                    if (!update.read) {
-                        Icon(
-                            imageVector = Icons.Filled.Circle,
-                            contentDescription = stringResource(MR.strings.unread),
+                // KMK -->
+                if (collapsedCount != null) {
+                    Text(
+                        text = stringResource(KMR.strings.gui_updates_chapter_count, collapsedCount),
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                } else {
+                    // KMK <--
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        var textHeight by remember { mutableIntStateOf(0) }
+                        if (!update.read) {
+                            Icon(
+                                imageVector = Icons.Filled.Circle,
+                                contentDescription = stringResource(MR.strings.unread),
+                                modifier = Modifier
+                                    .height(8.dp)
+                                    .padding(end = 4.dp),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                        if (update.bookmark) {
+                            Icon(
+                                imageVector = Icons.Filled.Bookmark,
+                                contentDescription = stringResource(MR.strings.action_filter_bookmarked),
+                                modifier = Modifier
+                                    .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp }),
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                            Spacer(modifier = Modifier.width(2.dp))
+                        }
+                        // KMK -->
+                        val spoilerShield by remember { EggikuSpoilerShield.pref() }.collectAsState()
+                        EggikuSpoilerText(
+                            text = update.chapterName,
+                            shielded = spoilerShield && !update.read,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = LocalContentColor.current.copy(alpha = textAlpha),
+                            onTextLayout = { textHeight = it.size.height },
                             modifier = Modifier
-                                .height(8.dp)
-                                .padding(end = 4.dp),
-                            tint = MaterialTheme.colorScheme.primary,
+                                .weight(weight = 1f, fill = false),
                         )
-                    }
-                    if (update.bookmark) {
-                        Icon(
-                            imageVector = Icons.Filled.Bookmark,
-                            contentDescription = stringResource(MR.strings.action_filter_bookmarked),
-                            modifier = Modifier
-                                .sizeIn(maxHeight = with(LocalDensity.current) { textHeight.toDp() - 2.dp }),
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                        Spacer(modifier = Modifier.width(2.dp))
+                        // KMK <--
+                        if (readProgress != null) {
+                            DotSeparatorText()
+                            Text(
+                                text = readProgress,
+                                maxLines = 1,
+                                color = LocalContentColor.current.copy(alpha = DISABLED_ALPHA),
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                     // KMK -->
-                    val spoilerShield by remember { EggikuSpoilerShield.pref() }.collectAsState()
-                    EggikuSpoilerText(
-                        text = update.chapterName,
-                        shielded = spoilerShield && !update.read,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = LocalContentColor.current.copy(alpha = textAlpha),
-                        onTextLayout = { textHeight = it.size.height },
-                        modifier = Modifier
-                            .weight(weight = 1f, fill = false),
-                    )
-                    // KMK <--
-                    if (readProgress != null) {
-                        DotSeparatorText()
-                        Text(
-                            text = readProgress,
-                            maxLines = 1,
-                            color = LocalContentColor.current.copy(alpha = DISABLED_ALPHA),
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
                 }
+                // KMK <--
             }
 
             // KMK -->
             if (isLeader && isExpandable) {
                 CollapseButton(
                     expanded = expanded,
-                    collapseToggle = { collapseToggle(update.groupByDateAndManga()) },
+                    collapseToggle = collapseToggle,
                 )
             }
             // KMK <--

@@ -36,6 +36,53 @@ class DownloadQueueScreenModel(
     private val _state = MutableStateFlow(emptyList<DownloadHeaderItem>())
     val state = _state.asStateFlow()
 
+    // KMK -->
+    val queue = downloadManager.queueState
+
+    private val _completed = MutableStateFlow(0)
+    val completed = _completed.asStateFlow()
+
+    fun retry(download: Download) {
+        val queued = queue.value.firstOrNull { it.chapter.id == download.chapter.id } ?: return
+        if (queued.status != Download.State.ERROR) return
+        queued.status = Download.State.QUEUE
+        downloadManager.startDownloadNow(queued.chapter.id)
+    }
+
+    fun applyQueueOrder(chapterIds: List<Long>) {
+        val positions = chapterIds.withIndex().associate { it.value to it.index }
+        val current = queue.value
+        val ordered = current.sortedBy { positions[it.chapter.id] ?: Int.MAX_VALUE }
+        if (ordered != current) reorder(ordered)
+    }
+
+    private fun move(download: Download, target: Download, after: Boolean) {
+        val current = queue.value
+        if (download !in current || target !in current || download == target) return
+        val reordered = current.toMutableList()
+        reordered.remove(download)
+        reordered.add(reordered.indexOf(target) + if (after) 1 else 0, download)
+        reorder(reordered)
+    }
+
+    fun moveToEdge(download: Download, wholeSeries: Boolean, end: Boolean) {
+        val current = queue.value
+        if (download !in current) return
+        if (wholeSeries) {
+            val (series, rest) = current.partition { it.manga.id == download.manga.id }
+            reorder(if (end) rest + series else series + rest)
+        } else {
+            val sameSource = current.filter { it.source.id == download.source.id && it != download }
+            val target = (if (end) sameSource.lastOrNull() else sameSource.firstOrNull()) ?: return
+            move(download, target, after = end)
+        }
+    }
+
+    fun cancelSeries(mangaId: Long) {
+        cancel(queue.value.filter { it.manga.id == mangaId })
+    }
+    // KMK <--
+
     lateinit var controllerBinding: DownloadListBinding
 
     /**
@@ -128,7 +175,19 @@ class DownloadQueueScreenModel(
 
     init {
         screenModelScope.launch {
+            // KMK -->
+            var previous = emptyList<Download>()
             downloadManager.queueState
+                .map { downloads ->
+                    _completed.value = if (downloads.isEmpty()) {
+                        0
+                    } else {
+                        _completed.value + previous.count { it.status == Download.State.DOWNLOADED && it !in downloads }
+                    }
+                    previous = downloads
+                    downloads
+                }
+                // KMK <--
                 .map { downloads ->
                     downloads
                         .groupBy { it.source }
@@ -182,7 +241,18 @@ class DownloadQueueScreenModel(
     }
     // KMK <--
 
-    fun <R : Comparable<R>> reorderQueue(selector: (DownloadItem) -> R, reverse: Boolean = false) {
+    // KMK -->
+    fun <R : Comparable<R>> reorderQueue(styled: Boolean, selector: (DownloadItem) -> R, reverse: Boolean = false) {
+        if (styled) {
+            reorder(
+                state.value.flatMap { header ->
+                    val sorted = header.subItems.sortedBy(selector)
+                    (if (reverse) sorted.asReversed() else sorted).map(DownloadItem::download)
+                },
+            )
+            return
+        }
+        // KMK <--
         val adapter = adapter ?: return
         val newDownloads = mutableListOf<Download>()
         adapter.headerItems.forEach { headerItem ->

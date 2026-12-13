@@ -2533,4 +2533,30 @@
     <string name="me_stats_summary">%1$s this week</string>
     <string name="me_this_week">This week</string>
     <string name="me_edit_avatar">Edit your avatar</string>
+    <!-- KMK -->
+    <string name="gui_hidden_categories">Hidden categories</string>
+    <string name="gui_category_reorder">Reorder category</string>
+    <string name="gui_category_actions">Category actions</string>
+    <string name="gui_category_show">Show category</string>
+    <string name="gui_category_color">Change category colour</string>
+    <string name="gui_category_counts">%1$d series · %2$d unread</string>
+    <string name="gui_updates_summary">%1$d new chapters across %2$d series</string>
+    <string name="gui_updates_estimate">About %1$s of reading</string>
+    <string name="gui_updates_read_all">Mark all as read</string>
+    <string name="gui_updates_biggest">Biggest release today</string>
+    <string name="gui_updates_read_chapter">Read chapter</string>
+    <string name="gui_updates_today">Today</string>
+    <string name="gui_updates_earlier">Earlier updates</string>
+    <string name="gui_updates_badge">+%1$d</string>
+    <string name="gui_updates_chapter_count">%1$d chapters</string>
+    <string name="gui_queue_done">%1$d of %2$d chapters done</string>
+    <string name="gui_queue_pause">Pause all</string>
+    <string name="gui_queue_clear">Clear queue</string>
+    <string name="gui_queue_now">Downloading now</string>
+    <string name="gui_queue_next">Up next</string>
+    <string name="gui_queue_failed">Failed downloads</string>
+    <string name="gui_queue_pages">%1$d of %2$d pages</string>
+    <string name="gui_queue_reorder">Reorder chapter</string>
+    <string name="gui_queue_chapter_actions">Chapter actions</string>
+    <!-- KMK end -->
 </resources>
