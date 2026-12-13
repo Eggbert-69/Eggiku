@@ -1353,7 +1353,8 @@
     <string name="eggiku_read_time_average">Average per chapter</string>
     <string name="eggiku_read_time_longest">Longest chapter</string>
     <string name="eggiku_read_time_last">Last read</string>
-    <string name="eggiku_idle_cutoff">Stop counting read time after the screen is untouched for</string>
+    <string name="eggiku_idle_cutoff">Pause read time after the screen is untouched for</string>
+    <string name="eggiku_idle_cutoff_seconds">%1$d sec</string>
     <string name="eggiku_idle_cutoff_minutes">%1$d min</string>
     <string name="theme_picker_switched">Switched to %1$s</string>
     <string name="theme_picker_undo">Undo</string>
@@ -1375,7 +1376,7 @@
     <string name="settings_sources_accounts">Sources and accounts</string>
     <string name="settings_sources_accounts_summary">Browse, trackers, connections, MangaDex</string>
     <string name="settings_privacy">Privacy</string>
-    <string name="settings_reader_summary_idle">Reading modes, taps, read time stops after %1$d min idle</string>
+    <string name="settings_reader_summary_idle">Reading modes, taps, read time pauses after %1$s idle</string>
     <string name="settings_downloads_summary_cool">Cool egg on · downloads slow down when your phone is warm</string>
     <string name="settings_backup_summary_last">Last backup %1$s</string>
     <string name="settings_privacy_summary_locked">App lock on</string>

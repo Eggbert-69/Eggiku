@@ -4,6 +4,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import eu.kanade.domain.ui.UiPreferences
+import eu.kanade.presentation.reader.settings.eggikuIdleCutoffLabel
 import eu.kanade.presentation.util.relativeTimeSpanString
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.download.EggikuCoolEgg
@@ -32,9 +33,9 @@ internal object EggikuSettingsSummaries {
     @Composable
     fun reader(): String {
         val prefs = remember { Injekt.get<ReaderPreferences>() }
-        val idle by prefs.eggikuIdleCutoffMinutes().collectAsState()
+        val idle by prefs.eggikuIdleCutoffSeconds().collectAsState()
         return if (idle > 0) {
-            stringResource(KMR.strings.settings_reader_summary_idle, idle)
+            stringResource(KMR.strings.settings_reader_summary_idle, eggikuIdleCutoffLabel(idle))
         } else {
             stringResource(MR.strings.pref_reader_summary)
         }

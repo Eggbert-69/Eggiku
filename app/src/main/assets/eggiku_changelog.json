@@ -1,5 +1,15 @@
 [
   {
+    "build": 93,
+    "date": "2026-12-12",
+    "changes": [
+      "Read time pauses after 30 seconds without touching the screen. Change it in the reader's General settings",
+      "Switching chapters with the buttons or the chapter list now saves the time on the chapter you left",
+      "Leaving the reader for a moment no longer loses your read time",
+      "Read time on a series updates as soon as it's saved, and the end of a chapter counts earlier visits too"
+    ]
+  },
+  {
     "build": 92,
     "date": "2026-12-12",
     "changes": [

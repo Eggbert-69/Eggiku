@@ -6,65 +6,72 @@ import uy.kohesive.injekt.api.get
 
 // KMK -->
 
+private val preferences: ReaderPreferences by lazy { Injekt.get() }
+
 /**
  * Eggiku read time that ignores an untouched screen.
  *
- * Every touch, key press, page change, and each tick of auto-scroll or tilt-to-scroll marks the
- * reader as active. If nothing happens for longer than the idle limit (Reader settings, 5 minutes
- * by default), the gap stops counting: the chapter is credited up to the last sign of life and
- * the clock picks up again on the next one. With the limit off it behaves like the old timer.
+ * Every touch, key press, page change, and auto-scroll or tilt-to-scroll marks the reader as
+ * active. If nothing happens for the idle limit (Reader settings, 30 seconds by default), the
+ * clock pauses there and picks up again on the next sign of life.
  */
-object EggikuReadClock {
+object EggikuReadClock : EggikuReadTimer({ preferences.eggikuIdleCutoffSeconds().get() * 1_000L })
 
-    private val preferences: ReaderPreferences by lazy { Injekt.get() }
+/** The counting itself, safe to call from any thread. A limit of 0 never pauses. */
+open class EggikuReadTimer(private val idleLimitMs: () -> Long) {
 
-    /** Time already counted from earlier active stretches of this chapter */
-    @Volatile
+    /** Time read, and the chapter it belongs to when that was known at the start */
+    data class Stretch(val chapterId: Long?, val ms: Long)
+
+    private var chapterId: Long? = null
+
+    /** Time already counted before the last pause */
     private var creditedMs = 0L
 
     /** Start of the stretch that is still going, or null when the clock is stopped */
-    @Volatile
     private var stretchStart: Long? = null
 
-    @Volatile
     private var lastActive = 0L
 
-    private fun idleLimitMs(): Long = preferences.eggikuIdleCutoffMinutes().get().coerceAtLeast(0) * 60_000L
-
-    val running: Boolean get() = stretchStart != null
-
-    fun start(now: Long = System.currentTimeMillis()) {
+    @Synchronized
+    fun start(chapterId: Long? = null, now: Long = System.currentTimeMillis()) {
+        this.chapterId = chapterId
         creditedMs = 0L
         stretchStart = now
         lastActive = now
     }
 
     /** Something happened in the reader */
+    @Synchronized
     fun ping(now: Long = System.currentTimeMillis()) {
         val start = stretchStart ?: return
-        val limit = idleLimitMs()
-        if (limit > 0 && now - lastActive > limit) {
-            // Close the old stretch at the last sign of life and start a new one now
-            creditedMs += (lastActive - start).coerceAtLeast(0)
+        val end = countedUntil(now)
+        if (end < now) {
+            creditedMs += (end - start).coerceAtLeast(0)
             stretchStart = now
         }
         lastActive = now
     }
 
     /** Counted time so far, without stopping the clock */
-    fun elapsedMs(now: Long = System.currentTimeMillis()): Long {
-        val start = stretchStart ?: return 0L
-        val limit = idleLimitMs()
-        val end = if (limit > 0 && now - lastActive > limit) lastActive else now
-        return creditedMs + (end - start).coerceAtLeast(0)
+    @Synchronized
+    fun peek(now: Long = System.currentTimeMillis()): Stretch {
+        val start = stretchStart ?: return Stretch(chapterId, 0L)
+        return Stretch(chapterId, creditedMs + (countedUntil(now) - start).coerceAtLeast(0))
     }
 
-    /** Stops the clock and hands back the counted time */
-    fun stop(now: Long = System.currentTimeMillis()): Long {
-        val total = elapsedMs(now)
+    /** Stops the clock and hands back the counted time. Stopping it again gives 0. */
+    @Synchronized
+    fun stop(now: Long = System.currentTimeMillis()): Stretch {
+        val total = peek(now)
         stretchStart = null
         creditedMs = 0L
         return total
+    }
+
+    private fun countedUntil(now: Long): Long {
+        val limit = idleLimitMs()
+        return if (limit > 0) minOf(now, lastActive + limit) else now
     }
 }
 // KMK <--

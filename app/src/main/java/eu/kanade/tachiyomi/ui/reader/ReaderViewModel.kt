@@ -104,6 +104,7 @@ import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.domain.chapter.model.ChapterUpdate
 import tachiyomi.domain.chapter.service.getChapterSort
 import tachiyomi.domain.download.service.DownloadPreferences
+import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.history.interactor.GetNextChapters
 import tachiyomi.domain.history.interactor.UpsertHistory
 import tachiyomi.domain.history.model.HistoryUpdate
@@ -117,7 +118,6 @@ import tachiyomi.domain.source.service.SourceManager
 import tachiyomi.source.local.isLocal
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
-import java.time.Instant
 import java.util.Date
 
 /**
@@ -253,11 +253,6 @@ class ReaderViewModel @JvmOverloads constructor(
      * The chapter loader for the loaded manga. It'll be null until [manga] is set.
      */
     private var loader: ChapterLoader? = null
-
-    /**
-     * The time the chapter was started reading
-     */
-    private var chapterReadStartTime: Long? = null
 
     private var chapterToDownload: Download? = null
 
@@ -616,9 +611,20 @@ class ReaderViewModel @JvmOverloads constructor(
         }
     }
 
-    /** Seconds spent on the current chapter so far */
-    fun eggikuChapterSeconds(): Long =
-        EggikuReadClock.elapsedMs() / 1000
+    /** Seconds spent on [chapterId] since the reader was last opened or came back */
+    fun eggikuLiveSeconds(chapterId: Long): Long {
+        val live = EggikuReadClock.peek()
+        val timedId = live.chapterId ?: getCurrentChapter()?.chapter?.id
+        return if (timedId == chapterId) live.ms / 1000 else 0L
+    }
+
+    /** Seconds spent on [chapter] in total, earlier visits included */
+    suspend fun eggikuChapterSeconds(chapter: Chapter): Long {
+        val saved = Injekt.get<GetHistory>().await(chapter.mangaId)
+            .firstOrNull { it.chapterId == chapter.id }
+            ?.readDuration ?: 0L
+        return saved / 1000 + eggikuLiveSeconds(chapter.id)
+    }
 
     fun eggikuSetBookmark(chapterId: Long, bookmarked: Boolean) {
         chapterList.firstOrNull { it.chapter.id == chapterId }?.chapter?.bookmark = bookmarked
@@ -651,11 +657,11 @@ class ReaderViewModel @JvmOverloads constructor(
     private fun loadNewChapter(chapter: ReaderChapter) {
         val loader = loader ?: return
 
+        // KMK -->
+        eggikuSwitchReadTimer(chapter)
+        // KMK <--
         viewModelScope.launchIO {
             logcat { "Loading ${chapter.chapter.url}" }
-
-            updateHistory()
-            restartReadTimer()
 
             try {
                 loadChapter(loader, chapter)
@@ -683,6 +689,9 @@ class ReaderViewModel @JvmOverloads constructor(
 
         logcat { "Loading adjacent ${chapter.chapter.url}" }
 
+        // KMK -->
+        eggikuSwitchReadTimer(chapter)
+        // KMK <--
         mutableState.update { it.copy(isLoadingAdjacentChapter = true) }
         try {
             withIOContext {
@@ -693,6 +702,10 @@ class ReaderViewModel @JvmOverloads constructor(
                 throw e
             }
             logcat(LogPriority.ERROR, e)
+            // KMK -->
+            // Still on the old chapter, so time it again
+            restartReadTimer()
+            // KMK <--
         } finally {
             mutableState.update { it.copy(isLoadingAdjacentChapter = false) }
         }
@@ -1019,36 +1032,47 @@ class ReaderViewModel @JvmOverloads constructor(
     }
     // KMK <--
 
-    fun restartReadTimer() {
+    // KMK -->
+    /** A finished stretch of reading, ready to be saved */
+    data class EggikuReadStretch(val chapterId: Long, val endedAt: Date, val ms: Long)
+
+    /**
+     * Stops the read timer right away, so a slow save can never stop the one started after it.
+     * Null in incognito mode or before a chapter is open.
+     */
+    fun eggikuStopReadTimer(): EggikuReadStretch? {
+        val endedAt = Date()
+        val stretch = EggikuReadClock.stop(endedAt.time)
+        val chapterId = stretch.chapterId ?: getCurrentChapter()?.chapter?.id ?: return null
+        return if (incognitoMode) null else EggikuReadStretch(chapterId, endedAt, stretch.ms)
+    }
+
+    /** Saves the time on the chapter being left and starts timing [next] */
+    private fun eggikuSwitchReadTimer(next: ReaderChapter) {
+        val finished = eggikuStopReadTimer()
+        restartReadTimer(next.chapter.id)
+        viewModelScope.launchNonCancellable { updateHistory(finished) }
+    }
+    // KMK <--
+
+    /** Starts timing [chapterId], or whichever chapter is open when the timer stops */
+    fun restartReadTimer(chapterId: Long? = null) {
         // KMK -->
         manga?.id?.let { mangaId ->
             EggikuCookTimer.served(mangaId)
             EggikuReadingLog.readerMangaId = mangaId
             viewModelScope.launchIO { EggikuReadingLog.readerMangaPrivate = eggikuIsPrivate(mangaId) }
         }
-        // KMK <--
-        chapterReadStartTime = Instant.now().toEpochMilli()
-        // KMK -->
-        EggikuReadClock.start()
+        EggikuReadClock.start(chapterId)
         // KMK <--
     }
 
     /**
-     * Saves the chapter last read history if incognito mode isn't on.
+     * Saves the chapter last read history, from the stretch [eggikuStopReadTimer] gave.
      */
-    suspend fun updateHistory() {
-        getCurrentChapter()?.let { readerChapter ->
-            if (incognitoMode) return@let
-
-            val chapterId = readerChapter.chapter.id!!
-            val endTime = Date()
-            // KMK -->
-            // Untouched stretches past the idle limit don't count
-            val sessionReadDuration = if (chapterReadStartTime != null) EggikuReadClock.stop(endTime.time) else 0L
-            // KMK <--
-
+    suspend fun updateHistory(stretch: EggikuReadStretch?) {
+        stretch?.let { (chapterId, endTime, sessionReadDuration) ->
             upsertHistory.await(HistoryUpdate(chapterId, endTime, sessionReadDuration))
-            chapterReadStartTime = null
             // KMK -->
             val paddingKey = if (state.value.viewer is WebtoonViewer) {
                 val fold = if (EggikuFoldState.isUnfolded()) "unfolded" else "folded"

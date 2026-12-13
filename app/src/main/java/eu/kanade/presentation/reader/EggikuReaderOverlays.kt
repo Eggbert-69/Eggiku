@@ -36,6 +36,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -55,6 +56,7 @@ import eu.kanade.tachiyomi.data.achievements.EggikuHiddenEgg
 import eu.kanade.tachiyomi.data.stats.EggikuReadingLog
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuPanelPeek
+import kotlinx.coroutines.delay
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.i18n.stringResource
@@ -138,7 +140,13 @@ fun EggikuPeekOverlay() {
 fun EggikuChapterEndCard(finished: Chapter?) {
     val activity = LocalContext.current as? ReaderActivity ?: return
     finished ?: return
-    val seconds = remember(finished.id) { activity.viewModel.eggikuChapterSeconds() }
+    // Earlier visits count too; never drops while a save is on its way
+    val seconds by produceState(activity.viewModel.eggikuLiveSeconds(finished.id), finished.id) {
+        while (true) {
+            value = maxOf(value, activity.viewModel.eggikuChapterSeconds(finished))
+            delay(5_000)
+        }
+    }
     val streak = remember { EggikuReadingLog.streak() }
     val today = remember { EggikuReadingLog.all()[EggikuReadingLog.today()]?.chapters ?: 0 }
     var bookmarked by remember(finished.id) { mutableStateOf(finished.bookmark) }

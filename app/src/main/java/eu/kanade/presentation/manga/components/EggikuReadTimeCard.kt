@@ -25,13 +25,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import eu.kanade.presentation.components.EggikuGlyphText
 import eu.kanade.presentation.util.toDurationString
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.history.interactor.GetReadDurationPerManga
+import tachiyomi.domain.history.model.History
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
@@ -59,12 +58,9 @@ private const val ASLEEP_MS = 2L * 60 * 60 * 1000
 
 @Composable
 fun EggikuReadTimeCard(mangaId: Long, modifier: Modifier = Modifier) {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    // Reloads whenever the screen comes back, e.g. after closing the reader
-    val readTime by produceState<ReadTime?>(null, mangaId, lifecycle) {
-        lifecycle.currentStateFlow.collect { state ->
-            if (state == Lifecycle.State.RESUMED) value = withIOContext { loadReadTime(mangaId) }
-        }
+    // Follows the saved history, so time from the reader shows as soon as it's stored
+    val readTime by produceState<ReadTime?>(null, mangaId) {
+        Injekt.get<GetHistory>().subscribeByMangaId(mangaId).collect { value = readTimeOf(it) }
     }
     val data = readTime ?: return
     if (data.totalMs < 1_000) return
@@ -133,8 +129,7 @@ private fun ReadTimeRow(label: String, value: String) {
     }
 }
 
-private suspend fun loadReadTime(mangaId: Long): ReadTime {
-    val history = Injekt.get<GetHistory>().await(mangaId)
+private fun readTimeOf(history: List<History>): ReadTime {
     val timed = history.filter { it.readDuration > 0 }
     val awake = timed.filter { it.readDuration <= ASLEEP_MS }
     return ReadTime(
@@ -150,16 +145,11 @@ private suspend fun loadReadTime(mangaId: Long): ReadTime {
 /** Milliseconds read per chapter of a series, keyed by chapter id */
 @Composable
 fun rememberEggikuChapterReadTimes(mangaId: Long): Map<Long, Long> {
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    val times by produceState(emptyMap<Long, Long>(), mangaId, lifecycle) {
-        lifecycle.currentStateFlow.collect { state ->
-            if (state == Lifecycle.State.RESUMED) {
-                value = withIOContext {
-                    Injekt.get<GetHistory>().await(mangaId)
-                        .filter { it.readDuration >= 1_000 }
-                        .associate { it.chapterId to it.readDuration }
-                }
-            }
+    val times by produceState(emptyMap<Long, Long>(), mangaId) {
+        Injekt.get<GetHistory>().subscribeByMangaId(mangaId).collect { history ->
+            value = history
+                .filter { it.readDuration >= 1_000 }
+                .associate { it.chapterId to it.readDuration }
         }
     }
     return times

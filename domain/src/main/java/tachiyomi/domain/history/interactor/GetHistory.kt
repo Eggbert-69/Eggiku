@@ -13,6 +13,12 @@ class GetHistory(
         return repository.getHistoryByMangaId(mangaId)
     }
 
+    // KMK -->
+    fun subscribeByMangaId(mangaId: Long): Flow<List<History>> {
+        return repository.subscribeHistoryByMangaId(mangaId)
+    }
+    // KMK <--
+
     fun subscribe(
         query: String,
         // KMK -->

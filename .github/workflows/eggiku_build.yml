@@ -52,6 +52,9 @@ jobs:
             exit 1
           fi
 
+      - name: Test read timer
+        run: ./gradlew :app:testReleaseUnitTest --tests '*EggikuReadTimerTest'
+
       - name: Build app
         run: ./gradlew assembleRelease
 

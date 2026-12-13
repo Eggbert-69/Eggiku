@@ -307,8 +307,11 @@ class ReaderActivity : BaseActivity() {
             // Hands-free reading (auto-scroll, tilt) counts as reading even without a touch
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (true) {
-                    if (EggikuAutoScroll.active.value || EggikuTilt.active.value) EggikuReadClock.ping()
-                    delay(30_000)
+                    val handsFree = EggikuAutoScroll.active.value ||
+                        EggikuTilt.active.value ||
+                        viewModel.state.value.autoScroll
+                    if (handsFree) EggikuReadClock.ping()
+                    delay(10_000)
                 }
             }
         }
@@ -739,8 +742,11 @@ class ReaderActivity : BaseActivity() {
     // KMK <--
 
     override fun onPause() {
+        // KMK -->
+        val readStretch = viewModel.eggikuStopReadTimer()
+        // KMK <--
         lifecycleScope.launchNonCancellable {
-            viewModel.updateHistory()
+            viewModel.updateHistory(readStretch)
         }
 
         // AM (DISCORD) -->

@@ -35,6 +35,16 @@ private val flashColors = listOf(
     MR.strings.pref_flash_style_white_black to ReaderPreferences.FlashColor.WHITE_BLACK,
 )
 
+// KMK -->
+/** "30 sec" or "2 min" */
+@Composable
+internal fun eggikuIdleCutoffLabel(seconds: Int): String = if (seconds < 60) {
+    stringResource(KMR.strings.eggiku_idle_cutoff_seconds, seconds)
+} else {
+    stringResource(KMR.strings.eggiku_idle_cutoff_minutes, seconds / 60)
+}
+// KMK <--
+
 @Composable
 internal fun GeneralPage(screenModel: ReaderSettingsScreenModel) {
     val readerTheme by screenModel.preferences.readerTheme().collectAsState()
@@ -115,18 +125,18 @@ internal fun GeneralPage(screenModel: ReaderSettingsScreenModel) {
             )
         }
     }
-    val idleCutoff by screenModel.preferences.eggikuIdleCutoffMinutes().collectAsState()
+    val idleCutoff by screenModel.preferences.eggikuIdleCutoffSeconds().collectAsState()
     SettingsChipRow(KMR.strings.eggiku_idle_cutoff) {
-        listOf(2, 5, 10, 0).map { minutes ->
+        listOf(30, 60, 120, 300, 0).map { seconds ->
             FilterChip(
-                selected = idleCutoff == minutes,
-                onClick = { screenModel.preferences.eggikuIdleCutoffMinutes().set(minutes) },
+                selected = idleCutoff == seconds,
+                onClick = { screenModel.preferences.eggikuIdleCutoffSeconds().set(seconds) },
                 label = {
                     Text(
-                        if (minutes == 0) {
+                        if (seconds == 0) {
                             stringResource(KMR.strings.eggiku_off)
                         } else {
-                            stringResource(KMR.strings.eggiku_idle_cutoff_minutes, minutes)
+                            eggikuIdleCutoffLabel(seconds)
                         },
                     )
                 },
