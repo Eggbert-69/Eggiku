@@ -75,7 +75,7 @@
     <string name="theme_dracula">Dracula</string>
     <string name="theme_gruvbox">Gruvbox</string>
     <string name="theme_tokyonight">Tokyo Night</string>
-    <string name="theme_rosepine">RosÃ© Pine</string>
+    <string name="theme_rosepine">Rosé Pine</string>
     <string name="theme_everforest">Everforest</string>
     <string name="theme_kanagawa">Kanagawa</string>
     <string name="theme_onedark">One Dark</string>
@@ -105,8 +105,8 @@
     <string name="pref_show_advanced_settings">Show advanced settings</string>
     <string name="pref_show_advanced_settings_summary">Show Connections and Advanced in the list above</string>
     <string name="backup_status_title">Backup status</string>
-    <string name="last_backup_details_auto">Last backup: %1$s (automatic) Â· %2$s Â· %3$d entries</string>
-    <string name="last_backup_details_manual">Last backup: %1$s (manual) Â· %2$s Â· %3$d entries</string>
+    <string name="last_backup_details_auto">Last backup: %1$s (automatic) · %2$s · %3$d entries</string>
+    <string name="last_backup_details_manual">Last backup: %1$s (manual) · %2$s · %3$d entries</string>
     <string name="last_backup_none">No backups made yet</string>
     <string name="next_backup_at">Next automatic backup: %1$s</string>
     <string name="next_backup_soon">Next automatic backup: soon</string>
@@ -116,7 +116,7 @@
     <string name="cloud_backup_not_set">Off. Tap to pick where in Google Drive (or another cloud app) to keep a copy of every backup</string>
     <string name="cloud_backup_target">Copying to %1$s in %2$s</string>
     <string name="cloud_backup_cloud">your cloud storage</string>
-    <string name="cloud_backup_last_copied">Last copied %1$s âœ“</string>
+    <string name="cloud_backup_last_copied">Last copied %1$s ✓</string>
     <string name="cloud_backup_waiting">Will copy after the next backup</string>
     <string name="cloud_backup_failed">Last copy failed: %1$s</string>
     <string name="cloud_backup_stop">Stop copying backups to the cloud</string>
@@ -346,7 +346,7 @@
     <string name="install_missing_extensions_summary">Installs the extensions your library needs from your extension repos, e.g. after restoring on a new phone</string>
     <string name="missing_extensions_none">All the extensions your library needs are installed</string>
     <string name="missing_extensions_none_in_repos">%1$d sources your library uses aren\'t in any of your extension repos</string>
-    <string name="missing_extensions_installing">Installing %1$d extensionsâ€¦</string>
+    <string name="missing_extensions_installing">Installing %1$d extensions…</string>
     <string name="missing_extensions_done">Installed %1$d of %2$d extensions. Not in your repos: %3$d</string>
     <string name="pref_locked_categories">Locked categories</string>
     <string name="pref_locked_categories_summary">Hidden behind your fingerprint, face or PIN until unlocked. Never shown in Continue reading or recaps. Selected: %s</string>
@@ -358,14 +358,14 @@
     <string name="locked_category_unlock">Unlock</string>
     <string name="locked_category_unlock_title">Unlock %1$s</string>
     <string name="orphan_title">This extension is orphaned</string>
-    <string name="orphan_reason_checking">Checking whyâ€¦</string>
+    <string name="orphan_reason_checking">Checking why…</string>
     <string name="orphan_reason_repo_removed">The repo it came from isn\'t in your extension repos anymore, so it won\'t get updates.</string>
     <string name="orphan_reason_not_listed">None of your repos list this extension anymore. The source may have shut down or been removed from the repo.</string>
     <string name="orphan_reason_signature">It was installed from a different repo or APK than the one your repos offer (the signing key doesn\'t match), so it can\'t be updated.</string>
     <string name="orphan_reinstall_hint">To fix it, uninstall this one, then install it again from %1$s in Extensions.</string>
     <string name="orphan_series_none">No series in your library use it.</string>
     <string name="orphan_install_from">Install from %1$s</string>
-    <string name="orphan_installing">Installingâ€¦</string>
+    <string name="orphan_installing">Installing…</string>
     <string name="orphan_readd_repo">Re-add repo</string>
     <string name="orphan_migrate">Migrate series</string>
     <string name="source_failing">Updates failing</string>
@@ -378,7 +378,7 @@
     <string name="pref_category_music">Music</string>
     <string name="pref_music_summary">Control your music while reading, reading playlists</string>
     <string name="music_access_group">Music access</string>
-    <string name="music_access_on">âœ“ Music access is on</string>
+    <string name="music_access_on">✓ Music access is on</string>
     <string name="music_access_on_summary">Eggiku can show and control what\'s playing in YouTube Music or other music apps</string>
     <string name="music_access_off">Turn on music access</string>
     <string name="music_access_off_summary">Opens Android\'s notification access screen. Turn on Eggiku there so it can see and control the music you\'re playing.</string>
@@ -429,7 +429,7 @@
     <string name="music_pause">Pause</string>
     <string name="music_show_player">Show music player</string>
     <string name="music_reader_button">Music</string>
-    <string name="music_needs_access">Turn on music access in Settings â†’ Music to see and control what\'s playing</string>
+    <string name="music_needs_access">Turn on music access in Settings → Music to see and control what\'s playing</string>
     <string name="music_nothing_playing">Nothing is playing. Add a reading playlist on the series page, or start music in YouTube Music.</string>
     <string name="stats_reminder_title">Keep your streak going</string>
     <string name="stats_weekly_recap_title">Your reading week</string>
@@ -517,7 +517,7 @@
     <string name="cook_start">Let it cook</string>
     <string name="cook_change">Change</string>
     <string name="cook_dismiss">Dismiss</string>
-    <string name="cook_pick_title">Notify me inâ€¦</string>
+    <string name="cook_pick_title">Notify me in…</string>
     <string name="cook_pick_hint">When the time\'s up, you\'ll get a notification and this series moves to Continue reading.</string>
     <string name="cook_done_title">Done cooking</string>
     <string name="cook_done_text">%1$s has been cooking long enough. It\'s waiting in Continue reading.</string>
@@ -543,7 +543,7 @@
     <string name="theme_sunnysideup">Sunny Side Up</string>
     <string name="theme_midnightarcade">Midnight Arcade</string>
     <string name="hidden_theme_found">You found a hidden theme: %1$s! It\'s in Appearance now.</string>
-    <string name="sunny_taps_left">%1$d moreâ€¦</string>
+    <string name="sunny_taps_left">%1$d more…</string>
     <string name="arcade_insert_coin">INSERT COIN</string>
     <string name="arcade_hint">Tap the coin.</string>
     <string name="quick_sort_title">Quick sort into categories</string>
@@ -590,12 +590,12 @@
     <string name="duplicates_merge">Merge %1$d groups</string>
     <string name="duplicates_none">No duplicates in your library</string>
     <string name="duplicates_explain">Series with the same name, another name for it (tap the globe to look those up on AniList), or the same tracker entry. The one marked Keep gets your read progress, bookmarks and categories from the others, then the others leave your library. Untick a group that isn\'t really a duplicate.</string>
-    <string name="duplicates_keep_line">Keep Â· %1$d of %2$d read</string>
-    <string name="duplicates_remove_line">Remove Â· %1$d of %2$d read</string>
+    <string name="duplicates_keep_line">Keep · %1$d of %2$d read</string>
+    <string name="duplicates_remove_line">Remove · %1$d of %2$d read</string>
     <string name="cloud_backup_drive_help_title">Saving to Google Drive</string>
-    <string name="cloud_backup_drive_help">On the next screen:\n\n1. Tap the â˜° menu in the top-left corner.\n2. Tap Drive (your Google account is listed under it).\n3. Pick a folder and tap Save.\n\nEggiku then updates that one Drive file after every backup. If Drive isn\'t in the menu, open the Google Drive app once and sign in.</string>
+    <string name="cloud_backup_drive_help">On the next screen:\n\n1. Tap the ☰ menu in the top-left corner.\n2. Tap Drive (your Google account is listed under it).\n3. Pick a folder and tap Save.\n\nEggiku then updates that one Drive file after every backup. If Drive isn\'t in the menu, open the Google Drive app once and sign in.</string>
     <string name="cloud_backup_drive_help_go">Open save screen</string>
-    <string name="migration_report">Migration done: %1$d moved, %2$d not found. Library â‹® â†’ Undo last migration to put them back.</string>
+    <string name="migration_report">Migration done: %1$d moved, %2$d not found. Library ⋮ → Undo last migration to put them back.</string>
     <string name="migration_undo">Undo last migration</string>
     <string name="migration_undo_none">No migration from the last week to undo</string>
     <string name="migration_undone">Undid the last migration (%1$d series)</string>
@@ -641,7 +641,7 @@
     <string name="eggiku_bg_migration_stop">Stop</string>
     <string name="eggiku_bg_migration_done">Background migration done</string>
     <string name="eggiku_bg_migration_stopped">Background migration stopped</string>
-    <string name="eggiku_bg_migration_summary">%1$d moved Â· %2$d to check Â· %3$d not found</string>
+    <string name="eggiku_bg_migration_summary">%1$d moved · %2$d to check · %3$d not found</string>
     <string name="eggiku_bg_migration_undo">Undo (%1$d series)</string>
     <string name="eggiku_bg_migration_held">Needs a look (%1$d)</string>
     <string name="eggiku_bg_migration_held_hint">These might be a different series, so they weren\'t moved.</string>
@@ -721,10 +721,10 @@
     <string name="ach_tier_12">Frittata</string>
     <string name="ach_tier_13">Quiche</string>
     <string name="ach_tier_14">Eggs Benedict</string>
-    <string name="ach_tier_15">SoufflÃ©</string>
+    <string name="ach_tier_15">Soufflé</string>
     <string name="ach_tier_16">Shakshuka</string>
     <string name="ach_tier_17">Golden Egg</string>
-    <string name="ach_tier_18">FabergÃ© Egg</string>
+    <string name="ach_tier_18">Fabergé Egg</string>
     <string name="ach_tier_19">Dragon Egg</string>
     <string name="ach_tier_20">Cosmic Egg</string>
     <string name="ach_l_chapters">Chapters read</string>
@@ -818,7 +818,7 @@
     <string name="smart_sort">Sort by</string>
     <string name="smart_save">Save</string>
     <string name="smart_delete">Delete</string>
-    <string name="smart_pick">Pickâ€¦</string>
+    <string name="smart_pick">Pick…</string>
     <string name="smart_t_unread_at_least">Unread at least</string>
     <string name="smart_t_unread_at_most">Unread at most</string>
     <string name="smart_t_started">Started</string>
@@ -887,14 +887,14 @@
     <string name="compare_open">Compare</string>
     <string name="compare_nickname">Your name (optional)</string>
     <string name="compare_bad_code">That doesn\'t look like an Eggiku code.</string>
-    <string name="compare_share_text">Compare Eggiku achievements with me! In Eggiku, open Achievements â†’ Compare with a friend and paste this code: %1$s</string>
+    <string name="compare_share_text">Compare Eggiku achievements with me! In Eggiku, open Achievements → Compare with a friend and paste this code: %1$s</string>
     <string name="theme_hotsauce">Hot Sauce</string>
     <string name="theme_goldenhour">Golden Hour</string>
     <string name="theme_dinoegg">Dino Egg</string>
-    <string name="dino_hint">Something is moving in thereâ€¦ tap the egg.</string>
+    <string name="dino_hint">Something is moving in there… tap the egg.</string>
     <string name="dino_hatched">It hatched! RAWR</string>
     <string name="hidden_theme_earned">You earned a hidden theme: %1$s</string>
-    <string name="hidden_theme_earned_text">Pick it in Settings â†’ Appearance.</string>
+    <string name="hidden_theme_earned_text">Pick it in Settings → Appearance.</string>
     <string name="icon_title">App icon</string>
     <string name="icon_classic">Classic</string>
     <string name="icon_cracked">Cracked</string>
@@ -1004,7 +1004,7 @@
     <string name="search_by_picture_failed">Couldn\'t look that up: %1$s</string>
     <string name="search_by_picture_limited">SauceNAO\'s free limit is used up for now. Try again in a bit, or add your own free key below.</string>
     <string name="search_by_picture_none">No good match. Try a cleaner screenshot without the reader menu showing.</string>
-    <string name="search_by_picture_match">%1$s%% match Â· tap to search</string>
+    <string name="search_by_picture_match">%1$s%% match · tap to search</string>
     <string name="search_by_picture_key">SauceNAO key (optional)</string>
     <string name="search_by_picture_key_hint">A free account on saucenao.com gives more searches a day</string>
     <string name="search_filters">Filters</string>
@@ -1032,13 +1032,13 @@
     <string name="search_group_sources">%1$d sources</string>
     <string name="search_merged">Merged</string>
     <string name="search_merged_sources">On %1$d sources</string>
-    <string name="search_merged_sources_library">On %1$d sources Â· in your library</string>
+    <string name="search_merged_sources_library">On %1$d sources · in your library</string>
     <string name="search_merged_compare">Compare sources</string>
     <string name="search_merged_chapters">%1$d ch</string>
     <string name="search_merged_best">Best source</string>
     <string name="search_mine">My stuff</string>
     <string name="search_mine_title">In your stuff</string>
-    <string name="search_mine_subtitle">%1$d in library Â· %2$d from history</string>
+    <string name="search_mine_subtitle">%1$d in library · %2$d from history</string>
     <string name="search_skipped">%1$d sources skipped for failing lately</string>
     <string name="search_skipped_anyway">Search them too</string>
     <string name="search_tag_mode">Tag</string>
@@ -1075,16 +1075,16 @@
     <string name="repo_health_remove_confirm">Tap again to remove</string>
     <string name="ext_auto_update">Update extensions automatically</string>
     <string name="ext_auto_update_summary">Checks about twice a day and installs updates in the background</string>
-    <string name="ext_auto_update_last">Last checked %1$s Â· updated %2$d</string>
-    <string name="ext_auto_update_needs_installer">Needs the Private installer, or the package installer on Android 12+ (Settings â†’ Advanced â†’ Extension installer)</string>
+    <string name="ext_auto_update_last">Last checked %1$s · updated %2$d</string>
+    <string name="ext_auto_update_needs_installer">Needs the Private installer, or the package installer on Android 12+ (Settings → Advanced → Extension installer)</string>
     <string name="ext_auto_update_wifi">Only on Wi-Fi</string>
     <!-- Eggiku panel-by-panel and raw translation -->
     <string name="guided_view">Panel by panel</string>
     <string name="guided_view_on_hint">Panel by panel is on: each tap forward zooms to the next panel, and the page turns after the last one</string>
     <string name="translate_page">Translate pages</string>
     <string name="translate_on_hint">Translation is on: pages translate as they come on screen and stay translated while you scroll and zoom. Tap the button again to turn it off</string>
-    <string name="translate_working">Reading and translatingâ€¦</string>
-    <string name="translate_downloading">Downloading the language pack (first time only, about 30 MB)â€¦</string>
+    <string name="translate_working">Reading and translating…</string>
+    <string name="translate_downloading">Downloading the language pack (first time only, about 30 MB)…</string>
     <string name="translate_nothing_found">No text found on this page</string>
     <string name="translate_failed">Couldn\'t translate: %1$s</string>
     <!-- Eggiku Fold sync -->
@@ -1096,9 +1096,9 @@
     <string name="fold_sync_pick_summary">Other phones: find eggiku-sync.eggsync in Google Drive</string>
     <string name="fold_sync_status">Sync file</string>
     <string name="fold_sync_no_file">None picked yet</string>
-    <string name="fold_sync_not_yet">%1$s Â· not synced yet</string>
-    <string name="fold_sync_last">%1$s Â· last synced %2$s</string>
-    <string name="fold_sync_error">%1$s Â· last sync failed: %2$s</string>
+    <string name="fold_sync_not_yet">%1$s · not synced yet</string>
+    <string name="fold_sync_last">%1$s · last synced %2$s</string>
+    <string name="fold_sync_error">%1$s · last sync failed: %2$s</string>
     <string name="fold_sync_file_set">Sync file set. Tap Sync now to sync.</string>
     <!-- Eggiku egg hunt -->
     <string name="theme_easterbasket">Easter Basket</string>
@@ -1164,7 +1164,7 @@
     <string name="icon_theme_paperlantern">Paper Lantern egg</string>
     <string name="egg_hunt_title">Egg hunt: %1$d of %2$d golden eggs found</string>
     <string name="egg_hunt_rewards">Look for a faint little egg. 3 eggs: a golden egg to hold. 5: a basket hat. All 6: a secret theme and a golden egg background.</string>
-    <string name="egg_hunt_done">Every egg found! The Easter Basket theme is in Settings â†’ Appearance.</string>
+    <string name="egg_hunt_done">Every egg found! The Easter Basket theme is in Settings → Appearance.</string>
     <string name="egg_hunt_hint_about">Where Eggiku says who it is</string>
     <string name="egg_hunt_hint_stats">At the very bottom of your numbers</string>
     <string name="egg_hunt_hint_drops">Where pictures get looked up</string>
@@ -1197,7 +1197,7 @@
     <string name="translate_gemini_get_key">Get a free key</string>
     <string name="translate_gemini_get_key_summary">Opens Google AI Studio: sign in, tap Create API key, copy it, and paste it above</string>
     <string name="translate_gemini_test">Test the key</string>
-    <string name="translate_gemini_testing">Asking Geminiâ€¦</string>
+    <string name="translate_gemini_testing">Asking Gemini…</string>
     <string name="translate_gemini_test_ok">Gemini works!</string>
     <string name="translate_gemini_test_failed">Gemini didn\'t work: %1$s</string>
     <string name="translate_ahead">Translate the next chapter ahead</string>
@@ -1205,7 +1205,7 @@
     <string name="translate_clear_saved">Clear saved translations</string>
     <string name="translate_clear_saved_summary">Translated chapters are kept so they open instantly; this frees that space</string>
     <string name="translate_cleared">Saved translations cleared</string>
-    <string name="translate_chapter_title">Translatingâ€¦</string>
+    <string name="translate_chapter_title">Translating…</string>
     <string name="translate_chapter_loading">Getting the chapter ready</string>
     <string name="translate_chapter_reading">Reading page %1$d of %2$d</string>
     <string name="translate_chapter_gemini">Translating the whole chapter with Gemini</string>
@@ -1224,7 +1224,7 @@
     <string name="shelf_quickest">Quickest to finish</string>
     <string name="shelf_spinoffs">Spin-offs</string>
     <string name="shelf_rereads">Rereads</string>
-    <string name="shelf_spinoffs_looking">Looking for spin-offs of what you read mostâ€¦</string>
+    <string name="shelf_spinoffs_looking">Looking for spin-offs of what you read most…</string>
     <string name="shelf_spinoffs_none_new">No new spin-offs found</string>
     <string name="shelf_spinoffs_look_now">Look for spin-offs now</string>
     <string name="shelf_dropped_finished_since">It finished since you dropped it</string>
@@ -1232,7 +1232,7 @@
     <string name="shelf_dropped_ago">Dropped %1$d days ago</string>
     <string name="shelf_maybe_another_shot">%1$s. Maybe give it another shot?</string>
     <string name="shelf_undrop">Undrop</string>
-    <string name="shelf_unread_time">%1$d unread Â· about %2$s</string>
+    <string name="shelf_unread_time">%1$d unread · about %2$s</string>
     <string name="shelf_waiting_done">Finished! About %1$s to read</string>
     <string name="shelf_waiting_remove">Take off the waiting list</string>
     <string name="shelf_done_by">At your pace, done by %1$s</string>
@@ -1240,7 +1240,7 @@
     <string name="shelf_spinoff_link">Link it to the series it spins off from</string>
     <string name="shelf_spinoff_linked">Linked. It\'s in that series\' universe now</string>
     <string name="shelf_spinoff_dismiss">Not related</string>
-    <string name="shelf_reread_count">Reread %1$dÃ—</string>
+    <string name="shelf_reread_count">Reread %1$d×</string>
     <string name="shelf_rereading_now">Rereading now</string>
     <string name="shelf_pace_explain">Times use your usual pace of about %1$s per chapter.</string>
     <string name="shelf_dropped_empty">Nothing dropped. Drop a series from its page and say why, and it stays out of your picks.</string>
@@ -1263,7 +1263,7 @@
     <string name="shelf_binge">About %1$s to catch up</string>
     <string name="reread_start_chip">Reread</string>
     <string name="reread_active">Rereading</string>
-    <string name="reread_again">Reread Â· %1$dÃ—</string>
+    <string name="reread_again">Reread · %1$d×</string>
     <string name="reread_start_title">Reread from the start?</string>
     <string name="reread_start_text">Every chapter gets marked unread so it reads from chapter 1. Once you\'ve read them all again, everything you\'d read before is marked read again and the reread counts. Trackers aren\'t touched.</string>
     <string name="reread_start">Start reread</string>
@@ -1287,16 +1287,16 @@
     <string name="universe_spinoff">Spin-off</string>
     <string name="universe_side_story">Side story</string>
     <string name="for_you_title">More like this</string>
-    <string name="for_you_empty">Rate a few series 4â˜… or higher, or add series you haven\'t started yet, and picks show up here.</string>
+    <string name="for_you_empty">Rate a few series 4★ or higher, or add series you haven\'t started yet, and picks show up here.</string>
     <string name="for_you_because">Because you rated %1$s %2$s</string>
     <string name="for_you_find_more">Find more</string>
     <string name="for_you_nothing_in_pile">Nothing like it in your unread pile. Tap Find more to search your sources.</string>
     <string name="for_you_pile">From your unread pile</string>
     <string name="for_you_friends">Your friends rated these highly</string>
-    <string name="for_you_friend_in_library">%1$s loves it Â· in your library</string>
-    <string name="for_you_friend_search">%1$s loves it Â· tap to search for it</string>
+    <string name="for_you_friend_in_library">%1$s loves it · in your library</string>
+    <string name="for_you_friend_search">%1$s loves it · tap to search for it</string>
     <string name="for_you_friends_hint">When a friend shares their Eggiku card with you, their best-rated series show up here.</string>
-    <string name="for_you_rate_hint">Rate series 4â˜… or more and you\'ll get a row of picks like each one.</string>
+    <string name="for_you_rate_hint">Rate series 4★ or more and you\'ll get a row of picks like each one.</string>
     <string name="bulk_select_by_rule">Select by rule</string>
     <string name="bulk_edit">Bulk edit</string>
     <string name="bulk_edit_title">Edit %1$d series</string>
@@ -1316,7 +1316,7 @@
     <string name="bulk_rule_waiting">On the waiting list</string>
     <string name="bulk_rule_smart">Your smart categories</string>
     <string name="duplicates_look_up">Look up other names</string>
-    <string name="duplicates_looking_up">Looking up other names for %1$d series on AniListâ€¦</string>
+    <string name="duplicates_looking_up">Looking up other names for %1$d series on AniList…</string>
     <string name="duplicates_looked_up">Looked up %1$d series</string>
     <string name="duplicates_looked_up_more">Looked up %1$d series. %2$d to go, tap again for the next batch</string>
     <string name="duplicates_by_other_name">Matched by another name for it</string>
@@ -1338,7 +1338,7 @@
     <string name="icon_season_arrived">The %1$s egg has arrived!</string>
     <string name="icon_season_arrived_hint">Your home screen icon changed with the season. Tap to carry on.</string>
     <string name="auto_scroll">Auto-scroll</string>
-    <string name="auto_scroll_on_hint">Auto-scroll is on at your usual pace. Touch to pause; âˆ’ and + change the speed</string>
+    <string name="auto_scroll_on_hint">Auto-scroll is on at your usual pace. Touch to pause; − and + change the speed</string>
     <string name="auto_scroll_faster">Faster</string>
     <string name="auto_scroll_slower">Slower</string>
     <string name="auto_scroll_stop">Stop auto-scroll</string>
@@ -1367,7 +1367,7 @@
     <string name="theme_picker_undo">Undo</string>
     <string name="theme_picker_use">Use this theme</string>
     <string name="theme_picker_pure_black_summary">For OLED screens. Makes dark themes fully black</string>
-    <string name="theme_picker_entry_summary">%1$s Â· %2$s</string>
+    <string name="theme_picker_entry_summary">%1$s · %2$s</string>
     <string name="theme_mood_all">All</string>
     <string name="theme_mood_new">New</string>
     <string name="theme_mood_cozy">Cozy</string>
@@ -1384,7 +1384,7 @@
     <string name="settings_sources_accounts_summary">Browse, trackers, connections, MangaDex</string>
     <string name="settings_privacy">Privacy</string>
     <string name="settings_reader_summary_idle">Reading modes, taps, read time pauses after %1$s idle</string>
-    <string name="settings_downloads_summary_cool">Cool egg on Â· downloads slow down when your phone is warm</string>
+    <string name="settings_downloads_summary_cool">Cool egg on · downloads slow down when your phone is warm</string>
     <string name="settings_backup_summary_last">Last backup %1$s</string>
     <string name="settings_privacy_summary_locked">App lock on</string>
     <string name="reader_tab_general">General</string>
@@ -1458,7 +1458,7 @@
     <string name="tree_samurai_10">Legend of the Blade</string>
     <string name="tree_title">Rank tree</string>
     <string name="tree_fresh_egg">Fresh Egg</string>
-    <string name="tree_xp_points">%1$d XP Â· %2$d egg points</string>
+    <string name="tree_xp_points">%1$d XP · %2$d egg points</string>
     <string name="tree_hint_pick">Pick a branch in the rank tree to start ranking up</string>
     <string name="tree_hint_finished">Branch finished. Rebirth it or start a new one</string>
     <string name="tree_hint_next">%1$d XP to your next rank step</string>
@@ -1516,7 +1516,7 @@
     <string name="theme_of_week">Theme of the week</string>
     <string name="theme_of_week_try">Try it</string>
     <string name="avatar_comes_with_theme">Comes with the %1$s theme</string>
-    <string name="avatar_prestige_tree">Rebirth the %1$s branch (prestige â˜…%2$d)</string>
+    <string name="avatar_prestige_tree">Rebirth the %1$s branch (prestige ★%2$d)</string>
     <string name="tree_how">Reading chapters also earns XP. Every %1$d XP gives you an egg point. Points go into the branch you\'re on, 3 steps per rank. Each rank unlocks an avatar reward. Finish a branch to rebirth it for a prestige star and gilded rewards.</string>
     <string name="tree_choose_title">Start the %1$s branch?</string>
     <string name="tree_choose_text">You\'ll stay on this branch until you finish it. Then you can rebirth it or pick another one.</string>
@@ -1525,14 +1525,14 @@
     <string name="tree_rebirth_title">Rebirth %1$s?</string>
     <string name="tree_rebirth_text">The branch starts over and you get a prestige star plus its gilded reward. Everything you\'ve unlocked stays yours.</string>
     <string name="tree_rebirth">Rebirth</string>
-    <string name="tree_node_info">Rank %1$d Â· %2$d steps. Unlocks:</string>
+    <string name="tree_node_info">Rank %1$d · %2$d steps. Unlocks:</string>
     <string name="tree_status_finished">Finished</string>
-    <string name="tree_status_active">On this branch Â· %1$d of %2$d steps</string>
+    <string name="tree_status_active">On this branch · %1$d of %2$d steps</string>
     <string name="tree_status_paused">%1$d of %2$d steps</string>
     <string name="tree_status_new">Not started</string>
     <string name="tree_prestige_rewards">Prestige rewards</string>
     <string name="tree_locked_until">Finish your current branch to switch</string>
-    <string name="universe_checking">Checking MangaUpdates and AniListâ€¦</string>
+    <string name="universe_checking">Checking MangaUpdates and AniList…</string>
     <string name="universe_check_now">Check Universe now</string>
     <string name="universe_check_not_found">Couldn\'t find this series on MangaUpdates or AniList</string>
     <string name="universe_check_none">No official sequels or spin-offs listed for this series</string>
@@ -1581,11 +1581,11 @@
     <string name="tutorial_tour_body">Eggiku opens each screen for you and points at the real buttons. It takes a few minutes, and you can stop whenever you like.</string>
     <string name="tutorial_tour_start">Start the tour</string>
     <string name="tutorial_parts">Or just one part</string>
-    <string name="tutorial_part_summary">%1$s Â· %2$d steps</string>
+    <string name="tutorial_part_summary">%1$s · %2$d steps</string>
     <string name="tutorial_offer_title">Want a quick tour?</string>
-    <string name="tutorial_offer_body">Eggiku can walk you through the app on the real screens. You can always find it later in More â†’ Tutorial.</string>
+    <string name="tutorial_offer_body">Eggiku can walk you through the app on the real screens. You can always find it later in More → Tutorial.</string>
     <string name="tutorial_offer_later">Maybe later</string>
-    <string name="tut_step_of">%1$s Â· %2$d of %3$d</string>
+    <string name="tut_step_of">%1$s · %2$d of %3$d</string>
     <string name="tut_next">Next</string>
     <string name="tut_back">Back</string>
     <string name="tut_done">Done</string>
@@ -1593,7 +1593,7 @@
     <string name="tut_section_basics">Getting around</string>
     <string name="tut_section_basics_summary">The five tabs and the quick way to switch between them</string>
     <string name="tut_basics_welcome_title">Welcome to Eggiku</string>
-    <string name="tut_basics_welcome_body">This tour opens the real screens and points at the real buttons. Tap the highlighted spot or Next to keep going. You can stop any time and pick it back up from More â†’ Tutorial.</string>
+    <string name="tut_basics_welcome_body">This tour opens the real screens and points at the real buttons. Tap the highlighted spot or Next to keep going. You can stop any time and pick it back up from More → Tutorial.</string>
     <string name="tut_basics_library_title">Library</string>
     <string name="tut_basics_library_body">Everything you\'re reading lives here, sorted into your categories.</string>
     <string name="tut_basics_updates_title">Updates</string>
@@ -1609,7 +1609,7 @@
     <string name="tut_section_library">Your library</string>
     <string name="tut_section_library_summary">Categories, search, filters and the tools sheet</string>
     <string name="tut_library_pills_title">Categories</string>
-    <string name="tut_library_pills_body">Tap a pill to switch category, or swipe the shelf sideways. Hold a pill to edit it. Colors are set in More â†’ Categories.</string>
+    <string name="tut_library_pills_body">Tap a pill to switch category, or swipe the shelf sideways. Hold a pill to edit it. Colors are set in More → Categories.</string>
     <string name="tut_library_search_title">Search your library</string>
     <string name="tut_library_search_body">Find anything you\'ve added by title, author, tag or your own notes.</string>
     <string name="tut_library_filter_title">Filter and sort</string>
@@ -1631,7 +1631,7 @@
     <string name="tut_browse_extensions_title">Extensions</string>
     <string name="tut_browse_extensions_body">Install, update and hide extensions here. Hold one to hide it or mark it as 18+.</string>
     <string name="tut_browse_repos_title">Extension repos</string>
-    <string name="tut_browse_repos_body">The â‹® menu has your extension repos, the filter and a refresh.</string>
+    <string name="tut_browse_repos_body">The ⋮ menu has your extension repos, the filter and a refresh.</string>
     <string name="tut_section_reading">Reading</string>
     <string name="tut_section_reading_summary">The reader, translation, music and your read time</string>
     <string name="tut_reading_open_title">Opening a chapter</string>
@@ -1641,7 +1641,7 @@
     <string name="tut_reading_fold_title">Folded and unfolded</string>
     <string name="tut_reading_fold_body">Side padding is saved separately for folded and unfolded, so pages stay sharp both ways. Set it under Reader settings.</string>
     <string name="tut_reading_translate_title">Translate</string>
-    <string name="tut_reading_translate_body">Turn on Translate in the reader menu. With a Gemini key in Settings â†’ Reader â†’ Translation, whole chapters translate behind the spinning egg.</string>
+    <string name="tut_reading_translate_body">Turn on Translate in the reader menu. With a Gemini key in Settings → Reader → Translation, whole chapters translate behind the spinning egg.</string>
     <string name="tut_reading_music_title">Music</string>
     <string name="tut_reading_music_body">Give a series or category its own YouTube Music playlist and it plays while you read, picking back up when you return.</string>
     <string name="tut_reading_time_title">Read time</string>
@@ -1649,7 +1649,7 @@
     <string name="tut_section_updates">Updates and history</string>
     <string name="tut_section_updates_summary">Checking for new chapters and finding your place</string>
     <string name="tut_updates_refresh_title">Check for new chapters</string>
-    <string name="tut_updates_refresh_body">Updates your whole library now. Eggiku also checks on its own on the schedule in Settings â†’ Library.</string>
+    <string name="tut_updates_refresh_body">Updates your whole library now. Eggiku also checks on its own on the schedule in Settings → Library.</string>
     <string name="tut_updates_upcoming_title">Coming up</string>
     <string name="tut_updates_upcoming_body">A calendar of when your series usually get their next chapter.</string>
     <string name="tut_updates_history_title">History</string>
@@ -1687,7 +1687,7 @@
     <string name="tut_settings_themes_title">Themes</string>
     <string name="tut_settings_themes_body">Filter by mood and tap a theme to try it. Some have moving effects like rain or koi, and many come with a matching app icon. A few are earned by reading or hidden until you find them. The palette button at the top lets you make your own.</string>
     <string name="tut_settings_done_title">That\'s the tour</string>
-    <string name="tut_settings_done_body">You can replay any part of it from More â†’ Tutorial. Happy reading!</string>
+    <string name="tut_settings_done_body">You can replay any part of it from More → Tutorial. Happy reading!</string>
 
     <!-- Theme customizer -->
     <string name="theme_studio_title">Theme customizer</string>
@@ -1838,7 +1838,7 @@
     <string name="widget_eggling_description">Your Eggling and how it\'s doing</string>
     <string name="eggling_title">Eggling</string>
     <string name="eggling_default_name">Eggling</string>
-    <string name="eggling_title_level">%1$s Â· Lv %2$d</string>
+    <string name="eggling_title_level">%1$s · Lv %2$d</string>
     <string name="eggling_level_short">Lv %1$d</string>
     <string name="eggling_mood_egg">Getting warmer. Chapters to hatch: %1$d</string>
     <string name="eggling_mood_happy">Full and happy</string>
@@ -2173,9 +2173,9 @@
     <string name="claude_info">Eggiku keeps a readable file of your library, reading history, stats and titles in Google Drive, so Claude can read it through its Google Drive connector. It\'s updated daily and after library updates. Locked categories, passwords and keys are never included.</string>
     <string name="claude_pick">Pick where to save it</string>
     <string name="claude_change">Save location</string>
-    <string name="claude_off">Off. In the save screen, open the â˜° menu and pick Drive.</string>
+    <string name="claude_off">Off. In the save screen, open the ☰ menu and pick Drive.</string>
     <string name="claude_waiting">Will write it shortly</string>
-    <string name="claude_last">Saved to %1$s Â· updated %2$s</string>
+    <string name="claude_last">Saved to %1$s · updated %2$s</string>
     <string name="claude_failed">Couldn\'t update it: %1$s</string>
     <string name="claude_update_now">Update now</string>
     <string name="claude_update_now_summary">Writes the latest version right away</string>
@@ -2210,13 +2210,13 @@
     <string name="titles_section_genre">Genre ranks</string>
     <string name="titles_series_none">None yet. Finish a popular manga, manhwa, manhua or comic that has ended, or catch up on one still coming out.</string>
     <string name="titles_series_more">%1$d more to find. Finish a popular series that has ended, or catch up on one still coming out.</string>
-    <string name="titles_genre_progress">%1$d finished Â· %2$d to next</string>
-    <string name="titles_genre_maxed">%1$d finished Â· all ranks</string>
+    <string name="titles_genre_progress">%1$d finished · %2$d to next</string>
+    <string name="titles_genre_maxed">%1$d finished · all ranks</string>
     <string name="titles_hidden">???</string>
     <string name="titles_secret_line">Hidden until you earn it</string>
     <string name="titles_line_finished">Finished %1$s</string>
     <string name="titles_line_caught_up">Caught up on %1$s</string>
-    <string name="titles_line_genre">%1$s Â· %2$d finished</string>
+    <string name="titles_line_genre">%1$s · %2$d finished</string>
     <string name="titles_line_feat">From %1$s</string>
     <string name="titles_line_rank">Maxed the %1$s branch</string>
     <string name="titles_rarity_common">Common</string>
@@ -2238,9 +2238,9 @@
     <string name="offline_badge">OFFLINE</string>
     <string name="offline_badge_online">BACK ONLINE</string>
     <string name="offline_full_library">Full library</string>
-    <string name="offline_summary">%1$d series Â· %2$d chapters Â· about %3$s of reading</string>
+    <string name="offline_summary">%1$d series · %2$d chapters · about %3$s of reading</string>
     <string name="offline_continue_label">PICK UP WHERE YOU LEFT OFF</string>
-    <string name="offline_continue_next">Next: %1$s Â· %2$d ready to read</string>
+    <string name="offline_continue_next">Next: %1$s · %2$d ready to read</string>
     <string name="offline_continue">Continue</string>
     <string name="offline_all">All %1$d</string>
     <string name="offline_read_badge">Read</string>
@@ -2248,7 +2248,7 @@
     <string name="offline_sleeping">Sleeping: nothing downloaded (%1$d)</string>
     <string name="offline_empty_title">Nothing downloaded yet</string>
     <string name="offline_empty_text">Download chapters while you\'re online and they\'ll show up here.</string>
-    <string name="offline_switched">Offline Â· showing your downloads</string>
+    <string name="offline_switched">Offline · showing your downloads</string>
     <string name="offline_ask_title">You\'re offline</string>
     <string name="offline_ask_text">Switch to your Offline shelf? It shows only what\'s downloaded.</string>
     <string name="offline_stat_series">series</string>
@@ -2260,7 +2260,7 @@
     <string name="offline_back_title">Back online</string>
     <string name="offline_back_text">Here\'s what happened while you were away.</string>
     <string name="offline_back_nothing">Nothing new while you were away</string>
-    <string name="offline_back_countdown">Full library in %1$dâ€¦</string>
+    <string name="offline_back_countdown">Full library in %1$d…</string>
     <string name="offline_back_stay">Stay on the Offline shelf</string>
     <string name="offline_settings">Offline mode</string>
     <string name="offline_settings_summary">What happens when the internet drops</string>
@@ -2346,7 +2346,7 @@
     <string name="gui_pick_up">PICK UP WHERE YOU LEFT OFF</string>
     <string name="gui_continue_reading">Continue reading</string>
     <string name="gui_resume">Resume</string>
-    <string name="gui_chapters_left">%1$d read Â· %2$d to go</string>
+    <string name="gui_chapters_left">%1$d read · %2$d to go</string>
     <string name="gui_ink_lede_line">%1$d chapters in, %2$d still to go.</string>
     <string name="gui_also_reading">Also reading</string>
     <string name="gui_read_of">%1$d of %2$d read</string>
@@ -2359,7 +2359,7 @@
     <string name="gui_days">days</string>
     <string name="gui_streak_days">%1$d-day streak</string>
     <string name="gui_jump_back_in">Jump back in</string>
-    <string name="gui_search_everything">Search every sourceâ€¦</string>
+    <string name="gui_search_everything">Search every source…</string>
     <string name="gui_find_by_picture">Find by picture</string>
     <string name="gui_saved_searches">Your searches</string>
     <string name="gui_discover">Discover</string>
@@ -2389,7 +2389,7 @@
     <string name="gui_prompt_text">Four layouts for the whole app. Every one works with your %1$s theme.</string>
     <string name="gui_prompt_use">Use %1$s</string>
     <string name="gui_prompt_keep">Keep my current look for now</string>
-    <string name="gui_prompt_footer">Change any time in Settings â€º Appearance â€º GUI</string>
+    <string name="gui_prompt_footer">Change any time in Settings › Appearance › GUI</string>
     <string name="gui_step_title">Pick your style</string>
     <string name="gui_step_text">Change it any time. Works with every theme.</string>
     <string name="gui_previous">Previous style</string>
@@ -2399,9 +2399,9 @@
     <string name="eggling_mood_starved">Not eating. Staying exactly as it is</string>
     <!-- Look screen -->
     <string name="look_title">Look</string>
-    <string name="look_entry_summary">%1$s GUI Â· %2$s</string>
+    <string name="look_entry_summary">%1$s GUI · %2$s</string>
     <string name="look_entry_subtitle">GUI, theme and motion in one place, with a preview of your library</string>
-    <string name="look_pick_summary">%1$s Â· %2$s</string>
+    <string name="look_pick_summary">%1$s · %2$s</string>
     <string name="look_in_use">In use</string>
     <string name="look_page_reader">Reader</string>
     <string name="look_family_core">Core</string>
@@ -2449,7 +2449,7 @@
     <string name="reader_more_options">More options</string>
     <string name="reader_all_pages">All pages</string>
     <string name="reader_pages_loading">The pages are still loading.</string>
-    <string name="reader_page_of">Page %1$d of %2$d Â· %3$d%%</string>
+    <string name="reader_page_of">Page %1$d of %2$d · %3$d%%</string>
     <string name="reader_play_music">Play music</string>
     <string name="reader_previous_song">Previous song</string>
     <string name="reader_next_song">Next song</string>
@@ -2457,7 +2457,7 @@
     <string name="reader_play">Play</string>
     <string name="reader_more_tools">More tools</string>
     <string name="reader_more_hint">Hold one of the four buttons to swap it for any of these.</string>
-    <string name="reader_swap_title">Swap %1$s forâ€¦</string>
+    <string name="reader_swap_title">Swap %1$s for…</string>
     <string name="reader_swap_hint">Tap one to put it in that spot.</string>
     <string name="reader_tool_more">More</string>
     <string name="reader_tool_display">Display</string>
@@ -2483,7 +2483,7 @@
     <string name="me_tab">Me</string>
     <string name="me_settings">Settings</string>
     <string name="me_themes">Themes</string>
-    <string name="me_themes_current">%1$s Â· swipe your favorites</string>
+    <string name="me_themes_current">%1$s · swipe your favorites</string>
     <string name="me_themes_all">All</string>
     <string name="me_add">Add</string>
     <string name="me_add_shortcut">Add a shortcut</string>
@@ -2525,7 +2525,7 @@
     <string name="me_new_badges_count">%1$d new badges</string>
     <string name="me_badges">Badges</string>
     <string name="me_rank_path">Rank path</string>
-    <string name="me_rank_path_summary">%1$s Â· %2$d of %3$d</string>
+    <string name="me_rank_path_summary">%1$s · %2$d of %3$d</string>
     <string name="me_rank_path_pick">Pick a branch</string>
     <string name="me_titles">Titles</string>
     <string name="me_titles_summary">%1$d unlocked</string>
