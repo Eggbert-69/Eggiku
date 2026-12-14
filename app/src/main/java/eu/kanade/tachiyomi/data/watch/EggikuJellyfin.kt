@@ -160,18 +160,32 @@ class EggikuJellyfin(
         preferences.accessToken().delete()
         preferences.userId().delete()
         preferences.userName().delete()
+        itemCache.clear()
+        listCache.clear()
     }
 
     // ---- browsing
 
-    private val listFields = "Overview,ProductionYear,Genres,PrimaryImageAspectRatio,ChildCount,RecursiveItemCount"
+    private val listFields = "Overview,ProductionYear,Genres,PrimaryImageAspectRatio,ChildCount,RecursiveItemCount,Path"
+
+    // Everything seen in a list is kept, so opening a movie or show draws right away while it refreshes
+    private val itemCache = java.util.concurrent.ConcurrentHashMap<String, JfItem>()
+    private val listCache = java.util.concurrent.ConcurrentHashMap<String, List<JfItem>>()
+
+    fun cachedItem(id: String): JfItem? = itemCache[id]
+    fun cachedList(key: String): List<JfItem>? = listCache[key]
+
+    private fun List<JfItem>.remember(key: String? = null): List<JfItem> = also { list ->
+        list.forEach { itemCache[it.id] = it }
+        if (key != null) listCache[key] = list
+    }
 
     suspend fun libraries(): List<JfItem> = get<JfItems>("/UserViews", mapOf("userId" to userId)).items
 
     suspend fun resume(limit: Int = 12): List<JfItem> = get<JfItems>(
         "/UserItems/Resume",
         mapOf("userId" to userId, "limit" to limit, "mediaTypes" to "Video", "fields" to listFields),
-    ).items
+    ).items.remember()
 
     suspend fun nextUp(limit: Int = 16, seriesId: String? = null): List<JfItem> = get<JfItems>(
         "/Shows/NextUp",
@@ -182,14 +196,14 @@ class EggikuJellyfin(
             "fields" to listFields,
             "enableResumable" to (seriesId != null),
         ),
-    ).items
+    ).items.remember()
 
-    suspend fun latest(parentId: String? = null, limit: Int = 16): List<JfItem> = json.decodeFromString(
+    suspend fun latest(parentId: String? = null, limit: Int = 16): List<JfItem> = json.decodeFromString<List<JfItem>>(
         call(
             "/Items/Latest",
             query = mapOf("userId" to userId, "parentId" to parentId, "limit" to limit, "fields" to listFields),
         ),
-    )
+    ).remember()
 
     suspend fun items(
         parentId: String,
@@ -197,7 +211,7 @@ class EggikuJellyfin(
         limit: Int = 60,
         sortBy: String = "SortName",
         sortOrder: String = "Ascending",
-    ): JfItems = get(
+    ): JfItems = get<JfItems>(
         "/Items",
         mapOf(
             "userId" to userId,
@@ -211,7 +225,7 @@ class EggikuJellyfin(
             "fields" to listFields,
             "enableTotalRecordCount" to true,
         ),
-    )
+    ).also { it.items.remember() }
 
     suspend fun search(term: String): List<JfItem> = get<JfItems>(
         "/Items",
@@ -223,17 +237,17 @@ class EggikuJellyfin(
             "limit" to 40,
             "fields" to listFields,
         ),
-    ).items
+    ).items.remember("search:${term.lowercase()}")
 
-    suspend fun item(id: String): JfItem = get("/Items/$id", mapOf("userId" to userId))
+    suspend fun item(id: String): JfItem = get<JfItem>("/Items/$id", mapOf("userId" to userId)).also { itemCache[id] = it }
 
     suspend fun seasons(seriesId: String): List<JfItem> =
-        get<JfItems>("/Shows/$seriesId/Seasons", mapOf("userId" to userId, "fields" to listFields)).items
+        get<JfItems>("/Shows/$seriesId/Seasons", mapOf("userId" to userId, "fields" to listFields)).items.remember("seasons:$seriesId")
 
     suspend fun episodes(seriesId: String, seasonId: String? = null): List<JfItem> = get<JfItems>(
         "/Shows/$seriesId/Episodes",
-        mapOf("userId" to userId, "seasonId" to seasonId, "fields" to "Overview"),
-    ).items
+        mapOf("userId" to userId, "seasonId" to seasonId, "fields" to "Overview,Path"),
+    ).items.remember("episodes:$seriesId:$seasonId")
 
     /** The episode after [episode], if there is one */
     suspend fun nextEpisode(episode: JfItem): JfItem? {

@@ -57,8 +57,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
@@ -92,9 +95,10 @@ class EggikuWatchItemScreen(private val itemId: String) : Screen() {
         val jellyfin = rememberJellyfin()
         val scope = rememberCoroutineScope()
         val playing by EggikuWatchPlayer.now.collectAsState()
-        var item by remember { mutableStateOf<JfItem?>(null) }
+        // Draw straight away from what the list already knew, then refresh in the background
+        var item by remember { mutableStateOf(jellyfin.cachedItem(itemId)) }
         var error by remember { mutableStateOf<String?>(null) }
-        var seasons by remember { mutableStateOf<List<JfItem>>(emptyList()) }
+        var seasons by remember { mutableStateOf(jellyfin.cachedList("seasons:$itemId").orEmpty()) }
         var season by remember { mutableStateOf<String?>(null) }
         var episodes by remember { mutableStateOf<List<JfItem>>(emptyList()) }
         var next by remember { mutableStateOf<JfItem?>(null) }
@@ -120,6 +124,7 @@ class EggikuWatchItemScreen(private val itemId: String) : Screen() {
         }
         LaunchedEffect(season, reloadKey, playing == null) {
             val show = item?.takeIf { it.isSeries } ?: return@LaunchedEffect
+            jellyfin.cachedList("episodes:${show.id}:$season")?.let { episodes = it }
             episodes = runCatching { jellyfin.episodes(show.id, season) }.getOrDefault(emptyList())
         }
 
@@ -220,7 +225,10 @@ private fun Header(item: JfItem, next: JfItem?, onPlay: (fromStart: Boolean) -> 
                         .width(84.dp)
                         .aspectRatio(2f / 3f)
                         .clip(RoundedCornerShape(10.dp)),
-                ) { WatchImage(jellyfin.posterUrl(item, 240)) }
+                ) {
+                    WatchImage(jellyfin.posterUrl(item, 240))
+                    if (item.is3D) Watch3DLabel()
+                }
                 Column(Modifier.padding(start = 12.dp)) {
                     Text(
                         item.name,
@@ -472,13 +480,26 @@ class EggikuWatchSearchScreen : Screen() {
         var query by remember { mutableStateOf("") }
         var results by remember { mutableStateOf<List<JfItem>>(emptyList()) }
         var searching by remember { mutableStateOf(false) }
+        val focus = remember { FocusRequester() }
+        val keyboard = LocalSoftwareKeyboardController.current
+
+        // The keyboard comes up as soon as search opens
+        LaunchedEffect(Unit) {
+            focus.requestFocus()
+            keyboard?.show()
+        }
 
         LaunchedEffect(query) {
             if (query.length < 2) {
                 results = emptyList()
                 return@LaunchedEffect
             }
-            delay(350)
+            // Searched this before? Show it instantly
+            jellyfin.cachedList("search:${query.trim().lowercase()}")?.let {
+                results = it
+                return@LaunchedEffect
+            }
+            delay(200)
             searching = true
             results = runCatching { jellyfin.search(query.trim()) }.getOrDefault(emptyList())
             searching = false
@@ -497,8 +518,9 @@ class EggikuWatchSearchScreen : Screen() {
                     leadingIcon = { Icon(Icons.Outlined.Search, null) },
                     placeholder = { Text(stringResource(KMR.strings.watch_search_hint)) },
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = {}),
+                    keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
                     modifier = Modifier
+                        .focusRequester(focus)
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 )

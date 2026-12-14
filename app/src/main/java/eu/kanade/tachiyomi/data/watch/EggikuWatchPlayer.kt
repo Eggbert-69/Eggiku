@@ -22,6 +22,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -145,8 +146,14 @@ object EggikuWatchPlayer {
             http?.setDefaultRequestProperties(mapOf("Authorization" to jellyfin.authHeader()))
             _mode.value = Mode.FULL
             try {
-                val full = runCatching { jellyfin.item(item.id) }.getOrDefault(item)
-                val info = jellyfin.playbackInfo(full.id, preferences.maxBitrate().get())
+                // Ask for the stream right away; only look the item up again if the card lacked the details
+                val infoLater = async { runCatching { jellyfin.playbackInfo(item.id, preferences.maxBitrate().get()) } }
+                val full = if (item.userData != null && item.runTimeTicks != null) {
+                    item
+                } else {
+                    runCatching { jellyfin.item(item.id) }.getOrDefault(item)
+                }
+                val info = infoLater.await().getOrThrow()
                 val source = info.mediaSources.firstOrNull() ?: error(info.errorCode ?: "No playable file")
                 val transcoding = !source.supportsDirectPlay && source.transcodingUrl != null
                 val url = if (transcoding) {
@@ -210,8 +217,9 @@ object EggikuWatchPlayer {
                 connectSession(context)
                 startReporting()
                 // Intro spots and the next episode load after the video starts
-                val segments = jellyfin.segments(full.id)
+                val segmentsLater = async { runCatching { jellyfin.segments(full.id) }.getOrDefault(emptyList()) }
                 val next = if (full.isEpisode) runCatching { jellyfin.nextEpisode(full) }.getOrNull() else null
+                val segments = segmentsLater.await()
                 _now.update { it?.copy(segments = segments, next = next) }
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e

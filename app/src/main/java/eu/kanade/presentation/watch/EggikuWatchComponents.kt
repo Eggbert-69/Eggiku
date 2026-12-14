@@ -3,6 +3,7 @@ package eu.kanade.presentation.watch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -33,6 +35,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import eu.kanade.tachiyomi.data.watch.EggikuJellyfin
 import eu.kanade.tachiyomi.data.watch.JfItem
@@ -63,6 +67,7 @@ fun WatchPosterCard(item: JfItem, width: Dp?, onClick: () -> Unit, modifier: Mod
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         ) {
             WatchImage(jellyfin.posterUrl(item, 360))
+            if (item.is3D) Watch3DLabel()
             val unwatched = item.userData?.unplayedItemCount ?: 0
             when {
                 item.userData?.played == true -> Icon(
@@ -124,6 +129,7 @@ fun WatchWideCard(item: JfItem, width: Dp, onClick: () -> Unit, modifier: Modifi
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         ) {
             WatchImage(jellyfin.wideUrl(item, 520))
+            if (item.is3D) Watch3DLabel()
             ProgressLine(item.progress.takeIf { it > 0.01f }, Modifier.align(Alignment.BottomCenter))
         }
         Text(
@@ -144,6 +150,32 @@ fun WatchWideCard(item: JfItem, width: Dp, onClick: () -> Unit, modifier: Modifi
                 modifier = Modifier.padding(horizontal = 2.dp),
             )
         }
+    }
+}
+
+/**
+ * A huge "3D" stamped across the cover of 3D movies, in the red and cyan of 3D glasses.
+ * Sized from the picture it sits on, so it's big on posters and still fits on small cards.
+ */
+@Composable
+fun Watch3DLabel(modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        val size = (minOf(maxWidth.value, maxHeight.value * 1.4f) * 0.42f).sp
+        val nudge = (maxWidth.value * 0.018f).coerceIn(1.5f, 6f).dp
+        val style = MaterialTheme.typography.displayLarge.copy(
+            fontSize = size,
+            lineHeight = size,
+            fontWeight = FontWeight.Black,
+            letterSpacing = (-0.02f).em,
+        )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Brush.radialGradient(listOf(Color.Black.copy(alpha = 0.45f), Color.Transparent))),
+        )
+        Text("3D", style = style, color = Color(0xFFFF2A4D).copy(alpha = 0.9f), modifier = Modifier.offset(x = -nudge))
+        Text("3D", style = style, color = Color(0xFF00E5FF).copy(alpha = 0.9f), modifier = Modifier.offset(x = nudge))
+        Text("3D", style = style, color = Color.White)
     }
 }
 

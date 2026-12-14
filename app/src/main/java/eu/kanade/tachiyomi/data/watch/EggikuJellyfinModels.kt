@@ -71,7 +71,15 @@ data class JfItem(
     @SerialName("ParentBackdropImageTags") val parentBackdropImageTags: List<String> = emptyList(),
     @SerialName("SeriesPrimaryImageTag") val seriesPrimaryImageTag: String? = null,
     @SerialName("ParentThumbItemId") val parentThumbItemId: String? = null,
+    @SerialName("Video3DFormat") val video3DFormat: String? = null,
+    @SerialName("Path") val path: String? = null,
 ) {
+    /** 3D movies: Jellyfin spotted a 3D format, or the file lives in a 3D folder or is named like one */
+    val is3D: Boolean
+        get() = video3DFormat != null ||
+            THREE_D.containsMatchIn(path.orEmpty()) ||
+            THREE_D.containsMatchIn(name)
+
     val isEpisode get() = type == "Episode"
     val isSeries get() = type == "Series"
     val isSeason get() = type == "Season"
@@ -97,6 +105,7 @@ data class JfItem(
 
     companion object {
         const val TICKS_PER_MS = 10_000L
+        private val THREE_D = Regex("""(?i)(^|[\\/ ._\-\[(])3D([\\/ ._\-\])]|$)""")
     }
 }
 

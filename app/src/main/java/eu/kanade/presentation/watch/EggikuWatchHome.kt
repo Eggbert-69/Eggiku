@@ -220,6 +220,28 @@ private fun HomeRows(state: EggikuWatchHomeModel.State, padding: PaddingValues) 
         verticalArrangement = Arrangement.spacedBy(20.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
+        // A search bar right at the top: one tap and the keyboard is up
+        item(key = "search") {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .padding(horizontal = 16.dp)
+                    .widthIn(max = 720.dp)
+                    .fillMaxWidth()
+                    .height(48.dp)
+                    .glass(shape = CircleShape)
+                    .clip(CircleShape)
+                    .clickable { navigator.push(EggikuWatchSearchScreen()) }
+                    .padding(horizontal = 16.dp),
+            ) {
+                Icon(Icons.Outlined.Search, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    stringResource(KMR.strings.watch_search_hint),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 12.dp),
+                )
+            }
+        }
         // The thing you were last watching, big
         state.resume.firstOrNull()?.let { hero ->
             item(key = "hero") {
@@ -233,6 +255,13 @@ private fun HomeRows(state: EggikuWatchHomeModel.State, padding: PaddingValues) 
                         .clickable { EggikuWatchPlayer.play(context, hero) },
                 ) {
                     WatchImage(jellyfin.wideUrl(hero, 1000))
+                    if (hero.is3D) {
+                        Watch3DLabel(
+                            Modifier
+                                .align(Alignment.TopEnd)
+                                .size(width = 150.dp, height = 110.dp),
+                        )
+                    }
                     Box(
                         Modifier
                             .fillMaxSize()
