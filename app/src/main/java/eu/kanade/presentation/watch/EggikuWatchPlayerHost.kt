@@ -125,7 +125,10 @@ import kotlin.math.roundToInt
 fun EggikuWatchPlayerHost() {
     val mode by EggikuWatchPlayer.mode.collectAsState()
     val now by EggikuWatchPlayer.now.collectAsState()
-    val inPip by EggikuWatchPlayer.inPictureInPicture.collectAsState()
+    val pipFlag by EggikuWatchPlayer.inPictureInPicture.collectAsState()
+    // The screen is rebuilt when it shrinks to picture-in-picture, so also ask the window itself
+    val hostActivity = LocalContext.current as? Activity
+    val inPip = pipFlag || hostActivity?.isInPictureInPictureMode == true
     if (mode == EggikuWatchPlayer.Mode.HIDDEN || now == null) return
     val context = LocalContext.current
     val player = remember { EggikuWatchPlayer.player(context) }

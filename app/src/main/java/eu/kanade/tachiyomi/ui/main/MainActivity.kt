@@ -257,6 +257,8 @@ class MainActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         // KMK -->
         EggikuRefreshRate.apply(this)
+        // Rebuilt for or after picture-in-picture: tell the video player which it is
+        eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer.inPictureInPicture.value = isInPictureInPictureMode
         // KMK <--
 
         val didMigration = if (isLaunch) {
