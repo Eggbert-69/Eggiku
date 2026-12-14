@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -39,6 +41,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Forward10
@@ -51,13 +54,11 @@ import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SkipNext
 import androidx.compose.material.icons.filled.Subtitles
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
@@ -330,7 +331,7 @@ private fun MiniControls(player: Player) {
         }
         LinearProgressIndicator(
             progress = { if (tick.duration > 0) tick.position.toFloat() / tick.duration else 0f },
-            color = MaterialTheme.colorScheme.primary,
+            color = PlayerLook.Text,
             trackColor = Color.White.copy(alpha = 0.25f),
             drawStopIndicator = {},
             gapSize = 0.dp,
@@ -359,8 +360,8 @@ private fun FullControls(player: Player) {
     val activity = context as? Activity
 
     // Controls fade away after a few seconds of playing untouched
-    LaunchedEffect(visible, lastTouch, tick.playing, seeking) {
-        if (visible && tick.playing && seeking == null) {
+    LaunchedEffect(visible, lastTouch, tick.playing, seeking, showTracks, showQuality) {
+        if (visible && tick.playing && seeking == null && !showTracks && !showQuality) {
             delay(3_500)
             visible = false
         }
@@ -379,14 +380,22 @@ private fun FullControls(player: Player) {
         Modifier
             .fillMaxSize()
             .pointerInput(Unit) {
+                // Taps answer right away (no waiting to see if a second tap comes). A quick second tap
+                // on the same side goes back or ahead 10 seconds.
+                var lastTapAt = 0L
+                var lastTapLeft = false
                 detectTapGestures(
-                    onTap = {
-                        visible = !visible
-                        touched()
-                    },
-                    onDoubleTap = { spot ->
-                        // Double-tap the left side to go back 10 seconds, the right side to skip ahead
-                        if (spot.x < size.width / 2f) player.seekBack() else player.seekForward()
+                    onTap = { spot ->
+                        val now = System.currentTimeMillis()
+                        val left = spot.x < size.width / 2f
+                        if (now - lastTapAt < 320 && left == lastTapLeft) {
+                            if (left) player.seekBack() else player.seekForward()
+                            visible = true
+                        } else {
+                            visible = !visible
+                            lastTapLeft = left
+                        }
+                        lastTapAt = now
                         touched()
                     },
                 )
@@ -549,8 +558,8 @@ private fun FullControls(player: Player) {
                 ) {
                     val duration = tick.duration.coerceAtLeast(1L)
                     val shown = seeking ?: (tick.position.toFloat() / duration)
-                    val primary = MaterialTheme.colorScheme.primary
-                    val introColor = MaterialTheme.colorScheme.tertiary
+                    val primary = PlayerLook.Text
+                    val introColor = PlayerLook.Intro
                     Slider(
                         value = shown.coerceIn(0f, 1f),
                         onValueChange = {
@@ -624,17 +633,17 @@ private fun FullControls(player: Player) {
                     .padding(end = 24.dp, bottom = if (visible) 96.dp else 32.dp),
             ) { pill() }
         }
-    }
 
-    if (showTracks) TracksDialog(player) { showTracks = false }
-    if (showQuality) {
-        QualityDialog(
-            onPick = {
-                showQuality = false
-                EggikuWatchPlayer.reload(context)
-            },
-            onDismiss = { showQuality = false },
-        )
+        if (showTracks) TracksPanel(player) { showTracks = false }
+        if (showQuality) {
+            QualityPanel(
+                onPick = {
+                    showQuality = false
+                    EggikuWatchPlayer.reload(context)
+                },
+                onDismiss = { showQuality = false },
+            )
+        }
     }
 }
 
@@ -662,10 +671,106 @@ private fun formatTime(ms: Long): String {
     return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, s) else String.format(Locale.US, "%d:%02d", m, s)
 }
 
+/** The player's own look: always dark, white controls, whatever the app theme is */
+private object PlayerLook {
+    val Panel = Color(0xF0141416)
+    val Text = Color.White
+    val Faint = Color.White.copy(alpha = 0.62f)
+    val Selected = Color.White.copy(alpha = 0.12f)
+    val Intro = Color(0xFFFFC857)
+}
+
+/**
+ * A panel that slides in from the side of the video for audio, subtitles and quality. Part of the
+ * player, so it matches it, scrolls on short landscape screens, and never covers the whole video.
+ */
+@Composable
+private fun PlayerPanel(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+    BackHandler(onBack = onDismiss)
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = 0.35f))
+            .pointerInput(Unit) { detectTapGestures(onTap = { onDismiss() }) },
+    ) {
+        Column(
+            Modifier
+                .align(Alignment.CenterEnd)
+                .fillMaxHeight()
+                .fillMaxWidth(0.9f)
+                .widthIn(max = 380.dp)
+                .background(PlayerLook.Panel, RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp))
+                // Taps inside the panel stay in the panel
+                .pointerInput(Unit) { detectTapGestures { } }
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(vertical = 8.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 20.dp, end = 8.dp),
+            ) {
+                Text(
+                    title,
+                    color = PlayerLook.Text,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    modifier = Modifier.weight(1f),
+                )
+                IconButton(onClick = onDismiss) {
+                    Icon(Icons.Filled.Close, null, tint = PlayerLook.Text)
+                }
+            }
+            Column(
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState())
+                    .padding(bottom = 12.dp),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PanelHeading(text: String) {
+    Text(
+        text.uppercase(Locale.getDefault()),
+        color = PlayerLook.Faint,
+        style = MaterialTheme.typography.labelMedium,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 6.dp),
+    )
+}
+
+@Composable
+private fun PanelRow(label: String, selected: Boolean, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (selected) PlayerLook.Selected else Color.Transparent)
+            .clickable(onClick = onClick)
+            .height(52.dp)
+            .padding(horizontal = 12.dp),
+    ) {
+        Text(
+            label,
+            color = PlayerLook.Text,
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (selected) Icon(Icons.Filled.Check, null, tint = PlayerLook.Text, modifier = Modifier.size(20.dp))
+    }
+}
+
 /** Audio and subtitle picker, from the tracks inside the video */
 @OptIn(UnstableApi::class)
 @Composable
-private fun TracksDialog(player: Player, onDismiss: () -> Unit) {
+private fun TracksPanel(player: Player, onDismiss: () -> Unit) {
     val tracks = remember { player.currentTracks }
     val audio = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
     val text = tracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }
@@ -680,37 +785,26 @@ private fun TracksDialog(player: Player, onDismiss: () -> Unit) {
         onDismiss()
     }
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(KMR.strings.watch_done)) } },
-        title = { Text(stringResource(KMR.strings.watch_tracks)) },
-        text = {
-            Column(Modifier.verticalScroll(rememberScrollState())) {
-                Text(stringResource(KMR.strings.watch_audio), style = MaterialTheme.typography.titleSmall)
-                audio.forEach { group ->
-                    for (i in 0 until group.length) {
-                        TrackRow(trackLabel(group, i), group.isTrackSelected(i)) { pick(group, i) }
-                    }
-                }
-                Text(
-                    stringResource(KMR.strings.watch_subtitles),
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(top = 12.dp),
-                )
-                TrackRow(stringResource(KMR.strings.watch_subtitles_off), subtitlesOff) {
-                    player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
-                        .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
-                        .build()
-                    onDismiss()
-                }
-                text.forEach { group ->
-                    for (i in 0 until group.length) {
-                        TrackRow(trackLabel(group, i), !subtitlesOff && group.isTrackSelected(i)) { pick(group, i) }
-                    }
-                }
+    PlayerPanel(stringResource(KMR.strings.watch_tracks), onDismiss) {
+        PanelHeading(stringResource(KMR.strings.watch_audio))
+        audio.forEach { group ->
+            for (i in 0 until group.length) {
+                PanelRow(trackLabel(group, i), group.isTrackSelected(i)) { pick(group, i) }
             }
-        },
-    )
+        }
+        PanelHeading(stringResource(KMR.strings.watch_subtitles))
+        PanelRow(stringResource(KMR.strings.watch_subtitles_off), subtitlesOff) {
+            player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
+                .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
+                .build()
+            onDismiss()
+        }
+        text.forEach { group ->
+            for (i in 0 until group.length) {
+                PanelRow(trackLabel(group, i), !subtitlesOff && group.isTrackSelected(i)) { pick(group, i) }
+            }
+        }
+    }
 }
 
 @OptIn(UnstableApi::class)
@@ -731,22 +825,9 @@ private fun trackLabel(group: Tracks.Group, index: Int): String {
     return listOfNotNull(format.label, language, channels).distinct().joinToString(" · ").ifBlank { "Track ${index + 1}" }
 }
 
-@Composable
-private fun TrackRow(label: String, selected: Boolean, onClick: () -> Unit) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .fillMaxWidth()
-            .clickable(onClick = onClick),
-    ) {
-        RadioButton(selected = selected, onClick = onClick)
-        Text(label, maxLines = 2, overflow = TextOverflow.Ellipsis)
-    }
-}
-
 /** Original quality plays the file as it is; lower ones ask the PC to shrink it for slow connections */
 @Composable
-private fun QualityDialog(onPick: () -> Unit, onDismiss: () -> Unit) {
+private fun QualityPanel(onPick: () -> Unit, onDismiss: () -> Unit) {
     val preferences = remember { Injekt.get<EggikuWatchPreferences>() }
     val current = preferences.maxBitrate().get()
     val options = listOf(
@@ -757,25 +838,23 @@ private fun QualityDialog(onPick: () -> Unit, onDismiss: () -> Unit) {
         3_000_000 to "3 Mbps · 720p",
         1_500_000 to "1.5 Mbps · 480p",
     )
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(KMR.strings.watch_done)) } },
-        title = { Text(stringResource(KMR.strings.watch_quality)) },
-        text = {
-            Column {
-                Text(
-                    stringResource(KMR.strings.watch_quality_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(bottom = 8.dp),
-                )
-                options.forEach { (bitrate, label) ->
-                    TrackRow(label, bitrate == current) {
-                        preferences.maxBitrate().set(bitrate)
-                        onPick()
-                    }
+    PlayerPanel(stringResource(KMR.strings.watch_quality), onDismiss) {
+        Text(
+            stringResource(KMR.strings.watch_quality_hint),
+            color = PlayerLook.Faint,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
+        )
+        options.forEach { (bitrate, label) ->
+            PanelRow(label, bitrate == current) {
+                if (bitrate != current) {
+                    preferences.maxBitrate().set(bitrate)
+                    onPick()
+                } else {
+                    onDismiss()
                 }
             }
-        },
-    )
+        }
+    }
 }
 // KMK <--

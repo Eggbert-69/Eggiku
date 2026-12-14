@@ -232,7 +232,12 @@ class MainActivity : BaseActivity() {
      * switch circle; the touch itself carries on as normal
      */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        if (ev.actionMasked == MotionEvent.ACTION_DOWN) EggikuEffectEvents.tap(ev.x, ev.y)
+        // KMK -->
+        // No theme tap effects over the video player
+        val watchingVideo = eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer.mode.value ==
+            eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer.Mode.FULL || isInPictureInPictureMode
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN && !watchingVideo) EggikuEffectEvents.tap(ev.x, ev.y)
+        // KMK <--
         EggikuThemeReveal.onTouch(this, ev)
         return super.dispatchTouchEvent(ev)
     }
