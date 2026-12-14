@@ -11,6 +11,7 @@ on:
   push:
     branches-ignore:
       - master
+    # Note: an empty commit doesn't start a build here (it changes no files); use "Run workflow" instead
     paths-ignore:
       - '**.md'
   workflow_dispatch:
