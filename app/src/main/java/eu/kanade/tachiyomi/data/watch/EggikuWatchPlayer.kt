@@ -127,6 +127,14 @@ object EggikuWatchPlayer {
 
                 override fun onPlayerError(error: PlaybackException) {
                     logcat(LogPriority.ERROR, error) { "Eggiku Watch playback error" }
+                    // The phone couldn't read the original file: have Eggflix repackage it and try once more
+                    val current = _now.value
+                    if (current != null && !current.transcoding && convertedFor != current.item.id) {
+                        convertedFor = current.item.id
+                        val at = created.currentPosition.takeIf { it > 0 }
+                        play(app, current.item, startMs = at, convert = true)
+                        return
+                    }
                     _now.update { it?.copy(error = error.errorCodeName) }
                 }
             },
@@ -135,8 +143,12 @@ object EggikuWatchPlayer {
         return created
     }
 
+    /** The video that needed repackaging by Eggflix because the phone couldn't read the original file */
+    private var convertedFor: String? = null
+
     /** Starts [item] (a movie or an episode). Resumes where you left off unless [fromStart]. */
-    fun play(context: Context, item: JfItem, fromStart: Boolean = false, startMs: Long? = null) {
+    fun play(context: Context, item: JfItem, fromStart: Boolean = false, startMs: Long? = null, convert: Boolean = false) {
+        if (!convert) convertedFor = null
         loadJob?.cancel()
         loadJob = scope.launch {
             _loading.value = true
@@ -147,7 +159,7 @@ object EggikuWatchPlayer {
             _mode.value = Mode.FULL
             try {
                 // Ask for the stream right away; only look the item up again if the card lacked the details
-                val infoLater = async { runCatching { jellyfin.playbackInfo(item.id, preferences.maxBitrate().get()) } }
+                val infoLater = async { runCatching { jellyfin.playbackInfo(item.id, preferences.maxBitrate().get(), direct = !convert) } }
                 val full = if (item.userData != null && item.runTimeTicks != null) {
                     item
                 } else {
@@ -155,7 +167,7 @@ object EggikuWatchPlayer {
                 }
                 val info = infoLater.await().getOrThrow()
                 val source = info.mediaSources.firstOrNull() ?: error(info.errorCode ?: "No playable file")
-                val transcoding = !source.supportsDirectPlay && source.transcodingUrl != null
+                val transcoding = (convert || !source.supportsDirectPlay) && source.transcodingUrl != null
                 val url = if (transcoding) {
                     jellyfin.baseUrl + source.transcodingUrl
                 } else {
@@ -231,11 +243,14 @@ object EggikuWatchPlayer {
         }
     }
 
-    /** Starts again at the same spot, e.g. after changing quality */
+    /** Starts again at the same spot, e.g. after changing quality or tapping Try again */
     fun reload(context: Context) {
         val current = _now.value ?: return
         val position = player?.currentPosition ?: 0L
-        play(context, current.item, startMs = position)
+        // A video that only played once repackaged stays repackaged
+        val convert = convertedFor == current.item.id
+        play(context, current.item, startMs = position, convert = convert)
+        if (convert) convertedFor = current.item.id
     }
 
     fun expand() {

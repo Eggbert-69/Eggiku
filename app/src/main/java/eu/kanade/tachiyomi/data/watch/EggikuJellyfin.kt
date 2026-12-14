@@ -302,13 +302,14 @@ class EggikuJellyfin(
         maxBitrate: Int,
         audioStreamIndex: Int? = null,
         subtitleStreamIndex: Int? = null,
+        direct: Boolean = true,
     ): JfPlaybackInfo {
         val bitrate = if (maxBitrate <= 0) ORIGINAL_BITRATE else maxBitrate
         val body = buildJsonObject {
             put("UserId", userId)
             put("MaxStreamingBitrate", bitrate)
-            put("EnableDirectPlay", true)
-            put("EnableDirectStream", true)
+            put("EnableDirectPlay", direct)
+            put("EnableDirectStream", direct)
             put("EnableTranscoding", true)
             put("AutoOpenLiveStream", true)
             if (audioStreamIndex != null) put("AudioStreamIndex", audioStreamIndex)
