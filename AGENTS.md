@@ -10,7 +10,7 @@ This repo is **Eggiku**, a personal fork of Komikku used by a handful of people.
 
 ### Where the code is
 
-- **`master` is plain upstream Komikku. Eggiku's code is NOT on `master`.** Eggiku work lives on stacked `feat/eggiku-*` branches. Always start from the newest one (`git for-each-ref --sort=-committerdate refs/remotes/origin/feat/eggiku-*`), or the branch named in the task, and open PRs against that branch, never `master`.
+- **`master` is Eggiku's main line** (it was plain upstream Komikku until December 2026). Day-to-day work happens on the newest `feat/eggiku-*` branch (`git for-each-ref --sort=-committerdate refs/remotes/origin/feat/eggiku-*`) or the branch named in the task; open PRs against that branch, and never push to `master` yourself. The maintainer moves `master` forward when a build is good.
 - Eggiku code is mostly in files named `Eggiku*.kt` (reader extras in `ui/reader/eggiku/`, music in `data/music/`, GUIs in `presentation/**/EggikuGui*.kt`). New code still goes inside `// KMK -->` … `// KMK <--` markers, as above.
 
 ### Branches and builds
