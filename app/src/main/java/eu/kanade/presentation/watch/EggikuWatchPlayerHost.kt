@@ -331,7 +331,7 @@ private fun MiniControls(player: Player) {
         }
         LinearProgressIndicator(
             progress = { if (tick.duration > 0) tick.position.toFloat() / tick.duration else 0f },
-            color = PlayerLook.Text,
+            color = MaterialTheme.colorScheme.primary,
             trackColor = Color.White.copy(alpha = 0.25f),
             drawStopIndicator = {},
             gapSize = 0.dp,
@@ -558,8 +558,8 @@ private fun FullControls(player: Player) {
                 ) {
                     val duration = tick.duration.coerceAtLeast(1L)
                     val shown = seeking ?: (tick.position.toFloat() / duration)
-                    val primary = PlayerLook.Text
-                    val introColor = PlayerLook.Intro
+                    val primary = MaterialTheme.colorScheme.primary
+                    val introColor = MaterialTheme.colorScheme.tertiary
                     Slider(
                         value = shown.coerceIn(0f, 1f),
                         onValueChange = {
@@ -671,13 +671,12 @@ private fun formatTime(ms: Long): String {
     return if (h > 0) String.format(Locale.US, "%d:%02d:%02d", h, m, s) else String.format(Locale.US, "%d:%02d", m, s)
 }
 
-/** The player's own look: always dark, white controls, whatever the app theme is */
+/** The player's panels: dark like the video, with the theme's color for what's picked */
 private object PlayerLook {
     val Panel = Color(0xF0141416)
     val Text = Color.White
     val Faint = Color.White.copy(alpha = 0.62f)
     val Selected = Color.White.copy(alpha = 0.12f)
-    val Intro = Color(0xFFFFC857)
 }
 
 /**
@@ -763,7 +762,7 @@ private fun PanelRow(label: String, selected: Boolean, onClick: () -> Unit) {
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        if (selected) Icon(Icons.Filled.Check, null, tint = PlayerLook.Text, modifier = Modifier.size(20.dp))
+        if (selected) Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
     }
 }
 
