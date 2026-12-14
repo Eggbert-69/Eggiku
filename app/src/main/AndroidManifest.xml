@@ -45,6 +45,8 @@
         tools:ignore="ProtectedPermissions" />
 
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
+    <!-- KMK: Eggiku Watch keeps videos playing in the background -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
 
     <application
         android:name=".App"
@@ -65,6 +67,7 @@
         <activity
             android:name=".ui.main.MainActivity"
             android:exported="true"
+            android:supportsPictureInPicture="true"
             android:launchMode="singleTop"
             android:theme="@style/Theme.Tachiyomi.SplashScreen">
             <!-- KMK: the launcher entry lives on the icon aliases below so the app icon can be changed -->
@@ -658,6 +661,17 @@
         </receiver>
 
         <!-- KMK -->
+        <!-- KMK: Eggiku Watch video playback: notification, lock-screen controls, background play -->
+        <service
+            android:name=".data.watch.EggikuWatchService"
+            android:exported="true"
+            android:foregroundServiceType="mediaPlayback">
+            <intent-filter>
+                <action android:name="androidx.media3.session.MediaSessionService" />
+            </intent-filter>
+        </service>
+        <!-- KMK -->
+
         <!-- Eggiku Reading music: only used to see and control what's playing in music apps -->
         <service
             android:name=".data.music.EggikuMediaListenerService"

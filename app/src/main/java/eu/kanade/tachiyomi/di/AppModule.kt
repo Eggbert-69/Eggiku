@@ -198,6 +198,7 @@ class AppModule(val app: Application) : InjektModule {
         addSingletonFactory { BackupRestoreStatus() }
         addSingletonFactory { SyncStatus() }
         addSingletonFactory { LibraryUpdateStatus() }
+        addSingletonFactory { eu.kanade.tachiyomi.data.watch.EggikuJellyfin() }
         // KMK <--
 
         // AM (CONNECTIONS) -->

@@ -63,6 +63,9 @@ class PreferenceModule(val app: Application) : InjektModule {
         addSingletonFactory {
             eu.kanade.tachiyomi.data.music.EggikuMusicPreferences(get())
         }
+        addSingletonFactory {
+            eu.kanade.tachiyomi.data.watch.EggikuWatchPreferences(get())
+        }
         // KMK <--
         addSingletonFactory {
             TrackPreferences(get())

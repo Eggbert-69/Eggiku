@@ -1,0 +1,50 @@
+package eu.kanade.tachiyomi.data.watch
+
+import tachiyomi.core.common.preference.Preference
+import tachiyomi.core.common.preference.PreferenceStore
+
+// KMK -->
+
+/** Eggiku Watch: which Jellyfin server to use and how to play from it */
+class EggikuWatchPreferences(
+    private val preferenceStore: PreferenceStore,
+) {
+
+    /** Server address that worked last, e.g. https://eggflix.duckdns.org */
+    fun serverUrl() = preferenceStore.getString("eggiku_watch_server", "")
+
+    fun serverName() = preferenceStore.getString("eggiku_watch_server_name", "")
+
+    /** Jellyfin access token. Private: never part of backups. The password itself is never stored. */
+    fun accessToken() = preferenceStore.getString(Preference.privateKey("eggiku_watch_token"), "")
+
+    fun userId() = preferenceStore.getString(Preference.privateKey("eggiku_watch_user_id"), "")
+
+    fun userName() = preferenceStore.getString("eggiku_watch_user_name", "")
+
+    /** Identifies this phone to the server, so it shows up once in Jellyfin's device list */
+    fun deviceId() = preferenceStore.getString(Preference.appStateKey("eggiku_watch_device_id"), "")
+
+    /** Highest bitrate to stream, in bits per second. 0 = original quality (direct play when possible) */
+    fun maxBitrate() = preferenceStore.getInt("eggiku_watch_max_bitrate", 0)
+
+    /** Skip intros on their own instead of showing the Skip intro button */
+    fun autoSkipIntro() = preferenceStore.getBoolean("eggiku_watch_auto_skip_intro", false)
+
+    /** Start the next episode by itself when one ends */
+    fun autoPlayNext() = preferenceStore.getBoolean("eggiku_watch_autoplay_next", true)
+
+    /** Turn into picture-in-picture when leaving the app during playback */
+    fun pictureInPicture() = preferenceStore.getBoolean("eggiku_watch_pip", true)
+
+    /** Watch tab in the bottom bar */
+    fun showTab() = preferenceStore.getBoolean("eggiku_watch_tab", true)
+
+    companion object {
+        const val EGGFLIX_URL = "https://eggflix.duckdns.org"
+        const val TAILSCALE_URL = "http://100.86.246.12:8096"
+        const val TAILSCALE_PLAY_STORE = "https://play.google.com/store/apps/details?id=com.tailscale.ipn"
+        const val JELLYFIN_PLAY_STORE = "https://play.google.com/store/apps/details?id=org.jellyfin.mobile"
+    }
+}
+// KMK <--

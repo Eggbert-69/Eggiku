@@ -1,0 +1,162 @@
+package eu.kanade.tachiyomi.data.watch
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+// KMK -->
+// Eggiku Watch: the parts of Jellyfin's REST API answers that the Watch tab uses.
+// Jellyfin names fields in PascalCase; unknown fields are ignored.
+
+@Serializable
+data class JfPublicInfo(
+    @SerialName("ServerName") val serverName: String? = null,
+    @SerialName("Version") val version: String? = null,
+    @SerialName("Id") val id: String? = null,
+)
+
+@Serializable
+data class JfQuickConnect(
+    @SerialName("Secret") val secret: String,
+    @SerialName("Code") val code: String = "",
+    @SerialName("Authenticated") val authenticated: Boolean = false,
+)
+
+@Serializable
+data class JfUser(
+    @SerialName("Id") val id: String,
+    @SerialName("Name") val name: String = "",
+)
+
+@Serializable
+data class JfAuthResult(
+    @SerialName("AccessToken") val accessToken: String,
+    @SerialName("User") val user: JfUser,
+)
+
+@Serializable
+data class JfUserData(
+    @SerialName("PlaybackPositionTicks") val playbackPositionTicks: Long = 0,
+    @SerialName("PlayedPercentage") val playedPercentage: Double? = null,
+    @SerialName("Played") val played: Boolean = false,
+    @SerialName("UnplayedItemCount") val unplayedItemCount: Int? = null,
+    @SerialName("IsFavorite") val isFavorite: Boolean = false,
+)
+
+@Serializable
+data class JfItem(
+    @SerialName("Id") val id: String,
+    @SerialName("Name") val name: String = "",
+    @SerialName("Type") val type: String = "",
+    @SerialName("CollectionType") val collectionType: String? = null,
+    @SerialName("SeriesName") val seriesName: String? = null,
+    @SerialName("SeriesId") val seriesId: String? = null,
+    @SerialName("SeasonId") val seasonId: String? = null,
+    @SerialName("SeasonName") val seasonName: String? = null,
+    @SerialName("IndexNumber") val indexNumber: Int? = null,
+    @SerialName("ParentIndexNumber") val parentIndexNumber: Int? = null,
+    @SerialName("ProductionYear") val productionYear: Int? = null,
+    @SerialName("Overview") val overview: String? = null,
+    @SerialName("RunTimeTicks") val runTimeTicks: Long? = null,
+    @SerialName("OfficialRating") val officialRating: String? = null,
+    @SerialName("CommunityRating") val communityRating: Double? = null,
+    @SerialName("Genres") val genres: List<String> = emptyList(),
+    @SerialName("Width") val width: Int? = null,
+    @SerialName("Height") val height: Int? = null,
+    @SerialName("ChildCount") val childCount: Int? = null,
+    @SerialName("RecursiveItemCount") val recursiveItemCount: Int? = null,
+    @SerialName("UserData") val userData: JfUserData? = null,
+    @SerialName("ImageTags") val imageTags: Map<String, String> = emptyMap(),
+    @SerialName("BackdropImageTags") val backdropImageTags: List<String> = emptyList(),
+    @SerialName("ParentBackdropItemId") val parentBackdropItemId: String? = null,
+    @SerialName("ParentBackdropImageTags") val parentBackdropImageTags: List<String> = emptyList(),
+    @SerialName("SeriesPrimaryImageTag") val seriesPrimaryImageTag: String? = null,
+    @SerialName("ParentThumbItemId") val parentThumbItemId: String? = null,
+) {
+    val isEpisode get() = type == "Episode"
+    val isSeries get() = type == "Series"
+    val isSeason get() = type == "Season"
+    val isFolder get() = type == "CollectionFolder" || type == "UserView" || type == "BoxSet" || type == "Folder"
+    val isPlayable get() = type == "Movie" || type == "Episode" || type == "Video" || type == "MusicVideo"
+
+    /** "S02E01" for episodes */
+    val episodeTag: String?
+        get() {
+            val s = parentIndexNumber ?: return null
+            val e = indexNumber ?: return null
+            return "S%02dE%02d".format(s, e)
+        }
+
+    val resumeMs: Long get() = (userData?.playbackPositionTicks ?: 0L) / TICKS_PER_MS
+    val runtimeMs: Long get() = (runTimeTicks ?: 0L) / TICKS_PER_MS
+    val progress: Float
+        get() = when {
+            userData?.played == true -> 1f
+            runtimeMs > 0 && resumeMs > 0 -> (resumeMs.toFloat() / runtimeMs).coerceIn(0f, 1f)
+            else -> 0f
+        }
+
+    companion object {
+        const val TICKS_PER_MS = 10_000L
+    }
+}
+
+@Serializable
+data class JfItems(
+    @SerialName("Items") val items: List<JfItem> = emptyList(),
+    @SerialName("TotalRecordCount") val totalRecordCount: Int = 0,
+)
+
+@Serializable
+data class JfMediaStream(
+    @SerialName("Index") val index: Int,
+    @SerialName("Type") val type: String = "",
+    @SerialName("Codec") val codec: String? = null,
+    @SerialName("Language") val language: String? = null,
+    @SerialName("DisplayTitle") val displayTitle: String? = null,
+    @SerialName("Title") val title: String? = null,
+    @SerialName("IsExternal") val isExternal: Boolean = false,
+    @SerialName("IsDefault") val isDefault: Boolean = false,
+    @SerialName("IsForced") val isForced: Boolean = false,
+    @SerialName("DeliveryMethod") val deliveryMethod: String? = null,
+    @SerialName("DeliveryUrl") val deliveryUrl: String? = null,
+    @SerialName("Height") val height: Int? = null,
+    @SerialName("Width") val width: Int? = null,
+    @SerialName("VideoRange") val videoRange: String? = null,
+)
+
+@Serializable
+data class JfMediaSource(
+    @SerialName("Id") val id: String,
+    @SerialName("Container") val container: String? = null,
+    @SerialName("SupportsDirectPlay") val supportsDirectPlay: Boolean = false,
+    @SerialName("SupportsDirectStream") val supportsDirectStream: Boolean = false,
+    @SerialName("SupportsTranscoding") val supportsTranscoding: Boolean = false,
+    @SerialName("TranscodingUrl") val transcodingUrl: String? = null,
+    @SerialName("MediaStreams") val mediaStreams: List<JfMediaStream> = emptyList(),
+    @SerialName("DefaultAudioStreamIndex") val defaultAudioStreamIndex: Int? = null,
+    @SerialName("DefaultSubtitleStreamIndex") val defaultSubtitleStreamIndex: Int? = null,
+    @SerialName("Bitrate") val bitrate: Long? = null,
+)
+
+@Serializable
+data class JfPlaybackInfo(
+    @SerialName("MediaSources") val mediaSources: List<JfMediaSource> = emptyList(),
+    @SerialName("PlaySessionId") val playSessionId: String? = null,
+    @SerialName("ErrorCode") val errorCode: String? = null,
+)
+
+@Serializable
+data class JfSegment(
+    @SerialName("Type") val type: String = "",
+    @SerialName("StartTicks") val startTicks: Long = 0,
+    @SerialName("EndTicks") val endTicks: Long = 0,
+) {
+    val startMs get() = startTicks / JfItem.TICKS_PER_MS
+    val endMs get() = endTicks / JfItem.TICKS_PER_MS
+}
+
+@Serializable
+data class JfSegments(
+    @SerialName("Items") val items: List<JfSegment> = emptyList(),
+)
+// KMK <--

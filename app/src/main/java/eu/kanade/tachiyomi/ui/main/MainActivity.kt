@@ -5,6 +5,7 @@ import android.app.SearchManager
 import android.app.assist.AssistContent
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -408,6 +409,8 @@ class MainActivity : BaseActivity() {
                         EggikuCelebrationHost()
                         EggikuThemeRevealOverlay()
                         EggikuNotify.AccentSaver()
+                        // Eggiku Watch: the video player, full screen or the floating mini player
+                        eu.kanade.presentation.watch.EggikuWatchPlayerHost()
                         // KMK <--
                     }
                 }
@@ -588,6 +591,17 @@ class MainActivity : BaseActivity() {
     override fun onPause() {
         super.onPause()
         MangaCoverMetadata.savePrefs()
+    }
+
+    // Eggiku Watch: leaving the app while a video plays shrinks it to a picture-in-picture window
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        eu.kanade.presentation.watch.EggikuWatchPip.enterIfPlaying(this)
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        eu.kanade.presentation.watch.EggikuWatchPip.onModeChanged(this, isInPictureInPictureMode)
     }
 
     // Seasonal icons change while Eggiku is out of sight, so the screen you're on never closes

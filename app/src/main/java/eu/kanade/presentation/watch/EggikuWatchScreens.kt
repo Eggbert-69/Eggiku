@@ -1,0 +1,599 @@
+package eu.kanade.presentation.watch
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.filled.Replay
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.Sort
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.currentOrThrow
+import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer
+import eu.kanade.tachiyomi.data.watch.EggikuWatchPreferences
+import eu.kanade.tachiyomi.data.watch.JfItem
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.components.material.glass
+import tachiyomi.presentation.core.i18n.stringResource
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+import tachiyomi.presentation.core.util.collectAsState as collectPrefAsState
+
+// KMK -->
+
+/** A movie or show page: play, resume, seasons and episodes */
+class EggikuWatchItemScreen(private val itemId: String) : Screen() {
+
+    @Composable
+    override fun Content() {
+        val navigator = LocalNavigator.currentOrThrow
+        val context = LocalContext.current
+        val jellyfin = rememberJellyfin()
+        val scope = rememberCoroutineScope()
+        val playing by EggikuWatchPlayer.now.collectAsState()
+        var item by remember { mutableStateOf<JfItem?>(null) }
+        var error by remember { mutableStateOf<String?>(null) }
+        var seasons by remember { mutableStateOf<List<JfItem>>(emptyList()) }
+        var season by remember { mutableStateOf<String?>(null) }
+        var episodes by remember { mutableStateOf<List<JfItem>>(emptyList()) }
+        var next by remember { mutableStateOf<JfItem?>(null) }
+        var children by remember { mutableStateOf<List<JfItem>>(emptyList()) }
+        var reloadKey by remember { mutableStateOf(0) }
+
+        LaunchedEffect(itemId, reloadKey, playing == null) {
+            runCatching {
+                val loaded = jellyfin.item(itemId)
+                item = loaded
+                when {
+                    loaded.isSeries -> {
+                        seasons = jellyfin.seasons(loaded.id)
+                        next = jellyfin.nextUp(limit = 1, seriesId = loaded.id).firstOrNull()
+                        if (season == null) {
+                            season = next?.seasonId ?: seasons.firstOrNull { it.userData?.played != true }?.id ?: seasons.firstOrNull()?.id
+                        }
+                    }
+                    loaded.isFolder -> children = jellyfin.items(loaded.id, limit = 200).items
+                    else -> Unit
+                }
+            }.onFailure { error = it.message }
+        }
+        LaunchedEffect(season, reloadKey, playing == null) {
+            val show = item?.takeIf { it.isSeries } ?: return@LaunchedEffect
+            episodes = runCatching { jellyfin.episodes(show.id, season) }.getOrDefault(emptyList())
+        }
+
+        Scaffold(
+            topBar = { scrollBehavior ->
+                AppBar(title = item?.name.orEmpty(), navigateUp = navigator::pop, scrollBehavior = scrollBehavior)
+            },
+        ) { padding ->
+            val shown = item
+            if (shown == null) {
+                Box(
+                    Modifier
+                        .padding(padding)
+                        .fillMaxSize(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    if (error != null) Text(stringResource(KMR.strings.watch_load_failed, error.orEmpty())) else CircularProgressIndicator()
+                }
+                return@Scaffold
+            }
+            if (shown.isFolder) {
+                PosterGrid(children, padding) { navigator.push(EggikuWatchItemScreen(it.id)) }
+                return@Scaffold
+            }
+            LazyColumn(
+                contentPadding = PaddingValues(bottom = padding.calculateBottomPadding() + 24.dp),
+                modifier = Modifier.padding(top = padding.calculateTopPadding()),
+            ) {
+                item(key = "header") {
+                    Header(
+                        item = shown,
+                        next = next,
+                        onPlay = { fromStart ->
+                            val target = if (shown.isSeries) next ?: episodes.firstOrNull() else shown
+                            if (target != null) EggikuWatchPlayer.play(context, target, fromStart = fromStart)
+                        },
+                        onToggleWatched = {
+                            scope.launch {
+                                runCatching { jellyfin.setPlayed(shown.id, shown.userData?.played != true) }
+                                reloadKey++
+                            }
+                        },
+                    )
+                }
+                if (shown.isSeries && seasons.isNotEmpty()) {
+                    item(key = "seasons") {
+                        LazyRow(
+                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            items(seasons, key = { it.id }) { s ->
+                                FilterChip(selected = s.id == season, onClick = { season = s.id }, label = { Text(s.name) })
+                            }
+                        }
+                    }
+                    items(episodes, key = { it.id }) { ep ->
+                        EpisodeRow(
+                            episode = ep,
+                            isNext = ep.id == next?.id,
+                            onClick = { EggikuWatchPlayer.play(context, ep) },
+                            onToggleWatched = {
+                                scope.launch {
+                                    runCatching { jellyfin.setPlayed(ep.id, ep.userData?.played != true) }
+                                    reloadKey++
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun Header(item: JfItem, next: JfItem?, onPlay: (fromStart: Boolean) -> Unit, onToggleWatched: () -> Unit) {
+    val jellyfin = rememberJellyfin()
+    Column {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(16f / 9f),
+        ) {
+            WatchImage(jellyfin.wideUrl(item, 1200))
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .background(WatchScrim),
+            )
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(16.dp),
+            ) {
+                Box(
+                    Modifier
+                        .width(84.dp)
+                        .aspectRatio(2f / 3f)
+                        .clip(RoundedCornerShape(10.dp)),
+                ) { WatchImage(jellyfin.posterUrl(item, 240)) }
+                Column(Modifier.padding(start = 12.dp)) {
+                    Text(
+                        item.name,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    val facts = listOfNotNull(
+                        item.productionYear?.toString(),
+                        item.officialRating,
+                        formatRuntime(item.runtimeMs).takeIf { !item.isSeries },
+                        item.communityRating?.let { "★ %.1f".format(it) },
+                    ).joinToString(" · ")
+                    Text(facts, style = MaterialTheme.typography.bodySmall, color = Color.White.copy(alpha = 0.8f))
+                }
+            }
+        }
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(16.dp),
+        ) {
+            val resuming = !item.isSeries && item.resumeMs > 0
+            Button(onClick = { onPlay(false) }) {
+                Icon(Icons.Filled.PlayArrow, null)
+                Text(
+                    when {
+                        item.isSeries && next != null -> stringResource(KMR.strings.watch_play_episode, next.episodeTag ?: next.name)
+                        resuming -> stringResource(KMR.strings.watch_resume)
+                        else -> stringResource(KMR.strings.watch_play)
+                    },
+                    modifier = Modifier.padding(start = 4.dp),
+                )
+            }
+            if (resuming) {
+                OutlinedButton(onClick = { onPlay(true) }) {
+                    Icon(Icons.Filled.Replay, null)
+                    Text(stringResource(KMR.strings.watch_from_start), modifier = Modifier.padding(start = 4.dp))
+                }
+            }
+            IconButton(onClick = onToggleWatched) {
+                Icon(
+                    if (item.userData?.played == true) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
+                    stringResource(KMR.strings.watch_mark_watched),
+                    tint = if (item.userData?.played == true) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        if (item.genres.isNotEmpty()) {
+            Text(
+                item.genres.take(4).joinToString(" · "),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
+        item.overview?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun EpisodeRow(episode: JfItem, isNext: Boolean, onClick: () -> Unit, onToggleWatched: () -> Unit) {
+    val jellyfin = rememberJellyfin()
+    val watched = episode.userData?.played == true
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .then(
+                if (isNext) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.10f)) else Modifier,
+            )
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+    ) {
+        Box(
+            Modifier
+                .width(132.dp)
+                .aspectRatio(16f / 9f)
+                .clip(RoundedCornerShape(8.dp))
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+        ) {
+            WatchImage(jellyfin.wideUrl(episode, 300))
+            ProgressLine(episode.progress.takeIf { it in 0.01f..0.99f }, Modifier.align(Alignment.BottomCenter))
+        }
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(start = 12.dp),
+        ) {
+            Text(
+                listOfNotNull(episode.indexNumber?.let { "$it." }, episode.name).joinToString(" "),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = if (isNext) FontWeight.Bold else FontWeight.Medium,
+                color = if (watched) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            formatRuntime(episode.runtimeMs)?.let {
+                Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        IconButton(onClick = onToggleWatched) {
+            Icon(
+                if (watched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
+                stringResource(KMR.strings.watch_mark_watched),
+                tint = if (watched) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun PosterGrid(
+    items: List<JfItem>,
+    padding: PaddingValues,
+    footer: (@Composable () -> Unit)? = null,
+    onEnd: () -> Unit = {},
+    onClick: (JfItem) -> Unit,
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(112.dp),
+        contentPadding = PaddingValues(
+            start = 12.dp,
+            end = 12.dp,
+            top = padding.calculateTopPadding() + 8.dp,
+            bottom = padding.calculateBottomPadding() + 24.dp,
+        ),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        items(items, key = { it.id }) { item ->
+            if (item.id == items.lastOrNull()?.id) LaunchedEffect(Unit) { onEnd() }
+            WatchPosterCard(item, null, onClick = { onClick(item) })
+        }
+        if (footer != null) item(span = { GridItemSpan(maxLineSpan) }) { footer() }
+    }
+}
+
+/** Everything in one library, sorted how you like, loaded a page at a time */
+class EggikuWatchLibraryScreen(private val libraryId: String, private val name: String) : Screen() {
+
+    @Composable
+    override fun Content() {
+        val navigator = LocalNavigator.currentOrThrow
+        val jellyfin = rememberJellyfin()
+        val scope = rememberCoroutineScope()
+        val items = remember { mutableStateListOf<JfItem>() }
+        var total by remember { mutableStateOf(Int.MAX_VALUE) }
+        var loading by remember { mutableStateOf(false) }
+        var sort by remember { mutableStateOf(Sort.NAME) }
+        var sortMenu by remember { mutableStateOf(false) }
+
+        fun loadMore() {
+            if (loading || items.size >= total) return
+            loading = true
+            scope.launch {
+                runCatching { jellyfin.items(libraryId, startIndex = items.size, sortBy = sort.by, sortOrder = sort.order) }
+                    .onSuccess {
+                        items.addAll(it.items.filter { new -> items.none { old -> old.id == new.id } })
+                        total = it.totalRecordCount
+                    }
+                    .onFailure { total = items.size }
+                loading = false
+            }
+        }
+        LaunchedEffect(sort) {
+            items.clear()
+            total = Int.MAX_VALUE
+            loading = false
+            loadMore()
+        }
+
+        Scaffold(
+            topBar = { scrollBehavior ->
+                AppBar(
+                    title = name,
+                    navigateUp = navigator::pop,
+                    actions = {
+                        IconButton(onClick = { navigator.push(EggikuWatchSearchScreen()) }) {
+                            Icon(Icons.Outlined.Search, stringResource(KMR.strings.watch_search))
+                        }
+                        Box {
+                            IconButton(onClick = { sortMenu = true }) {
+                                Icon(Icons.Outlined.Sort, stringResource(KMR.strings.watch_sort))
+                            }
+                            DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                                Sort.entries.forEach { option ->
+                                    DropdownMenuItem(
+                                        text = { Text(stringResource(option.label)) },
+                                        onClick = {
+                                            sort = option
+                                            sortMenu = false
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    },
+                    scrollBehavior = scrollBehavior,
+                )
+            },
+        ) { padding ->
+            PosterGrid(
+                items = items,
+                padding = padding,
+                footer = if (loading) {
+                    {
+                        Box(
+                            Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            contentAlignment = Alignment.Center,
+                        ) { CircularProgressIndicator() }
+                    }
+                } else {
+                    null
+                },
+                onEnd = ::loadMore,
+                onClick = { navigator.push(EggikuWatchItemScreen(it.id)) },
+            )
+        }
+    }
+
+    private enum class Sort(val by: String, val order: String, val label: dev.icerock.moko.resources.StringResource) {
+        NAME("SortName", "Ascending", KMR.strings.watch_sort_name),
+        ADDED("DateCreated,SortName", "Descending", KMR.strings.watch_sort_added),
+        YEAR("ProductionYear,SortName", "Descending", KMR.strings.watch_sort_year),
+        RATING("CommunityRating,SortName", "Descending", KMR.strings.watch_sort_rating),
+    }
+}
+
+/** Search across movies, shows and episodes */
+class EggikuWatchSearchScreen : Screen() {
+
+    @Composable
+    override fun Content() {
+        val navigator = LocalNavigator.currentOrThrow
+        val context = LocalContext.current
+        val jellyfin = rememberJellyfin()
+        var query by remember { mutableStateOf("") }
+        var results by remember { mutableStateOf<List<JfItem>>(emptyList()) }
+        var searching by remember { mutableStateOf(false) }
+
+        LaunchedEffect(query) {
+            if (query.length < 2) {
+                results = emptyList()
+                return@LaunchedEffect
+            }
+            delay(350)
+            searching = true
+            results = runCatching { jellyfin.search(query.trim()) }.getOrDefault(emptyList())
+            searching = false
+        }
+
+        Scaffold(
+            topBar = { scrollBehavior ->
+                AppBar(title = stringResource(KMR.strings.watch_search), navigateUp = navigator::pop, scrollBehavior = scrollBehavior)
+            },
+        ) { padding ->
+            Column(Modifier.padding(top = padding.calculateTopPadding())) {
+                OutlinedTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    singleLine = true,
+                    leadingIcon = { Icon(Icons.Outlined.Search, null) },
+                    placeholder = { Text(stringResource(KMR.strings.watch_search_hint)) },
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = {}),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                )
+                if (searching) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(4.dp),
+                    ) { androidx.compose.material3.LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                }
+                PosterGrid(
+                    items = results,
+                    padding = PaddingValues(bottom = padding.calculateBottomPadding()),
+                    onClick = {
+                        if (it.isEpisode) EggikuWatchPlayer.play(context, it) else navigator.push(EggikuWatchItemScreen(it.id))
+                    },
+                )
+            }
+        }
+    }
+}
+
+/** Watch settings: quality, intros, autoplay, picture-in-picture and the account */
+@Composable
+fun EggikuWatchSettingsDialog(onDismiss: () -> Unit) {
+    val navigator = LocalNavigator.currentOrThrow
+    val preferences = remember { Injekt.get<EggikuWatchPreferences>() }
+    val jellyfin = rememberJellyfin()
+    val scope = rememberCoroutineScope()
+    val autoSkip by preferences.autoSkipIntro().collectPrefAsState()
+    val autoPlay by preferences.autoPlayNext().collectPrefAsState()
+    val pip by preferences.pictureInPicture().collectPrefAsState()
+    val server by preferences.serverUrl().collectPrefAsState()
+    val user by preferences.userName().collectPrefAsState()
+    val bitrate by preferences.maxBitrate().collectPrefAsState()
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(KMR.strings.watch_done)) } },
+        title = { Text(stringResource(KMR.strings.watch_settings)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    stringResource(KMR.strings.watch_signed_in_as, user, server),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .glass(shape = RoundedCornerShape(12.dp))
+                        .padding(10.dp),
+                )
+                SwitchRow(stringResource(KMR.strings.watch_auto_skip_intro), autoSkip) { preferences.autoSkipIntro().set(it) }
+                SwitchRow(stringResource(KMR.strings.watch_autoplay_next), autoPlay) { preferences.autoPlayNext().set(it) }
+                SwitchRow(stringResource(KMR.strings.watch_pip_setting), pip) { preferences.pictureInPicture().set(it) }
+                Text(
+                    stringResource(
+                        KMR.strings.watch_quality_now,
+                        if (bitrate <= 0) stringResource(KMR.strings.watch_quality_original) else "${bitrate / 1_000_000.0} Mbps",
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(vertical = 4.dp),
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedButton(
+                        onClick = {
+                            onDismiss()
+                            navigator.push(EggikuWatchSetupScreen())
+                        },
+                    ) { Text(stringResource(KMR.strings.watch_open_setup)) }
+                    TextButton(
+                        onClick = {
+                            scope.launch {
+                                EggikuWatchPlayer.close()
+                                jellyfin.signOut()
+                                onDismiss()
+                            }
+                        },
+                    ) { Text(stringResource(KMR.strings.watch_sign_out), color = MaterialTheme.colorScheme.error) }
+                }
+            }
+        },
+    )
+}
+
+@Composable
+private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable { onChange(!checked) }
+            .padding(vertical = 4.dp),
+    ) {
+        Text(label, modifier = Modifier.weight(1f))
+        Switch(checked = checked, onCheckedChange = onChange, modifier = Modifier.size(width = 52.dp, height = 32.dp))
+    }
+}
+// KMK <--
