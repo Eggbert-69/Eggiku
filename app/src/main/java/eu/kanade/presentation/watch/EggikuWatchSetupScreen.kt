@@ -503,7 +503,6 @@ private fun AddressOption(
     recommended: Boolean,
     onCopy: () -> Unit,
     onUse: () -> Unit,
-    extra: @Composable () -> Unit = {},
 ) {
     Column(
         verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -533,7 +532,6 @@ private fun AddressOption(
         CopyRow(label = null, value = value, onCopy = onCopy)
         Row(verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = onUse) { Text(stringResource(KMR.strings.watch_use_this)) }
-            extra()
         }
     }
 }
