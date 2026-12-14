@@ -2650,13 +2650,10 @@
     <string name="watch_sign_out">Sign out</string>
 
     <string name="watch_setup_title">Connect to Eggflix</string>
-    <string name="watch_setup_intro">Eggflix is the Jellyfin server on your PC. Pick an address, sign in, and you\'re done. Tap anything in a grey box to copy it.</string>
+    <string name="watch_setup_intro">Eggflix is the Jellyfin server on your PC. Connect to it, get a username and password, sign in, and you\'re done. Tap anything in a grey box to copy it.</string>
     <string name="watch_step_address">Pick how to reach Eggflix</string>
     <string name="watch_address_eggflix">Eggflix web address</string>
     <string name="watch_address_eggflix_body">Works anywhere: home Wi-Fi, mobile data, a friend\'s place. Nothing else to install.</string>
-    <string name="watch_address_tailscale">Tailscale (private)</string>
-    <string name="watch_address_tailscale_body">Only for devices signed in to your Tailscale. Open the Tailscale app and turn it on first.</string>
-    <string name="watch_get_tailscale">Get Tailscale</string>
     <string name="watch_address_other">Or paste another address</string>
     <string name="watch_address_label">Server address</string>
     <string name="watch_paste">Paste</string>
@@ -2666,20 +2663,20 @@
     <string name="watch_testing">Checking %1$s…</string>
     <string name="watch_connected_to">Connected to %1$s (Jellyfin %2$s)</string>
     <string name="watch_connect_failed">Couldn\'t reach that address: %1$s</string>
-    <string name="watch_connect_failed_tips">• Is the PC on and awake?\n• Turn off NordVPN or any other VPN on this phone, then try again.\n• Using Tailscale? Open the app and make sure it says Connected.\n• Still stuck? Open the test link below in your browser. If it shows a line of text with \"ServerName\", the server is fine and the address is right.</string>
+    <string name="watch_connect_failed_tips">• Is the PC on and awake?\n• Turn off NordVPN or any other VPN on this phone, then try again.\n• Still stuck? Open the test link below in your browser. If it shows a line of text with \"ServerName\", the server is fine and the address is right.</string>
     <string name="watch_test_link">Test link (open in a browser)</string>
     <string name="watch_step_sign_in">Sign in</string>
-    <string name="watch_quick_connect_body">Fastest way: Quick Connect. Get a code here, then approve it from any device that\'s already signed in to Eggflix. No password typing on this phone.</string>
+    <string name="watch_quick_connect_body">Already signed in to Eggflix on another device? Get a code here and approve it there, no typing needed.</string>
     <string name="watch_get_code">Get a Quick Connect code</string>
     <string name="watch_copy_code">Copy code</string>
     <string name="watch_waiting_approval">Waiting for you to approve the code…</string>
     <string name="watch_quick_connect_steps">To approve it:\n1. On your PC or another signed-in device, open the Quick Connect link below (or in Eggflix: your profile picture → Quick Connect).\n2. Paste the code.\n3. Tap Authorize. This screen signs in on its own.</string>
     <string name="watch_quick_connect_link">Quick Connect page</string>
-    <string name="watch_use_password">Use username and password instead</string>
-    <string name="watch_use_quick_connect">Use Quick Connect instead</string>
+    <string name="watch_use_password">Sign in with username and password</string>
+    <string name="watch_use_quick_connect">Already signed in somewhere else? Use Quick Connect</string>
     <string name="watch_quick_connect_off">Quick Connect is turned off on Eggflix. An admin can turn it on in Dashboard → General → Allow Quick Connect.</string>
     <string name="watch_quick_connect_turn_on">Dashboard settings page</string>
-    <string name="watch_password_body">Your password is only sent to Eggflix to sign in. Eggiku never saves it; it keeps a sign-in key you can cancel from Eggflix\'s Dashboard → Devices.</string>
+    <string name="watch_password_body">Type the username and password from step 2. Eggiku only sends your password to Eggflix to sign in and never saves it.</string>
     <string name="watch_username">Username</string>
     <string name="watch_password">Password</string>
     <string name="watch_sign_in">Sign in</string>
@@ -2693,12 +2690,17 @@
     <string name="watch_tip_quality_body">Original plays your 4K files as they are, so the PC doesn\'t have to convert anything. Only lower it in the player if the video keeps stopping on a weak connection.</string>
     <string name="watch_tip_vpn">VPNs</string>
     <string name="watch_tip_vpn_body">Turn off NordVPN or any other VPN on this phone while watching. VPNs can block or slow down Eggflix.</string>
-    <string name="watch_tip_share">Sharing with family and friends</string>
-    <string name="watch_tip_share_body">Give each person their own user so their progress stays separate. Add them in Eggflix: Dashboard → Users → +. Then send them the message below; they can use Eggiku or the Jellyfin app.</string>
-    <string name="watch_tip_add_user">Users page</string>
-    <string name="watch_tip_invite">Message to send them</string>
-    <string name="watch_invite_message">You\'re invited to Eggflix! Get the Jellyfin app (or Eggiku), add the server %1$s and sign in with the username and password I send you.</string>
+    <string name="watch_invite_message">You\'re invited to Eggflix! 🎬\n1. Install Eggiku (or the Jellyfin app from Google Play).\n2. Add the server: %1$s\n3. Sign in with:\nUsername: \nPassword: </string>
     <string name="watch_get_jellyfin">Jellyfin app on Google Play</string>
-    <string name="watch_copy">Copy</string>
-    <!-- KMK end -->
+    <string name="watch_step_account">Get a username and password</string>
+    <string name="watch_account_intro">Nobody can sign up for Eggflix on their own. The owner makes an account for each person, so everyone gets their own Continue watching and progress.</string>
+    <string name="watch_account_guest_title">Someone invited you?</string>
+    <string name="watch_account_guest_body">Use the username and password they sent you in step 3. Don\'t have them yet? Ask the Eggflix owner to make you an account with the steps below.</string>
+    <string name="watch_account_owner_title">Making an account for someone (owner only)</string>
+    <string name="watch_account_owner_steps">1. On your PC, open the Users page below and sign in with your admin account.\n2. Click + (Add user).\n3. Name: type the person\'s name. This is their username.\n4. Password: make one up, at least 8 characters, that you don\'t use anywhere else.\n5. Under Library access, tick the libraries they can watch, or tick \"Enable access to all libraries\".\n6. Click Save.\n7. Open their new account and on the Profile tab keep \"Allow remote connections to this server\" ticked, so it works outside your home. Click Save.\n8. Copy the message below, fill in their username and password, and send it to them.</string>
+    <string name="watch_account_users_link">Users page (open on your PC)</string>
+    <string name="watch_account_invite">Message to send them</string>
+    <string name="watch_account_change_title">Changing your password later</string>
+    <string name="watch_account_change_body">Sign in to Eggflix in a browser, click your profile picture, then Profile → Password. Forgot it? Ask the owner: Dashboard → Users → your name → Password.</string>
+    <string name="watch_copy">Copy</string>    <!-- KMK end -->
 </resources>

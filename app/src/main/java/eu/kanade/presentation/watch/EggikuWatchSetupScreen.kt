@@ -168,20 +168,6 @@ fun EggikuWatchSetup(onDone: () -> Unit, modifier: Modifier = Modifier) {
                 onCopy = { copy("Eggflix", EggikuWatchPreferences.EGGFLIX_URL) },
                 onUse = { test(EggikuWatchPreferences.EGGFLIX_URL) },
             )
-            AddressOption(
-                title = stringResource(KMR.strings.watch_address_tailscale),
-                body = stringResource(KMR.strings.watch_address_tailscale_body),
-                value = EggikuWatchPreferences.TAILSCALE_URL,
-                recommended = false,
-                onCopy = { copy("Eggflix (Tailscale)", EggikuWatchPreferences.TAILSCALE_URL) },
-                onUse = { test(EggikuWatchPreferences.TAILSCALE_URL) },
-                extra = {
-                    TextButton(onClick = { uri.openUri(EggikuWatchPreferences.TAILSCALE_PLAY_STORE) }) {
-                        Icon(Icons.Filled.OpenInNew, null, Modifier.size(16.dp))
-                        Text(stringResource(KMR.strings.watch_get_tailscale), Modifier.padding(start = 6.dp))
-                    }
-                },
-            )
             Text(stringResource(KMR.strings.watch_address_other), style = MaterialTheme.typography.titleSmall)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 OutlinedTextField(
@@ -229,9 +215,14 @@ fun EggikuWatchSetup(onDone: () -> Unit, modifier: Modifier = Modifier) {
             }
         }
 
-        // ---- Step 2: sign in
+        // ---- Step 2: getting a username and password (the owner makes accounts; nobody signs up alone)
+        StepCard(number = 2, title = stringResource(KMR.strings.watch_step_account), done = false) {
+            AccountStep(onCopy = ::copy)
+        }
+
+        // ---- Step 3: sign in
         AnimatedVisibility(visible = connect == ConnectState.OK) {
-            StepCard(number = 2, title = stringResource(KMR.strings.watch_step_sign_in), done = false) {
+            StepCard(number = 3, title = stringResource(KMR.strings.watch_step_sign_in), done = false) {
                 SignInStep(
                     url = address,
                     serverName = server?.serverName,
@@ -242,8 +233,8 @@ fun EggikuWatchSetup(onDone: () -> Unit, modifier: Modifier = Modifier) {
             }
         }
 
-        // ---- Step 3: tips that work best for Eggflix
-        StepCard(number = 3, title = stringResource(KMR.strings.watch_step_tips), done = false, startOpen = false) {
+        // ---- Step 4: tips that work best for Eggflix
+        StepCard(number = 4, title = stringResource(KMR.strings.watch_step_tips), done = false, startOpen = false) {
             TipBlock(
                 title = stringResource(KMR.strings.watch_tip_subtitles),
                 body = stringResource(KMR.strings.watch_tip_subtitles_body),
@@ -260,21 +251,6 @@ fun EggikuWatchSetup(onDone: () -> Unit, modifier: Modifier = Modifier) {
             TipBlock(
                 title = stringResource(KMR.strings.watch_tip_vpn),
                 body = stringResource(KMR.strings.watch_tip_vpn_body),
-            )
-            TipBlock(
-                title = stringResource(KMR.strings.watch_tip_share),
-                body = stringResource(KMR.strings.watch_tip_share_body),
-            )
-            CopyRow(
-                label = stringResource(KMR.strings.watch_tip_add_user),
-                value = "${EggikuWatchPreferences.EGGFLIX_URL}/web/#/dashboard/users",
-                onCopy = { copy("Eggflix users", "${EggikuWatchPreferences.EGGFLIX_URL}/web/#/dashboard/users") },
-            )
-            val invite = stringResource(KMR.strings.watch_invite_message, EggikuWatchPreferences.EGGFLIX_URL)
-            CopyRow(
-                label = stringResource(KMR.strings.watch_tip_invite),
-                value = invite,
-                onCopy = { copy("Eggflix invite", invite) },
             )
             TextButton(onClick = { uri.openUri(EggikuWatchPreferences.JELLYFIN_PLAY_STORE) }) {
                 Icon(Icons.Filled.OpenInNew, null, Modifier.size(16.dp))
@@ -298,7 +274,8 @@ private fun SignInStep(
     var code by remember { mutableStateOf<String?>(null) }
     var secret by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
-    var usePassword by remember { mutableStateOf(false) }
+    // New people sign in with the username and password they were given; Quick Connect is for adding a device
+    var usePassword by remember { mutableStateOf(true) }
     var username by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
@@ -431,6 +408,36 @@ private fun SignInStep(
             text = if (it == "401") stringResource(KMR.strings.watch_wrong_password) else stringResource(KMR.strings.watch_sign_in_failed, it),
         )
     }
+}
+
+/** How to get a username and password: the owner makes one for each person in Eggflix's Dashboard */
+@Composable
+private fun AccountStep(onCopy: (String, String) -> Unit) {
+    val usersPage = "${EggikuWatchPreferences.EGGFLIX_URL}/web/#/dashboard/users"
+    Text(stringResource(KMR.strings.watch_account_intro), style = MaterialTheme.typography.bodyMedium)
+    TipBlock(
+        title = stringResource(KMR.strings.watch_account_guest_title),
+        body = stringResource(KMR.strings.watch_account_guest_body),
+    )
+    TipBlock(
+        title = stringResource(KMR.strings.watch_account_owner_title),
+        body = stringResource(KMR.strings.watch_account_owner_steps),
+    )
+    CopyRow(
+        label = stringResource(KMR.strings.watch_account_users_link),
+        value = usersPage,
+        onCopy = { onCopy("Eggflix users", usersPage) },
+    )
+    val invite = stringResource(KMR.strings.watch_invite_message, EggikuWatchPreferences.EGGFLIX_URL)
+    CopyRow(
+        label = stringResource(KMR.strings.watch_account_invite),
+        value = invite,
+        onCopy = { onCopy("Eggflix invite", invite) },
+    )
+    TipBlock(
+        title = stringResource(KMR.strings.watch_account_change_title),
+        body = stringResource(KMR.strings.watch_account_change_body),
+    )
 }
 
 @Composable

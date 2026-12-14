@@ -42,8 +42,6 @@ class EggikuWatchPreferences(
 
     companion object {
         const val EGGFLIX_URL = "https://eggflix.duckdns.org"
-        const val TAILSCALE_URL = "http://100.86.246.12:8096"
-        const val TAILSCALE_PLAY_STORE = "https://play.google.com/store/apps/details?id=com.tailscale.ipn"
         const val JELLYFIN_PLAY_STORE = "https://play.google.com/store/apps/details?id=org.jellyfin.mobile"
     }
 }
