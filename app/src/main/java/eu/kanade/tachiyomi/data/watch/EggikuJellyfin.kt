@@ -205,6 +205,24 @@ class EggikuJellyfin(
         ),
     ).remember()
 
+    /**
+     * The rows the server's home screen shows (Marvel, Holiday, Comedy…), in the server's order.
+     * Null when the server doesn't have the Home Screen Sections plugin.
+     */
+    suspend fun homeSections(): List<JfHomeSection>? = try {
+        get<JfHomeSections>("/HomeScreen/Sections", mapOf("UserId" to userId)).items
+    } catch (e: JellyfinException) {
+        if (e.code == 401) throw e
+        null
+    } catch (e: kotlinx.serialization.SerializationException) {
+        null
+    }
+
+    suspend fun homeSection(section: JfHomeSection): List<JfItem> = get<JfItems>(
+        "/HomeScreen/Section/${section.section}",
+        mapOf("UserId" to userId, "AdditionalData" to section.additionalData),
+    ).items.remember()
+
     suspend fun items(
         parentId: String,
         startIndex: Int = 0,

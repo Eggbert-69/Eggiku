@@ -86,7 +86,12 @@ class EggikuWatchHomeModel(
         val nextUp: List<JfItem> = emptyList(),
         val libraries: List<JfItem> = emptyList(),
         val latest: List<Pair<JfItem, List<JfItem>>> = emptyList(),
+        /** The server's own home rows (Marvel, Holiday, Comedy…), when it has them */
+        val serverRows: List<ServerRow> = emptyList(),
     )
+
+    @Immutable
+    data class ServerRow(val key: String, val title: String, val items: List<JfItem>)
 
     fun load() {
         if (!jellyfin.isSignedIn) return
@@ -95,14 +100,34 @@ class EggikuWatchHomeModel(
             runCatching {
                 val resume = async { jellyfin.resume() }
                 val nextUp = async { jellyfin.nextUp() }
+                val sections = async { jellyfin.homeSections() }
                 val libraries = jellyfin.libraries().filter { it.collectionType == null || it.collectionType in VIDEO_TYPES }
-                val latest = libraries.map { lib -> async { lib to runCatching { jellyfin.latest(lib.id) }.getOrDefault(emptyList()) } }
+                val shown = sections.await()
+                    ?.filter { it.section !in SKIPPED_SECTIONS && !it.section.startsWith("Discover") && !it.section.startsWith("Upcoming") }
+                    .orEmpty()
+                val serverRows = shown.map { section ->
+                    async {
+                        val items = runCatching { jellyfin.homeSection(section) }.getOrDefault(emptyList())
+                        ServerRow(
+                            key = section.section + ":" + section.additionalData.orEmpty(),
+                            title = section.displayText?.takeIf { it.isNotBlank() } ?: section.section,
+                            items = items.filter { it.isPlayable || it.isSeries || it.type == "BoxSet" }.distinctBy { it.id },
+                        )
+                    }
+                }
+                // Servers without their own home rows get the "New in…" rows instead
+                val latest = if (shown.isEmpty()) {
+                    libraries.map { lib -> async { lib to runCatching { jellyfin.latest(lib.id) }.getOrDefault(emptyList()) } }
+                } else {
+                    emptyList()
+                }
                 State(
                     loading = false,
                     resume = resume.await(),
                     nextUp = nextUp.await(),
                     libraries = libraries,
                     latest = latest.map { it.await() }.filter { it.second.isNotEmpty() },
+                    serverRows = serverRows.map { it.await() }.filter { it.items.isNotEmpty() }.distinctBy { it.key },
                 )
             }
                 .onSuccess { new -> mutableState.value = new }
@@ -118,6 +143,16 @@ class EggikuWatchHomeModel(
     companion object {
         const val SIGNED_OUT = "401"
         private val VIDEO_TYPES = setOf("movies", "tvshows", "boxsets", "homevideos", "mixed", "musicvideos")
+
+        // Rows the Watch tab already draws itself, or can't play (live TV)
+        private val SKIPPED_SECTIONS = setOf(
+            "ContinueWatching",
+            "NextUp",
+            "ContinueWatchingNextUp",
+            "MyMedia",
+            "LiveTV",
+            "MyJellyseerrRequests",
+        )
     }
 }
 
@@ -341,6 +376,19 @@ private fun HomeRows(state: EggikuWatchHomeModel.State, padding: PaddingValues) 
                             onClick = { navigator.push(EggikuWatchLibraryScreen(lib.id, lib.name)) },
                             label = { Text(lib.name) },
                         )
+                    }
+                }
+            }
+        }
+        state.serverRows.forEach { row ->
+            item(key = "server-${row.key}") {
+                Row(title = row.title) {
+                    items(row.items, key = { it.id }) { item ->
+                        if (item.isEpisode) {
+                            WatchWideCard(item, 220.dp, onClick = { open(item) })
+                        } else {
+                            WatchPosterCard(item, 120.dp, onClick = { open(item) })
+                        }
                     }
                 }
             }

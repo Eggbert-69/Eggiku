@@ -115,6 +115,20 @@ data class JfItems(
     @SerialName("TotalRecordCount") val totalRecordCount: Int = 0,
 )
 
+/** One row of the server's home screen (Home Screen Sections plugin), e.g. "Marvel Cinematic Universe" */
+@Serializable
+data class JfHomeSection(
+    @SerialName("Section") val section: String,
+    @SerialName("DisplayText") val displayText: String? = null,
+    @SerialName("AdditionalData") val additionalData: String? = null,
+    @SerialName("ViewMode") val viewMode: String? = null,
+)
+
+@Serializable
+data class JfHomeSections(
+    @SerialName("Items") val items: List<JfHomeSection> = emptyList(),
+)
+
 @Serializable
 data class JfMediaStream(
     @SerialName("Index") val index: Int,
