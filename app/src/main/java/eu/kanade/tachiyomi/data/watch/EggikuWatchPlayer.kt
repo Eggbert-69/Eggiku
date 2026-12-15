@@ -158,6 +158,13 @@ object EggikuWatchPlayer {
             // Header on every request to the server: Jellyfin checks the token on video and subtitle files
             http?.setDefaultRequestProperties(mapOf("Authorization" to jellyfin.authHeader()))
             _mode.value = Mode.FULL
+            // Downloaded: play the copy on the phone, no connection needed
+            val local = if (convert) null else EggikuWatchDownloads.localFile(context, item.id)
+            if (local != null) {
+                playLocal(context, exo, item, local, fromStart, startMs)
+                _loading.value = false
+                return@launch
+            }
             try {
                 // Ask for the stream right away; only look the item up again if the card lacked the details
                 val infoLater = async { runCatching { jellyfin.playbackInfo(item.id, preferences.maxBitrate().get(), direct = !convert) } }
@@ -242,6 +249,45 @@ object EggikuWatchPlayer {
                 _loading.value = false
             }
         }
+    }
+
+    private suspend fun playLocal(context: Context, exo: ExoPlayer, item: JfItem, file: java.io.File, fromStart: Boolean, startMs: Long?) {
+        // Fresher watch spot from the server when there's a connection; the saved one otherwise
+        val full = kotlinx.coroutines.withTimeoutOrNull(3_000) { runCatching { jellyfin.item(item.id) }.getOrNull() } ?: item
+        val subtitle = when {
+            full.isEpisode -> listOfNotNull(full.seriesName, full.episodeTag).joinToString(" · ")
+            else -> full.productionYear?.toString()
+        }
+        val mediaItem = MediaItem.Builder()
+            .setMediaId(full.id)
+            .setUri(Uri.fromFile(file))
+            .setMediaMetadata(
+                MediaMetadata.Builder()
+                    .setTitle(full.name)
+                    .setArtist(subtitle)
+                    .build(),
+            )
+            .build()
+        // The server still hears about progress when it can be reached
+        _now.value = Now(item = full, playSessionId = null, mediaSourceId = full.id, transcoding = false)
+        reportedStart = false
+        val start = when {
+            startMs != null -> startMs
+            fromStart -> 0L
+            full.runtimeMs > 0 && full.resumeMs > full.runtimeMs - 120_000 -> 0L
+            else -> full.resumeMs
+        }
+        exo.setMediaItem(mediaItem, start)
+        exo.prepare()
+        exo.playWhenReady = true
+        connectSession(context)
+        startReporting()
+        val next = if (full.isEpisode) {
+            kotlinx.coroutines.withTimeoutOrNull(3_000) { runCatching { jellyfin.nextEpisode(full) }.getOrNull() }
+        } else {
+            null
+        }
+        _now.update { it?.copy(next = next) }
     }
 
     /** Starts again at the same spot, e.g. after changing quality or tapping Try again */

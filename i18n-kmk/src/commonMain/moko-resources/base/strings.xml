@@ -2618,6 +2618,16 @@
     <string name="watch_from_start">From the start</string>
     <string name="watch_play_episode">Play %1$s</string>
     <string name="watch_mark_watched">Mark as watched</string>
+    <string name="watch_download">Download to this phone</string>
+    <string name="watch_download_cancel">Cancel download</string>
+    <string name="watch_downloaded">Downloaded</string>
+    <string name="watch_download_failed">Download failed. Tap to try again</string>
+    <string name="watch_downloads">Downloads</string>
+    <string name="watch_downloads_empty">Nothing downloaded yet. Tap the download button on a movie or episode to watch it without a connection.</string>
+    <string name="watch_download_delete_title">Delete download?</string>
+    <string name="watch_download_delete_text">%1$s will be removed from this phone. You can still stream it from Eggflix.</string>
+    <string name="watch_delete">Delete</string>
+    <string name="watch_cancel">Cancel</string>
     <string name="watch_sort">Sort</string>
     <string name="watch_sort_name">Name</string>
     <string name="watch_sort_added">Recently added</string>

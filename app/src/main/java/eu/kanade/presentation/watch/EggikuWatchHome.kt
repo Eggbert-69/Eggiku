@@ -22,6 +22,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.Search
@@ -184,6 +185,11 @@ fun EggikuWatchHome(model: EggikuWatchHomeModel) {
                                     title = stringResource(KMR.strings.watch_search),
                                     icon = Icons.Outlined.Search,
                                     onClick = { navigator.push(EggikuWatchSearchScreen()) },
+                                ),
+                                AppBar.Action(
+                                    title = stringResource(KMR.strings.watch_downloads),
+                                    icon = Icons.Outlined.Download,
+                                    onClick = { navigator.push(EggikuWatchDownloadsScreen()) },
                                 ),
                                 AppBar.Action(
                                     title = stringResource(KMR.strings.watch_refresh),

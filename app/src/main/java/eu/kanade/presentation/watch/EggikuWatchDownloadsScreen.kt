@@ -1,0 +1,167 @@
+package eu.kanade.presentation.watch
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DownloadDone
+import androidx.compose.material.icons.outlined.Download
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import cafe.adriel.voyager.navigator.LocalNavigator
+import cafe.adriel.voyager.navigator.currentOrThrow
+import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.data.watch.EggikuWatchDownloads
+import eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer
+import eu.kanade.tachiyomi.data.watch.JfItem
+import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.Scaffold
+import tachiyomi.presentation.core.i18n.stringResource
+
+// KMK -->
+
+/** Everything saved to this phone; plays without a connection */
+class EggikuWatchDownloadsScreen : Screen() {
+
+    @Composable
+    override fun Content() {
+        val navigator = LocalNavigator.currentOrThrow
+        val context = LocalContext.current
+        val states by EggikuWatchDownloads.states.collectAsState()
+        val items = remember(states.keys) { EggikuWatchDownloads.list(context) }
+        LaunchedEffect(Unit) { EggikuWatchDownloads.refresh(context) }
+
+        Scaffold(
+            topBar = { scrollBehavior ->
+                AppBar(title = stringResource(KMR.strings.watch_downloads), navigateUp = navigator::pop, scrollBehavior = scrollBehavior)
+            },
+        ) { padding ->
+            if (items.isEmpty()) {
+                Box(
+                    Modifier
+                        .padding(padding)
+                        .fillMaxSize()
+                        .padding(32.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(KMR.strings.watch_downloads_empty),
+                        textAlign = TextAlign.Center,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                return@Scaffold
+            }
+            LazyVerticalGrid(
+                columns = GridCells.Adaptive(118.dp),
+                contentPadding = PaddingValues(
+                    start = 12.dp,
+                    end = 12.dp,
+                    top = padding.calculateTopPadding() + 8.dp,
+                    bottom = padding.calculateBottomPadding() + 16.dp,
+                ),
+            ) {
+                items(items, key = { it.id }) { item ->
+                    Box(Modifier.padding(6.dp)) {
+                        WatchPosterCard(item = item, width = null, onClick = { EggikuWatchPlayer.play(context, item) })
+                        WatchDownloadButton(
+                            item,
+                            Modifier
+                                .align(Alignment.TopStart)
+                                .padding(4.dp)
+                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.75f), CircleShape),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Download / progress / downloaded button for a movie or episode */
+@Composable
+fun WatchDownloadButton(item: JfItem, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val states by EggikuWatchDownloads.states.collectAsState()
+    var confirmDelete by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { EggikuWatchDownloads.refresh(context) }
+    val state = states[item.id]
+    IconButton(
+        onClick = {
+            when (state) {
+                is EggikuWatchDownloads.State.Downloading -> EggikuWatchDownloads.remove(context, item.id)
+                EggikuWatchDownloads.State.Done -> confirmDelete = true
+                else -> EggikuWatchDownloads.start(context, item)
+            }
+        },
+        modifier = modifier,
+    ) {
+        when (state) {
+            is EggikuWatchDownloads.State.Downloading -> Box(contentAlignment = Alignment.Center) {
+                if (state.progress == null) {
+                    CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                } else {
+                    CircularProgressIndicator(progress = { state.progress }, modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                }
+            }
+            EggikuWatchDownloads.State.Done -> Icon(
+                Icons.Filled.DownloadDone,
+                stringResource(KMR.strings.watch_downloaded),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            EggikuWatchDownloads.State.Failed -> Icon(
+                Icons.Outlined.ErrorOutline,
+                stringResource(KMR.strings.watch_download_failed),
+                tint = MaterialTheme.colorScheme.error,
+            )
+            null -> Icon(
+                Icons.Outlined.Download,
+                stringResource(KMR.strings.watch_download),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    if (confirmDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmDelete = false },
+            title = { Text(stringResource(KMR.strings.watch_download_delete_title)) },
+            text = { Text(stringResource(KMR.strings.watch_download_delete_text, item.name)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmDelete = false
+                        EggikuWatchDownloads.remove(context, item.id)
+                    },
+                ) { Text(stringResource(KMR.strings.watch_delete)) }
+            },
+            dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(KMR.strings.watch_cancel)) } },
+        )
+    }
+}
+// KMK <--

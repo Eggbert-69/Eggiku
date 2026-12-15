@@ -271,6 +271,9 @@ private fun Header(item: JfItem, next: JfItem?, onPlay: (fromStart: Boolean) -> 
                     Text(stringResource(KMR.strings.watch_from_start), modifier = Modifier.padding(start = 4.dp))
                 }
             }
+            // KMK -->
+            if (item.isPlayable) WatchDownloadButton(item)
+            // KMK <--
             IconButton(onClick = onToggleWatched) {
                 Icon(
                     if (item.userData?.played == true) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
@@ -338,6 +341,9 @@ private fun EpisodeRow(episode: JfItem, isNext: Boolean, onClick: () -> Unit, on
                 Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+        // KMK -->
+        WatchDownloadButton(episode)
+        // KMK <--
         IconButton(onClick = onToggleWatched) {
             Icon(
                 if (watched) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircle,
