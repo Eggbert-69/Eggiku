@@ -2628,6 +2628,17 @@
     <string name="watch_download_delete_text">%1$s will be removed from this phone. You can still stream it from Eggflix.</string>
     <string name="watch_delete">Delete</string>
     <string name="watch_cancel">Cancel</string>
+    <string name="watch_request_section">Not on Eggflix yet</string>
+    <string name="watch_request_hint">Tap one to ask for it</string>
+    <string name="watch_request_ask">Ask for it</string>
+    <string name="watch_request_ask_rest">Ask for the rest</string>
+    <string name="watch_request_asked">Asked for</string>
+    <string name="watch_request_coming">On its way</string>
+    <string name="watch_request_done">Asked for %1$s</string>
+    <string name="watch_request_failed">Couldn\'t ask for it. Try again later.</string>
+    <string name="watch_request_movie">Movie</string>
+    <string name="watch_request_show">Show</string>
+    <string name="watch_close">Close</string>
     <string name="watch_sort">Sort</string>
     <string name="watch_sort_name">Name</string>
     <string name="watch_sort_added">Recently added</string>

@@ -37,6 +37,9 @@ class EggikuWatchPreferences(
     /** Turn into picture-in-picture when leaving the app during playback */
     fun pictureInPicture() = preferenceStore.getBoolean("eggiku_watch_pip", true)
 
+    /** Sign-in cookie for the server's request page (Seerr). Private: never part of backups. */
+    fun requestsCookie() = preferenceStore.getString(Preference.privateKey("eggiku_watch_requests_cookie"), "")
+
     /** Watch tab in the bottom bar */
     fun showTab() = preferenceStore.getBoolean("eggiku_watch_tab", true)
 

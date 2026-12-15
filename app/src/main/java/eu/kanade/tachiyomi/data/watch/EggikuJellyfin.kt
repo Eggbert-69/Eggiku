@@ -149,6 +149,11 @@ class EggikuJellyfin(
             ),
         )
 
+    /** Approves a Quick Connect code for the signed-in user, the same as typing it in Jellyfin's settings */
+    suspend fun authorizeQuickConnect(code: String) {
+        call("/QuickConnect/Authorize", method = "POST", query = mapOf("code" to code, "userId" to userId))
+    }
+
     fun saveSession(url: String, serverName: String?, auth: JfAuthResult) {
         preferences.serverUrl().set(url.trimEnd('/'))
         preferences.serverName().set(serverName.orEmpty())
@@ -162,6 +167,7 @@ class EggikuJellyfin(
         preferences.accessToken().delete()
         preferences.userId().delete()
         preferences.userName().delete()
+        preferences.requestsCookie().delete()
         itemCache.clear()
         listCache.clear()
     }

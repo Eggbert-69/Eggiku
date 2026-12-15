@@ -50,6 +50,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -73,6 +74,8 @@ import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPreferences
 import eu.kanade.tachiyomi.data.watch.JfItem
+import eu.kanade.tachiyomi.data.watch.SeerrMedia
+import eu.kanade.tachiyomi.data.watch.SeerrResult
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.kmk.KMR
@@ -360,6 +363,9 @@ private fun PosterGrid(
     padding: PaddingValues,
     footer: (@Composable () -> Unit)? = null,
     onEnd: () -> Unit = {},
+    // KMK -->
+    extra: (androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit)? = null,
+    // KMK <--
     onClick: (JfItem) -> Unit,
 ) {
     LazyVerticalGrid(
@@ -378,6 +384,9 @@ private fun PosterGrid(
             if (item.id == items.lastOrNull()?.id) LaunchedEffect(Unit) { onEnd() }
             WatchPosterCard(item, null, onClick = { onClick(item) })
         }
+        // KMK -->
+        extra?.invoke(this)
+        // KMK <--
         if (footer != null) item(span = { GridItemSpan(maxLineSpan) }) { footer() }
     }
 }
@@ -511,6 +520,34 @@ class EggikuWatchSearchScreen : Screen() {
             searching = false
         }
 
+        // KMK -->
+        // Things that aren't on the server yet, so they can be asked for. Only when the server has Seerr.
+        val requests = rememberRequests()
+        var canRequest by remember { mutableStateOf(false) }
+        var askable by remember { mutableStateOf<List<SeerrResult>>(emptyList()) }
+        val statuses = remember { mutableStateMapOf<String, Int>() }
+        var opened by remember { mutableStateOf<SeerrResult?>(null) }
+        LaunchedEffect(Unit) { canRequest = requests.isAvailable() }
+        LaunchedEffect(query, canRequest) {
+            val term = query.trim()
+            if (!canRequest || term.length < 2) {
+                askable = emptyList()
+                return@LaunchedEffect
+            }
+            delay(450)
+            askable = runCatching { requests.search(term) }.getOrDefault(emptyList())
+                .filter { it.status != SeerrMedia.AVAILABLE }
+        }
+        opened?.let { result ->
+            WatchRequestDialog(
+                result = result,
+                status = statuses[result.key] ?: result.status,
+                onStatus = { statuses[result.key] = it },
+                onDismiss = { opened = null },
+            )
+        }
+        // KMK <--
+
         Scaffold(
             topBar = { scrollBehavior ->
                 AppBar(title = stringResource(KMR.strings.watch_search), navigateUp = navigator::pop, scrollBehavior = scrollBehavior)
@@ -540,6 +577,29 @@ class EggikuWatchSearchScreen : Screen() {
                 PosterGrid(
                     items = results,
                     padding = PaddingValues(bottom = padding.calculateBottomPadding()),
+                    // KMK -->
+                    extra = {
+                        if (askable.isNotEmpty()) {
+                            item(span = { GridItemSpan(maxLineSpan) }, key = "request-title") {
+                                Column(Modifier.padding(top = if (results.isEmpty()) 0.dp else 12.dp)) {
+                                    WatchSectionTitle(stringResource(KMR.strings.watch_request_section))
+                                    Text(
+                                        stringResource(KMR.strings.watch_request_hint),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                            items(askable, key = { "request-${it.key}" }) { result ->
+                                WatchRequestCard(
+                                    result = result,
+                                    status = statuses[result.key] ?: result.status,
+                                    onClick = { opened = result },
+                                )
+                            }
+                        }
+                    },
+                    // KMK <--
                     onClick = {
                         if (it.isEpisode) EggikuWatchPlayer.play(context, it) else navigator.push(EggikuWatchItemScreen(it.id))
                     },
