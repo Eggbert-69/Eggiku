@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
@@ -277,15 +278,21 @@ object EggikuWatchPlayer {
         play(context, next, fromStart = true)
     }
 
-    /** Stops the video and puts the player away */
-    fun close() {
+    /** Stops the video and puts the player away; [then] runs once the spot is saved */
+    fun close(then: (() -> Unit)? = null) {
         loadJob?.cancel()
         scope.launch {
-            stopCurrent()
+            // Pause right away so nothing keeps playing while the spot is sent to the server
+            player?.pause()
+            // Don't let a slow connection keep the app alive forever
+            withTimeoutOrNull(4_000) { stopCurrent() }
+            player?.stop()
+            player?.clearMediaItems()
             _now.value = null
             _mode.value = Mode.HIDDEN
             controllerFuture?.let(MediaController::releaseFuture)
             controllerFuture = null
+            then?.invoke()
         }
     }
 

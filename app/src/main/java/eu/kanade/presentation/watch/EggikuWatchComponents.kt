@@ -100,9 +100,17 @@ fun WatchPosterCard(item: JfItem, width: Dp?, onClick: () -> Unit, modifier: Mod
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 6.dp, start = 2.dp, end = 2.dp),
         )
-        item.productionYear?.let {
+        // KMK -->
+        // Episodes say which show and episode they are, since they share the show's cover
+        val subtitle = if (item.isEpisode) {
+            listOfNotNull(item.seriesName, item.episodeTag).joinToString(" · ").ifBlank { null }
+        } else {
+            item.productionYear?.toString()
+        }
+        // KMK <--
+        subtitle?.let {
             Text(
-                it.toString(),
+                it,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 2.dp),

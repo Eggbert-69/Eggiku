@@ -37,12 +37,8 @@ class EggikuWatchService : MediaSessionService() {
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
-        // Swiping the app away stops the video unless it's playing
-        val player = session?.player
-        if (player == null || !player.playWhenReady || player.mediaItemCount == 0) {
-            EggikuWatchPlayer.close()
-            stopSelf()
-        }
+        // Swiping the app away saves your spot on the server and stops the video, even while it's playing
+        EggikuWatchPlayer.close { stopSelf() }
     }
 
     override fun onDestroy() {

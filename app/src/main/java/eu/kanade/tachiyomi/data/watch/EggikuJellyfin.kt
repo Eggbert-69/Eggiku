@@ -5,6 +5,8 @@ import android.os.Build
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.network.NetworkHelper
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -245,17 +247,44 @@ class EggikuJellyfin(
         ),
     ).also { it.items.remember() }
 
-    suspend fun search(term: String): List<JfItem> = get<JfItems>(
-        "/Items",
-        mapOf(
-            "userId" to userId,
-            "searchTerm" to term,
-            "recursive" to true,
-            "includeItemTypes" to "Movie,Series,Episode",
-            "limit" to 40,
-            "fields" to listFields,
-        ),
-    ).items.remember("search:${term.lowercase()}")
+    /**
+     * Shows and movies first, best title match on top. Episodes only show up when the episode's own
+     * title matches, so typing "Rick" gives the show instead of every Rick and Morty episode.
+     */
+    suspend fun search(term: String): List<JfItem> = coroutineScope {
+        fun find(types: String, limit: Int) = async {
+            get<JfItems>(
+                "/Items",
+                mapOf(
+                    "userId" to userId,
+                    "searchTerm" to term,
+                    "recursive" to true,
+                    "includeItemTypes" to types,
+                    "limit" to limit,
+                    "fields" to listFields,
+                ),
+            ).items
+        }
+        val titles = find("Movie,Series", 40)
+        val episodes = find("Episode", 60)
+        val needle = term.trim().lowercase()
+        fun rank(item: JfItem): Int {
+            val name = item.name.lowercase()
+            return when {
+                name == needle -> 0
+                name.startsWith(needle) -> 1
+                name.split(' ', '-', ':', '.').any { it.startsWith(needle) } -> 2
+                needle in name -> 3
+                else -> 4
+            }
+        }
+        val shows = titles.await().sortedBy(::rank)
+        val namedEpisodes = runCatching { episodes.await() }.getOrDefault(emptyList())
+            .filter { needle in it.name.lowercase() }
+            .sortedBy(::rank)
+            .take(12)
+        (shows + namedEpisodes).remember("search:${term.lowercase()}")
+    }
 
     suspend fun item(id: String): JfItem = get<JfItem>("/Items/$id", mapOf("userId" to userId)).also { itemCache[id] = it }
 
