@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import eu.kanade.tachiyomi.data.backup.BackupDecoder
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
+import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupExtensionStore
 import eu.kanade.tachiyomi.data.backup.models.BackupFeed
@@ -18,6 +19,7 @@ import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.PreferenceRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.SavedSearchRestorer
 import eu.kanade.tachiyomi.data.notification.Notifications
+import eu.kanade.tachiyomi.extension.EggikuExtensionRestore
 import eu.kanade.tachiyomi.util.system.createFileInCacheDir
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.coroutineScope
@@ -57,6 +59,10 @@ class BackupRestorer(
      */
     private var sourceMapping: Map<Long, String> = emptyMap()
 
+    // KMK -->
+    private var reinstalledExtensions = 0
+    // KMK <--
+
     suspend fun restore(uri: Uri, options: RestoreOptions) {
         val startTime = System.currentTimeMillis()
 
@@ -72,6 +78,9 @@ class BackupRestorer(
             logFile.parent,
             logFile.name,
             isSync,
+            // KMK -->
+            reinstalledExtensions,
+            // KMK <--
         )
     }
 
@@ -132,6 +141,13 @@ class BackupRestorer(
 
             // TODO: optionally trigger online library + tracker update
         }
+
+        // KMK -->
+        // After repos and settings are back, so the repos can be searched and the installer setting sticks
+        if (options.reinstallExtensions && !isSync) {
+            reinstallExtensions(backup)
+        }
+        // KMK <--
     }
 
     context(scope: CoroutineScope)
@@ -277,6 +293,39 @@ class BackupRestorer(
                 }
             }
     }
+
+    // KMK -->
+    private suspend fun reinstallExtensions(backup: Backup) {
+        val sourceIds = buildSet {
+            backup.backupSources.forEach { add(it.sourceId) }
+            backup.backupManga.forEach { add(it.source) }
+            backup.backupSourcePreferences.forEach { pref ->
+                EggikuExtensionRestore.sourceIdFromPreferenceKey(pref.sourceKey)?.let(::add)
+            }
+        }
+        val result = EggikuExtensionRestore.reinstall(
+            context,
+            wantedPackages = backup.backupExtensions.map { it.pkgName }.toSet(),
+            sourceIds = sourceIds,
+        ) { name, done, total ->
+            with(notifier) {
+                showRestoreProgress(
+                    context.stringResource(KMR.strings.restore_installing_extension, name),
+                    done,
+                    total,
+                    isSync,
+                ).show(Notifications.ID_RESTORE_PROGRESS)
+            }
+        }
+        if (result.reposUnreachable) {
+            errors.add(Date() to context.stringResource(KMR.strings.restore_extensions_repos_unreachable))
+        }
+        result.failed.forEach {
+            errors.add(Date() to context.stringResource(KMR.strings.restore_extension_failed, it))
+        }
+        reinstalledExtensions = result.installed.size
+    }
+    // KMK <--
 
     private fun writeErrorLog(): File {
         try {

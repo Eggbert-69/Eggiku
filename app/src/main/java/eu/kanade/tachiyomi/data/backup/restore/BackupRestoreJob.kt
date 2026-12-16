@@ -13,6 +13,7 @@ import androidx.work.WorkerParameters
 import androidx.work.workDataOf
 import eu.kanade.tachiyomi.data.BackupRestoreStatus
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
+import eu.kanade.tachiyomi.data.backup.EggikuCloudBackup
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.util.system.cancelNotification
 import eu.kanade.tachiyomi.util.system.isRunning
@@ -54,6 +55,11 @@ class BackupRestoreJob(private val context: Context, workerParams: WorkerParamet
 
         return try {
             BackupRestorer(context, notifier, isSync).restore(uri, options)
+            // KMK -->
+            if (inputData.getBoolean(ADOPT_CLOUD_FILE_KEY, false)) {
+                EggikuCloudBackup.adoptRestoredFile(context, uri)
+            }
+            // KMK <--
             Result.success()
         } catch (e: Exception) {
             if (e is CancellationException) {
@@ -94,11 +100,17 @@ class BackupRestoreJob(private val context: Context, workerParams: WorkerParamet
             uri: Uri,
             options: RestoreOptions,
             sync: Boolean = false,
+            // KMK -->
+            adoptCloudFile: Boolean = false,
+            // KMK <--
         ) {
             val inputData = workDataOf(
                 LOCATION_URI_KEY to uri.toString(),
                 SYNC_KEY to sync,
                 OPTIONS_KEY to options.asBooleanArray(),
+                // KMK -->
+                ADOPT_CLOUD_FILE_KEY to adoptCloudFile,
+                // KMK <--
             )
             val request = OneTimeWorkRequestBuilder<BackupRestoreJob>()
                 .addTag(TAG)
@@ -122,3 +134,8 @@ private const val TAG = "BackupRestore"
 private const val LOCATION_URI_KEY = "location_uri" // String
 private const val SYNC_KEY = "sync" // Boolean
 private const val OPTIONS_KEY = "options" // BooleanArray
+
+// KMK -->
+// After restoring, keep copying backups to this same cloud file
+private const val ADOPT_CLOUD_FILE_KEY = "adopt_cloud_file" // Boolean
+// KMK <--

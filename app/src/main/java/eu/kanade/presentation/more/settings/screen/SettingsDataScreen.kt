@@ -398,6 +398,27 @@ object SettingsDataScreen : SearchableSettings {
                 }
             }
         }
+        // The app file goes next to the backup, so a new phone can install Eggiku from Drive
+        val apkUri by backupPreferences.cloudApkUri().collectAsState()
+        val apkVersion by backupPreferences.cloudApkVersion().collectAsState()
+        val pickApkFile = rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument("application/vnd.android.package-archive"),
+        ) { uri ->
+            if (uri == null) return@rememberLauncherForActivityResult
+            val flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, flags)
+            } catch (_: Exception) {
+                // Some providers grant access without persistable permissions
+            }
+            backupPreferences.cloudApkUri().set(uri.toString())
+            scope.launchIO {
+                val copied = EggikuCloudBackup.copyAppIfNeeded(context, force = true)
+                withUIContext {
+                    context.toast(if (copied) KMR.strings.cloud_app_copied else KMR.strings.cloud_app_copy_failed)
+                }
+            }
+        }
         if (showDriveHelp) {
             AlertDialog(
                 onDismissRequest = { showDriveHelp = false },
@@ -492,6 +513,17 @@ object SettingsDataScreen : SearchableSettings {
             )
             add(
                 Preference.PreferenceItem.TextPreference(
+                    title = stringResource(KMR.strings.cloud_app_title),
+                    subtitle = when {
+                        apkUri.isBlank() -> stringResource(KMR.strings.cloud_app_not_set)
+                        apkVersion.isBlank() -> stringResource(KMR.strings.cloud_app_waiting)
+                        else -> stringResource(KMR.strings.cloud_app_set, EggikuCloudBackup.copiedAppVersion().orEmpty())
+                    },
+                    onClick = { pickApkFile.launch("Eggiku.apk") },
+                ),
+            )
+            add(
+                Preference.PreferenceItem.TextPreference(
                     title = stringResource(KMR.strings.cloud_backup_send_drive),
                     subtitle = stringResource(KMR.strings.cloud_backup_send_drive_summary),
                     onClick = {
@@ -551,7 +583,7 @@ object SettingsDataScreen : SearchableSettings {
                                     context.stringResource(KMR.strings.missing_extensions_installing, report.installable.size),
                                 )
                             }
-                            val done = EggikuMissingExtensions.installAll(report.installable)
+                            val done = EggikuMissingExtensions.installAll(context, report.installable)
                             withUIContext {
                                 context.toast(
                                     context.stringResource(

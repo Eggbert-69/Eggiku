@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.data.backup.create.creators.SavedSearchBackupCreator
 import eu.kanade.tachiyomi.data.backup.create.creators.SourcesBackupCreator
 import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
+import eu.kanade.tachiyomi.data.backup.models.BackupExtension
 import eu.kanade.tachiyomi.data.backup.models.BackupExtensionStore
 import eu.kanade.tachiyomi.data.backup.models.BackupFeed
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
@@ -22,6 +23,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BackupSavedSearch
 import eu.kanade.tachiyomi.data.backup.models.BackupSource
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
+import eu.kanade.tachiyomi.extension.ExtensionManager
 import kotlinx.serialization.protobuf.ProtoBuf
 import logcat.LogPriority
 import okio.buffer
@@ -112,6 +114,7 @@ class BackupCreator(
 
                 // KMK -->
                 backupFeeds = backupFeeds(options),
+                backupExtensions = backupExtensions(options),
                 // KMK <--
             )
 
@@ -203,6 +206,17 @@ class BackupCreator(
 
         return extensionStoresBackupCreator()
     }
+
+    // KMK -->
+    /** Installed extensions, so a restore can reinstall them on its own */
+    internal fun backupExtensions(options: BackupOptions): List<BackupExtension> {
+        if (!options.extensionStores) return emptyList()
+
+        return Injekt.get<ExtensionManager>().installedExtensionsNow()
+            .map { BackupExtension(pkgName = it.pkgName, name = it.name) }
+            .sortedBy { it.pkgName }
+    }
+    // KMK <--
 
     fun backupSourcePreferences(options: BackupOptions): List<BackupSourcePreferences> {
         if (!options.sourceSettings) return emptyList()

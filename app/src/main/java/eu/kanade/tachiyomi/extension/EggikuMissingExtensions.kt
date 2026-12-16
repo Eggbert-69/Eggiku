@@ -1,8 +1,7 @@
 package eu.kanade.tachiyomi.extension
 
+import android.content.Context
 import eu.kanade.tachiyomi.extension.model.Extension
-import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.takeWhile
 import tachiyomi.domain.manga.interactor.GetFavorites
 import tachiyomi.domain.source.service.SourceManager
 import uy.kohesive.injekt.Injekt
@@ -39,30 +38,16 @@ object EggikuMissingExtensions {
         } catch (_: Exception) {
             // Offline: use what's cached
         }
-        val available = extensionManager.availableExtensionsFlow.first()
+        val available = extensionManager.availableExtensionsNow()
         val installable = available.filter { ext -> ext.sources.any { it.id in missingIds } }
         val covered = installable.flatMap { ext -> ext.sources.map { it.id } }.toSet()
         return Report(installable, missingIds.count { it !in covered })
     }
 
-    /** Installs one after another; each one may ask the system to confirm. Returns how many finished. */
-    suspend fun installAll(extensions: List<Extension.Available>): Int {
-        val extensionManager = Injekt.get<ExtensionManager>()
-        var installed = 0
-        extensions.forEach { ext ->
-            try {
-                var last: eu.kanade.tachiyomi.extension.model.InstallStep? = null
-                extensionManager.installExtension(ext)
-                    .takeWhile { step ->
-                        last = step
-                        !step.isCompleted()
-                    }
-                    .collect {}
-                if (last == eu.kanade.tachiyomi.extension.model.InstallStep.Installed) installed++
-            } catch (_: Exception) {
-                // Skip this one and carry on
-            }
-        }
+    /** Installs one after another inside Eggiku, so there's no system prompt for each. Returns how many finished. */
+    suspend fun installAll(context: Context, extensions: List<Extension.Available>): Int {
+        val installed = extensions.count { EggikuExtensionRestore.install(context, it) }
+        if (installed > 0) EggikuExtensionRestore.usePrivateInstaller()
         return installed
     }
 }

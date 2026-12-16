@@ -17,5 +17,7 @@ data class Backup(
     // KMK -->
     // Global Popular/Latest feeds
     @ProtoNumber(610) var backupFeeds: List<BackupFeed> = emptyList(),
+    // Eggiku: installed extensions, reinstalled on restore
+    @ProtoNumber(620) var backupExtensions: List<BackupExtension> = emptyList(),
     // KMK <--
 )

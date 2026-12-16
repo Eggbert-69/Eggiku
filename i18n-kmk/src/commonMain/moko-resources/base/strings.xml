@@ -341,7 +341,7 @@
     <string name="backup_reason_other">Something went wrong: %1$s</string>
     <string name="cloud_backup_copy_failed_title">Couldn\'t copy backup to the cloud</string>
     <string name="cloud_backup_restore">Restore from cloud copy</string>
-    <string name="cloud_backup_restore_summary">Restore your library from the copy in the cloud. Afterwards, use Install missing extensions below.</string>
+    <string name="cloud_backup_restore_summary">Restore your library from the copy in the cloud. Your extensions are put back too, no tapping needed.</string>
     <string name="install_missing_extensions">Install missing extensions</string>
     <string name="install_missing_extensions_summary">Installs the extensions your library needs from your extension repos, e.g. after restoring on a new phone</string>
     <string name="missing_extensions_none">All the extensions your library needs are installed</string>
@@ -2723,5 +2723,15 @@
     <string name="watch_account_invite">Message to send them</string>
     <string name="watch_account_change_title">Changing your password later</string>
     <string name="watch_account_change_body">Sign in to Eggflix in a browser, click your profile picture, then Profile → Password. Forgot it? Ask the owner: Dashboard → Users → your name → Password.</string>
-    <string name="watch_copy">Copy</string>    <!-- KMK end -->
+    <string name="watch_copy">Copy</string>
+    <string name="restore_reinstall_extensions">Reinstall my extensions (no tapping)</string>
+    <string name="restore_installing_extension">Installing %1$s</string>
+    <string name="restore_extensions_repos_unreachable">Couldn\'t reach your extension repos, so extensions weren\'t reinstalled. Try Install missing extensions in Settings → Data and storage later.</string>
+    <string name="restore_extension_failed">Couldn\'t reinstall the %1$s extension</string>
+    <string name="cloud_app_title">Also keep the Eggiku app in Google Drive</string>
+    <string name="cloud_app_not_set">Off. Tap to save Eggiku.apk next to your backup, so a new phone can install Eggiku from Drive</string>
+    <string name="cloud_app_waiting">Will copy after the next backup</string>
+    <string name="cloud_app_set">Eggiku %1$s is in your cloud. It\'s updated after each Eggiku update</string>
+    <string name="cloud_app_copied">Copied Eggiku there</string>
+    <string name="cloud_app_copy_failed">Couldn\'t copy Eggiku there</string>    <!-- KMK end -->
 </resources>
