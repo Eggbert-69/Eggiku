@@ -69,6 +69,7 @@ import eu.kanade.tachiyomi.data.watch.EggikuWatchPreferences
 import eu.kanade.tachiyomi.data.watch.JfItem
 import eu.kanade.tachiyomi.util.system.rememberSuperSaver
 import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -109,54 +110,61 @@ class EggikuWatchHomeModel(
         mutableState.update { it.copy(loading = true, error = null) }
         screenModelScope.launch {
             runCatching {
-                val resume = async { jellyfin.resume() }
-                val nextUp = async { jellyfin.nextUp() }
-                val sections = async { jellyfin.homeSections() }
-                val threeD = async { runCatching { jellyfin.threeD() }.getOrDefault(emptyList()) }
-                val newest = async { runCatching { jellyfin.latest(limit = 20) }.getOrDefault(emptyList()) }
-                val libraries = jellyfin.libraries().filter { it.collectionType == null || it.collectionType in VIDEO_TYPES }
-                val shown = sections.await()
-                    ?.filter { it.section !in SKIPPED_SECTIONS && !it.section.startsWith("Discover") && !it.section.startsWith("Upcoming") }
-                    .orEmpty()
-                val serverRows = shown.map { section ->
-                    async {
-                        val items = runCatching { jellyfin.homeSection(section) }.getOrDefault(emptyList())
-                        ServerRow(
-                            key = section.section + ":" + section.additionalData.orEmpty(),
-                            title = section.displayText?.takeIf { it.isNotBlank() } ?: section.section,
-                            items = items.filter { it.isPlayable || it.isSeries || it.type == "BoxSet" }.distinctBy { it.id },
-                        )
+                // KMK -->
+                // A child that fails must come back here, not crash the screen's scope
+                coroutineScope {
+                    // KMK <--
+                    val resume = async { jellyfin.resume() }
+                    val nextUp = async { jellyfin.nextUp() }
+                    val sections = async { jellyfin.homeSections() }
+                    val threeD = async { runCatching { jellyfin.threeD() }.getOrDefault(emptyList()) }
+                    val newest = async { runCatching { jellyfin.latest(limit = 20) }.getOrDefault(emptyList()) }
+                    val libraries = jellyfin.libraries().filter { it.collectionType == null || it.collectionType in VIDEO_TYPES }
+                    val shown = sections.await()
+                        ?.filter { it.section !in SKIPPED_SECTIONS && !it.section.startsWith("Discover") && !it.section.startsWith("Upcoming") }
+                        .orEmpty()
+                    val serverRows = shown.map { section ->
+                        async {
+                            val items = runCatching { jellyfin.homeSection(section) }.getOrDefault(emptyList())
+                            ServerRow(
+                                key = section.section + ":" + section.additionalData.orEmpty(),
+                                title = section.displayText?.takeIf { it.isNotBlank() } ?: section.section,
+                                items = items.filter { it.isPlayable || it.isSeries || it.type == "BoxSet" }.distinctBy { it.id },
+                            )
+                        }
                     }
-                }
-                // Servers without their own home rows get the "New in…" rows instead
-                val latest = if (shown.isEmpty()) {
-                    libraries.map { lib -> async { lib to runCatching { jellyfin.latest(lib.id) }.getOrDefault(emptyList()) } }
-                } else {
-                    emptyList()
-                }
-                val threeDItems = threeD.await()
-                val threeDIds = threeDItems.mapTo(HashSet()) { it.id }
-                fun List<JfItem>.flat() = filter { !it.is3D && it.id !in threeDIds }
-                val resumeItems = resume.await().flat()
-                val featured = (
-                    resumeItems.take(1) +
-                        newest.await().flat().filter { (it.type == "Movie" || it.isSeries) && it.backdropImageTags.isNotEmpty() }
+                    // Servers without their own home rows get the "New in…" rows instead
+                    val latest = if (shown.isEmpty()) {
+                        libraries.map { lib -> async { lib to runCatching { jellyfin.latest(lib.id) }.getOrDefault(emptyList()) } }
+                    } else {
+                        emptyList()
+                    }
+                    val threeDItems = threeD.await()
+                    val threeDIds = threeDItems.mapTo(HashSet()) { it.id }
+                    fun List<JfItem>.flat() = filter { !it.is3D && it.id !in threeDIds }
+                    val resumeItems = resume.await().flat()
+                    val featured = (
+                        resumeItems.take(1) +
+                            newest.await().flat().filter { (it.type == "Movie" || it.isSeries) && it.backdropImageTags.isNotEmpty() }
+                        )
+                        .distinctBy { it.id }
+                        .take(FEATURED)
+                    State(
+                        loading = false,
+                        featured = featured,
+                        resume = resumeItems,
+                        nextUp = nextUp.await().flat(),
+                        libraries = libraries,
+                        latest = latest.map { it.await() }.map { (lib, items) -> lib to items.flat() }.filter { it.second.isNotEmpty() },
+                        serverRows = serverRows.map { it.await() }
+                            .map { it.copy(items = it.items.flat()) }
+                            .filter { it.items.isNotEmpty() }
+                            .distinctBy { it.key },
+                        threeD = threeDItems,
                     )
-                    .distinctBy { it.id }
-                    .take(FEATURED)
-                State(
-                    loading = false,
-                    featured = featured,
-                    resume = resumeItems,
-                    nextUp = nextUp.await().flat(),
-                    libraries = libraries,
-                    latest = latest.map { it.await() }.map { (lib, items) -> lib to items.flat() }.filter { it.second.isNotEmpty() },
-                    serverRows = serverRows.map { it.await() }
-                        .map { it.copy(items = it.items.flat()) }
-                        .filter { it.items.isNotEmpty() }
-                        .distinctBy { it.key },
-                    threeD = threeDItems,
-                )
+                    // KMK -->
+                }
+                // KMK <--
             }
                 .onSuccess { new -> mutableState.value = new }
                 .onFailure { e ->
