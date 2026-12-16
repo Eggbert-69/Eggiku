@@ -92,6 +92,10 @@
         <item quantity="one">Reinstalled %d extension</item>
         <item quantity="other">Reinstalled %d extensions</item>
     </plurals>
+    <plurals name="eggflix_oculus_card">
+        <item quantity="one">%d 3D movie, kept out of the other rows</item>
+        <item quantity="other">%d 3D movies, kept out of the other rows</item>
+    </plurals>
     <plurals name="ext_auto_updated">
         <item quantity="one">Updated %d extension</item>
         <item quantity="other">Updated %d extensions</item>

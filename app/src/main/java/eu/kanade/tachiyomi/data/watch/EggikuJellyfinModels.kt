@@ -80,6 +80,42 @@ data class JfItem(
             THREE_D.containsMatchIn(path.orEmpty()) ||
             THREE_D.containsMatchIn(name)
 
+    /** How a 3D movie packs its two pictures: "SBS" (side by side), "OU" (top and bottom) or "MVC" */
+    val threeDKind: String?
+        get() = when {
+            video3DFormat?.contains("SideBySide") == true -> "SBS"
+            video3DFormat?.contains("TopAndBottom") == true -> "OU"
+            video3DFormat == "MVC" -> "MVC"
+            !is3D -> null
+            OU.containsMatchIn(path.orEmpty() + " " + name) -> "OU"
+            else -> "SBS"
+        }
+
+    /** "4K", "1080p", "720p" or "SD" for movies and episodes, from the video's size or else its file name */
+    val resolution: String?
+        get() {
+            if (!isPlayable) return null
+            // A full side-by-side (or top-and-bottom) 3D file holds two whole pictures in one frame
+            val w = (width ?: 0) / (if (video3DFormat == "FullSideBySide") 2 else 1)
+            val h = (height ?: 0) / (if (video3DFormat == "FullTopAndBottom") 2 else 1)
+            if (w > 0 || h > 0) {
+                val size = maxOf(w, h * 16 / 9)
+                return when {
+                    size >= 3000 -> "4K"
+                    size >= 1700 -> "1080p"
+                    size >= 1100 -> "720p"
+                    else -> "SD"
+                }
+            }
+            val text = path.orEmpty() + " " + name
+            return when {
+                UHD.containsMatchIn(text) -> "4K"
+                FULL_HD.containsMatchIn(text) -> "1080p"
+                HD.containsMatchIn(text) -> "720p"
+                else -> null
+            }
+        }
+
     val isEpisode get() = type == "Episode"
     val isSeries get() = type == "Series"
     val isSeason get() = type == "Season"
@@ -106,6 +142,10 @@ data class JfItem(
     companion object {
         const val TICKS_PER_MS = 10_000L
         private val THREE_D = Regex("""(?i)(^|[\\/ ._\-\[(])3D([\\/ ._\-\])]|$)""")
+        private val OU = Regex("""(?i)(^|[\\/ ._\-\[(])(H?OU|H?TAB|TopAndBottom)([\\/ ._\-\])]|$)""")
+        private val UHD = Regex("""(?i)(2160p|\b4K\b|\bUHD\b)""")
+        private val FULL_HD = Regex("""(?i)1080[pi]""")
+        private val HD = Regex("""(?i)720p""")
     }
 }
 

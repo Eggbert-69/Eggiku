@@ -81,8 +81,16 @@ import uy.kohesive.injekt.api.get
  */
 class EggikuWatchSetupScreen : Screen() {
 
+    // KMK -->
+    // Opened from EggFlix, so it keeps EggFlix's look
     @Composable
     override fun Content() {
+        EggflixTheme { Body() }
+    }
+
+    @Composable
+    private fun Body() {
+        // KMK <--
         val navigator = LocalNavigator.currentOrThrow
         Scaffold(
             topBar = { scrollBehavior ->

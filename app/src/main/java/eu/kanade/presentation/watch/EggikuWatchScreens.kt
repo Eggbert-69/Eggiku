@@ -91,8 +91,16 @@ import tachiyomi.presentation.core.util.collectAsState as collectPrefAsState
 /** A movie or show page: play, resume, seasons and episodes */
 class EggikuWatchItemScreen(private val itemId: String) : Screen() {
 
+    // KMK -->
+    // Opened from EggFlix, so it keeps EggFlix's look
     @Composable
     override fun Content() {
+        EggflixTheme { Body() }
+    }
+
+    @Composable
+    private fun Body() {
+        // KMK <--
         val navigator = LocalNavigator.currentOrThrow
         val context = LocalContext.current
         val jellyfin = rememberJellyfin()
@@ -394,8 +402,16 @@ private fun PosterGrid(
 /** Everything in one library, sorted how you like, loaded a page at a time */
 class EggikuWatchLibraryScreen(private val libraryId: String, private val name: String) : Screen() {
 
+    // KMK -->
+    // Opened from EggFlix, so it keeps EggFlix's look
     @Composable
     override fun Content() {
+        EggflixTheme { Body() }
+    }
+
+    @Composable
+    private fun Body() {
+        // KMK <--
         val navigator = LocalNavigator.currentOrThrow
         val jellyfin = rememberJellyfin()
         val scope = rememberCoroutineScope()
@@ -409,9 +425,16 @@ class EggikuWatchLibraryScreen(private val libraryId: String, private val name: 
             if (loading || items.size >= total) return
             loading = true
             scope.launch {
-                runCatching { jellyfin.items(libraryId, startIndex = items.size, sortBy = sort.by, sortOrder = sort.order) }
+                // KMK -->
+                // 3D movies live on EggFlix's Oculus shelf, not here
+                runCatching { jellyfin.items(libraryId, startIndex = items.size, sortBy = sort.by, sortOrder = sort.order, hide3D = true) }
+                    // KMK <--
                     .onSuccess {
-                        items.addAll(it.items.filter { new -> items.none { old -> old.id == new.id } })
+                        items.addAll(
+                            it.items.filter { new ->
+                                /* KMK --> */!new.is3D && /* KMK <-- */items.none { old -> old.id == new.id }
+                            },
+                        )
                         total = it.totalRecordCount
                     }
                     .onFailure { total = items.size }
@@ -487,8 +510,16 @@ class EggikuWatchLibraryScreen(private val libraryId: String, private val name: 
 /** Search across movies, shows and episodes */
 class EggikuWatchSearchScreen : Screen() {
 
+    // KMK -->
+    // Opened from EggFlix, so it keeps EggFlix's look
     @Composable
     override fun Content() {
+        EggflixTheme { Body() }
+    }
+
+    @Composable
+    private fun Body() {
+        // KMK <--
         val navigator = LocalNavigator.currentOrThrow
         val context = LocalContext.current
         val jellyfin = rememberJellyfin()

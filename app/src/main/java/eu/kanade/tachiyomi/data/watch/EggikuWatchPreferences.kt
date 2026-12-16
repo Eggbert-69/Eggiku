@@ -40,7 +40,7 @@ class EggikuWatchPreferences(
     /** Sign-in cookie for the server's request page (Seerr). Private: never part of backups. */
     fun requestsCookie() = preferenceStore.getString(Preference.privateKey("eggiku_watch_requests_cookie"), "")
 
-    /** Watch tab in the bottom bar */
+    /** The EggFlix button at the top of the library (it was the Watch tab before EggFlix mode) */
     fun showTab() = preferenceStore.getBoolean("eggiku_watch_tab", true)
 
     companion object {

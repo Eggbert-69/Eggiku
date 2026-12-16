@@ -174,7 +174,7 @@ class EggikuJellyfin(
 
     // ---- browsing
 
-    private val listFields = "Overview,ProductionYear,Genres,PrimaryImageAspectRatio,ChildCount,RecursiveItemCount,Path"
+    private val listFields = "Overview,ProductionYear,Genres,PrimaryImageAspectRatio,ChildCount,RecursiveItemCount,Path,Width,Height"
 
     // Everything seen in a list is kept, so opening a movie or show draws right away while it refreshes
     private val itemCache = java.util.concurrent.ConcurrentHashMap<String, JfItem>()
@@ -232,18 +232,22 @@ class EggikuJellyfin(
     ).items.remember()
 
     suspend fun items(
-        parentId: String,
+        parentId: String?,
         startIndex: Int = 0,
         limit: Int = 60,
         sortBy: String = "SortName",
         sortOrder: String = "Ascending",
+        types: String = "Movie,Series,BoxSet,Video",
+        // EggFlix leaves 3D movies out of everything but the Oculus shelf
+        hide3D: Boolean = false,
     ): JfItems = get<JfItems>(
         "/Items",
         mapOf(
             "userId" to userId,
             "parentId" to parentId,
             "recursive" to true,
-            "includeItemTypes" to "Movie,Series,BoxSet,Video",
+            "is3D" to (if (hide3D) false else null),
+            "includeItemTypes" to types,
             "sortBy" to sortBy,
             "sortOrder" to sortOrder,
             "startIndex" to startIndex,
@@ -252,6 +256,35 @@ class EggikuJellyfin(
             "enableTotalRecordCount" to true,
         ),
     ).also { it.items.remember() }
+
+    /**
+     * Every 3D movie: the ones Jellyfin knows are 3D, plus ones only their name gives away
+     * ("Avatar 3D", "Gravity.HSBS")
+     */
+    suspend fun threeD(): List<JfItem> = coroutineScope {
+        fun find(extra: Map<String, Any?>) = async {
+            runCatching {
+                get<JfItems>(
+                    "/Items",
+                    mapOf(
+                        "userId" to userId,
+                        "recursive" to true,
+                        "includeItemTypes" to "Movie,Video",
+                        "sortBy" to "SortName",
+                        "limit" to 300,
+                        "fields" to listFields,
+                    ) + extra,
+                ).items
+            }
+        }
+        val flagged = find(mapOf("is3D" to true))
+        val named = find(mapOf("searchTerm" to "3D"))
+        val flaggedItems = flagged.await().getOrThrow()
+        (flaggedItems + named.await().getOrDefault(emptyList()).filter { it.is3D })
+            .distinctBy { it.id }
+            .sortedBy { it.name.lowercase() }
+            .remember("3d")
+    }
 
     /**
      * Shows and movies first, best title match on top. Episodes only show up when the episode's own

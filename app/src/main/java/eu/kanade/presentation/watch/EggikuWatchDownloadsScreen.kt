@@ -49,8 +49,16 @@ import tachiyomi.presentation.core.i18n.stringResource
 /** Everything saved to this phone; plays without a connection */
 class EggikuWatchDownloadsScreen : Screen() {
 
+    // KMK -->
+    // Opened from EggFlix, so it keeps EggFlix's look
     @Composable
     override fun Content() {
+        EggflixTheme { Body() }
+    }
+
+    @Composable
+    private fun Body() {
+        // KMK <--
         val navigator = LocalNavigator.currentOrThrow
         val context = LocalContext.current
         val states by EggikuWatchDownloads.states.collectAsState()

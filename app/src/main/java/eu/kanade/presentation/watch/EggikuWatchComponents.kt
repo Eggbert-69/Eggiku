@@ -51,7 +51,16 @@ internal fun rememberJellyfin(): EggikuJellyfin = remember { Injekt.get() }
 
 /** A poster: movies and shows */
 @Composable
-fun WatchPosterCard(item: JfItem, width: Dp?, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun WatchPosterCard(
+    item: JfItem,
+    width: Dp?,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    // KMK -->
+    // The Oculus shelf is all 3D already, so it shows a small "3D side by side" pill instead
+    stamp3D: Boolean = true,
+    // KMK <--
+) {
     val jellyfin = rememberJellyfin()
     Column(
         modifier = modifier
@@ -67,7 +76,10 @@ fun WatchPosterCard(item: JfItem, width: Dp?, onClick: () -> Unit, modifier: Mod
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         ) {
             WatchImage(jellyfin.posterUrl(item, 360))
-            if (item.is3D) Watch3DLabel()
+            // KMK -->
+            if (item.is3D && stamp3D) Watch3DLabel()
+            CardBadges(item, show3DKind = item.is3D && !stamp3D, modifier = Modifier.align(Alignment.TopStart))
+            // KMK <--
             val unwatched = item.userData?.unplayedItemCount ?: 0
             when {
                 item.userData?.played == true -> Icon(
@@ -138,6 +150,9 @@ fun WatchWideCard(item: JfItem, width: Dp, onClick: () -> Unit, modifier: Modifi
         ) {
             WatchImage(jellyfin.wideUrl(item, 520))
             if (item.is3D) Watch3DLabel()
+            // KMK -->
+            CardBadges(item, show3DKind = false, modifier = Modifier.align(Alignment.TopStart))
+            // KMK <--
             ProgressLine(item.progress.takeIf { it > 0.01f }, Modifier.align(Alignment.BottomCenter))
         }
         Text(
@@ -160,6 +175,20 @@ fun WatchWideCard(item: JfItem, width: Dp, onClick: () -> Unit, modifier: Modifi
         }
     }
 }
+
+// KMK -->
+/** EggFlix: the video's resolution (and for 3D movies, how it's packed) in the corner of a card */
+@Composable
+private fun CardBadges(item: JfItem, show3DKind: Boolean, modifier: Modifier = Modifier) {
+    val resolution = item.resolution
+    val kind = item.threeDKind.takeIf { show3DKind }
+    if (resolution == null && kind == null) return
+    Row(modifier.padding(6.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
+        if (kind != null) EggflixBadge("3D " + kind, EggflixColors.Oculus, filled = true)
+        if (resolution != null) EggflixBadge(resolution, resolutionColor(resolution))
+    }
+}
+// KMK <--
 
 /**
  * A huge "3D" stamped across the cover of 3D movies, in the red and cyan of 3D glasses.
