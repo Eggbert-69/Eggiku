@@ -215,11 +215,12 @@ class EggikuMissionControlWidget : GlanceAppWidget() {
         data.fresh.take(EggikuMissionControlWidgetData.MAX_POSTERS).mapNotNull { f ->
             val file = EggikuMissionControlWidgetData.posterFile(context, f.id)
             if (!file.exists()) return@mapNotNull null
-            val options = BitmapFactory.Options().apply { inSampleSize = 1 }
+            // 16-bit pixels halve what the launcher has to be sent
+            val options = BitmapFactory.Options().apply { inPreferredConfig = Bitmap.Config.RGB_565 }
             BitmapFactory.decodeFile(file.path, options)?.let { bmp ->
                 // Keep RemoteViews small: about 120 x 180 pixels each is plenty
-                val scaled = if (bmp.width > 160) {
-                    Bitmap.createScaledBitmap(bmp, 160, (bmp.height * 160f / bmp.width).roundToInt(), true)
+                val scaled = if (bmp.width > POSTER_PX) {
+                    Bitmap.createScaledBitmap(bmp, POSTER_PX, (bmp.height * POSTER_PX.toFloat() / bmp.width).roundToInt(), true)
                 } else {
                     bmp
                 }
@@ -244,19 +245,18 @@ class EggikuMissionControlWidget : GlanceAppWidget() {
                 )
                 return@Column
             }
-            Spacer(GlanceModifier.height(8.dp))
+            // Glance draws at most 10 children per Row/Column, so each section is one Column
             Tiles(data)
             if (size.height >= 230.dp) {
-                Spacer(GlanceModifier.height(8.dp))
-                Downloading(data)
+                Column(modifier = GlanceModifier.fillMaxWidth().padding(top = 8.dp)) { Downloading(data) }
             }
             if (size.height >= 290.dp) {
-                Spacer(GlanceModifier.height(8.dp))
-                Drives(data, wide = size.width >= 300.dp)
+                Column(modifier = GlanceModifier.fillMaxWidth().padding(top = 8.dp)) {
+                    Drives(data, wide = size.width >= 300.dp)
+                }
             }
             if (size.height >= 360.dp && data.fresh.isNotEmpty()) {
-                Spacer(GlanceModifier.height(8.dp))
-                Fresh(data, posters, size)
+                Column(modifier = GlanceModifier.fillMaxWidth().padding(top = 8.dp)) { Fresh(data, posters, size) }
             }
         }
     }
@@ -300,7 +300,7 @@ class EggikuMissionControlWidget : GlanceAppWidget() {
 
     @Composable
     private fun Tiles(data: McData) {
-        Row(modifier = GlanceModifier.fillMaxWidth()) {
+        Row(modifier = GlanceModifier.fillMaxWidth().padding(top = 8.dp)) {
             Tile(GlanceModifier.defaultWeight()) {
                 Text(stringResource(KMR.strings.mc_queue).uppercase(), style = label(10.sp))
                 Text("${data.queueTotal}", style = big())
@@ -345,7 +345,8 @@ class EggikuMissionControlWidget : GlanceAppWidget() {
 
     @Composable
     private fun Meter(name: String, value: Int?, color: Color, hot: Boolean = false) {
-        Row(modifier = GlanceModifier.fillMaxWidth()) {
+        // Two children per meter: the PC tile stays at 7 of Glance's 10
+        Row(modifier = GlanceModifier.fillMaxWidth().padding(top = 2.dp)) {
             Text(name, style = small(if (hot) Mc.Bad else Mc.Text), modifier = GlanceModifier.defaultWeight(), maxLines = 1)
             Text(
                 value?.let { "$it%" } ?: "–",
@@ -363,7 +364,6 @@ class EggikuMissionControlWidget : GlanceAppWidget() {
             backgroundColor = c(Mc.Track),
             modifier = GlanceModifier.fillMaxWidth().height(4.dp),
         )
-        Spacer(GlanceModifier.height(2.dp))
     }
 
     @Composable
@@ -463,8 +463,7 @@ class EggikuMissionControlWidget : GlanceAppWidget() {
         val ageNow = (System.currentTimeMillis() - data.fetched) / 1000
         Row(modifier = GlanceModifier.fillMaxWidth()) {
             data.fresh.take(count).forEachIndexed { i, f ->
-                if (i > 0) Spacer(GlanceModifier.width(gap))
-                Column(modifier = GlanceModifier.width(posterWidth)) {
+                Column(modifier = GlanceModifier.width(posterWidth + if (i > 0) gap else 0.dp).padding(start = if (i > 0) gap else 0.dp)) {
                     val bmp = posters[f.id]
                     if (bmp != null) {
                         Image(
@@ -517,6 +516,8 @@ class EggikuMissionControlWidget : GlanceAppWidget() {
     companion object {
         /** MainActivity opens EggFlix's Server page for this */
         const val ACTION_OPEN = "app.eggiku.MISSION_CONTROL"
+
+        private const val POSTER_PX = 140
 
         fun speed(bytesPerSecond: Long): String = when {
             bytesPerSecond >= 1_000_000 -> "%.1f MB/s".format(bytesPerSecond / 1_000_000.0)
