@@ -51,15 +51,16 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
+import dev.icerock.moko.resources.PluralsResource
+import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import org.json.JSONObject
 import tachiyomi.core.common.Constants
+import tachiyomi.core.common.i18n.pluralStringResource
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.i18n.kmk.KMR
-import tachiyomi.presentation.core.i18n.pluralStringResource
-import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.widget.R
 import tachiyomi.presentation.widget.components.LockedWidget
 import uy.kohesive.injekt.Injekt
@@ -102,6 +103,19 @@ private object Mc {
 }
 
 private fun c(color: Color) = ColorProvider(color)
+
+// Glance has its own LocalContext; the app's Compose string helpers read Compose UI's, which a
+// home-screen widget doesn't have ("CompositionLocal LocalContext not present")
+@Composable
+private fun stringResource(resource: StringResource): String = LocalContext.current.stringResource(resource)
+
+@Composable
+private fun stringResource(resource: StringResource, vararg args: Any): String =
+    LocalContext.current.stringResource(resource, *args)
+
+@Composable
+private fun pluralStringResource(resource: PluralsResource, count: Int, vararg args: Any): String =
+    LocalContext.current.pluralStringResource(resource, count, *args)
 
 /** What one summary.json holds, already turned into what the widget shows */
 private class McData(
