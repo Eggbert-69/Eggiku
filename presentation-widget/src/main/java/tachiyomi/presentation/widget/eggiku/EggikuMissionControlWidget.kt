@@ -1,11 +1,13 @@
 package tachiyomi.presentation.widget.eggiku
 
 import android.app.Application
+import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.text.format.DateFormat
+import android.widget.RemoteViews
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.DpSize
@@ -52,11 +54,13 @@ import androidx.glance.unit.ColorProvider
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import org.json.JSONObject
 import tachiyomi.core.common.Constants
+import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
+import tachiyomi.presentation.widget.R
 import tachiyomi.presentation.widget.components.LockedWidget
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -143,6 +147,29 @@ class EggikuMissionControlWidget : GlanceAppWidget() {
             }
             Content(container, data, posters)
         }
+    }
+
+    /**
+     * Glance's own error screen only says "Can't show content". Show what actually went wrong
+     * (and keep the full trace next to the summary) so it can be fixed without a cable.
+     */
+    override fun onCompositionError(context: Context, glanceId: GlanceId, appWidgetId: Int, throwable: Throwable) {
+        runCatching {
+            EggikuMissionControlWidgetData.dir(context).mkdirs()
+            File(EggikuMissionControlWidgetData.dir(context), "widget_error.txt").writeText(throwable.stackTraceToString())
+        }
+        val text = buildString {
+            append(context.stringResource(KMR.strings.mc_name)).append("\n\n")
+            append(throwable.javaClass.simpleName)
+            throwable.message?.let { append(": ").append(it.take(400)) }
+            generateSequence(throwable.cause) { it.cause }.take(2).forEach { cause ->
+                append("\n\n").append(cause.javaClass.simpleName)
+                cause.message?.let { append(": ").append(it.take(200)) }
+            }
+        }
+        val views = RemoteViews(context.packageName, R.layout.eggiku_mc_error)
+        views.setTextViewText(R.id.mc_error_text, text)
+        AppWidgetManager.getInstance(context).updateAppWidget(appWidgetId, views)
     }
 
     private fun read(context: Context): McData? {
