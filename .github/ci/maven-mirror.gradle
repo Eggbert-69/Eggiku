@@ -1,0 +1,34 @@
+// Eggiku CI: look in Google's copy of Maven Central before Maven Central itself.
+// Maven Central often answers "429 Too Many Requests" to GitHub's shared runners, and Gradle
+// then turns that repository off for the rest of the build. Anything the mirror doesn't have
+// still comes from the usual repositories. Copied to ~/.gradle/init.d by eggiku_build.yml.
+
+def mirrorUrl = 'https://maven-central.storage-download.googleapis.com/maven2/'
+
+def putMirrorFirst = { RepositoryHandler repos ->
+    def mirror = repos.maven {
+        name = 'MavenCentralGoogleMirror'
+        url = mirrorUrl
+    }
+    repos.remove(mirror)
+    repos.addFirst(mirror)
+}
+
+beforeSettings { settings ->
+    // Plugins: the mirror, then the plugin portal (adding any repository replaces the default portal)
+    settings.pluginManagement.repositories { repos ->
+        putMirrorFirst(repos)
+        repos.gradlePluginPortal()
+    }
+}
+
+settingsEvaluated { settings ->
+    putMirrorFirst(settings.dependencyResolutionManagement.repositories)
+}
+
+// buildSrc declares its repositories per project; the main build forbids that, so only touch buildSrc
+allprojects { project ->
+    if (project.rootProject.projectDir.name == 'buildSrc') {
+        putMirrorFirst(project.repositories)
+    }
+}

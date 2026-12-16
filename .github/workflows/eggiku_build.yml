@@ -42,17 +42,23 @@ jobs:
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6
+        with:
+          # The cache is only written from master by default, and this workflow never builds
+          # master, so every build downloaded everything again. Let every branch save it.
+          cache-read-only: false
 
       # Maven Central sometimes answers "429 Too Many Requests" to GitHub's shared runners.
-      # Gradle retries that itself, but only 3 times within a second, so give it more tries and
-      # a longer backoff, and let each Gradle step start over (2 minutes later, up to 3 times)
-      # when it still failed on a download. Real format/compile errors fail straight away.
+      # Download from Google's mirror of it first, give Gradle a few more tries with a backoff,
+      # and let each Gradle step start over (2 minutes later, up to 3 times) when it still
+      # failed on a download. Real format/compile errors fail straight away.
       - name: Retry downloads
         run: |
-          mkdir -p ~/.gradle
+          mkdir -p ~/.gradle/init.d
+          # Google's copy of Maven Central first (see the file for why)
+          cp .github/ci/maven-mirror.gradle ~/.gradle/init.d/
           cat >> ~/.gradle/gradle.properties <<'PROPS'
-          systemProp.org.gradle.internal.repository.max.tentatives=8
-          systemProp.org.gradle.internal.repository.initial.backoff=3000
+          systemProp.org.gradle.internal.repository.max.tentatives=5
+          systemProp.org.gradle.internal.repository.initial.backoff=2000
           PROPS
           cat > "$RUNNER_TEMP/gradle-retry" <<'SH'
           #!/usr/bin/env bash
