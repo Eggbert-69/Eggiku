@@ -149,6 +149,13 @@ class EggikuJellyfin(
             ),
         )
 
+    /** Whether the signed-in account is one of the server's administrators */
+    suspend fun isAdmin(): Boolean {
+        val me = json.parseToJsonElement(call("/Users/Me")) as? JsonObject ?: return false
+        val policy = me["Policy"] as? JsonObject ?: return false
+        return (policy["IsAdministrator"] as? kotlinx.serialization.json.JsonPrimitive)?.content == "true"
+    }
+
     /** Approves a Quick Connect code for the signed-in user, the same as typing it in Jellyfin's settings */
     suspend fun authorizeQuickConnect(code: String) {
         call("/QuickConnect/Authorize", method = "POST", query = mapOf("code" to code, "userId" to userId))

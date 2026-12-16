@@ -678,6 +678,7 @@ class MainActivity : BaseActivity() {
                     EggikuCookTimer.checkDue(context)
                     EggikuSmartDownloads.setup(context)
                     EggikuExtensionAutoUpdate.setup(context)
+                    eu.kanade.tachiyomi.data.watch.EggikuMissionControl.setup(context)
                 } catch (e: Exception) {
                     logcat(LogPriority.ERROR, e)
                 }
@@ -806,6 +807,13 @@ class MainActivity : BaseActivity() {
 
         // KMK -->
         if (EggikuOpen.handle(intent, navigator)) {
+            ready = true
+            return true
+        }
+        if (intent.action == tachiyomi.presentation.widget.eggiku.EggikuMissionControlWidget.ACTION_OPEN) {
+            navigator.popUntilRoot()
+            navigator.push(eu.kanade.presentation.watch.EggflixScreen())
+            navigator.push(eu.kanade.presentation.watch.EggikuMissionControlScreen())
             ready = true
             return true
         }

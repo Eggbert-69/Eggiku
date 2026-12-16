@@ -132,4 +132,12 @@
         <item quantity="one">%d play</item>
         <item quantity="other">%d plays</item>
     </plurals>
+    <plurals name="mc_waiting">
+        <item quantity="one">%d waiting</item>
+        <item quantity="other">%d waiting</item>
+    </plurals>
+    <plurals name="mc_eps">
+        <item quantity="one">%d ep</item>
+        <item quantity="other">%d eps</item>
+    </plurals>
 </resources>

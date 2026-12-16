@@ -52,6 +52,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -680,6 +681,19 @@ fun EggikuWatchSettingsDialog(onDismiss: () -> Unit) {
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.padding(vertical = 4.dp),
                 )
+                // KMK -->
+                val admin by produceState(
+                    eu.kanade.tachiyomi.data.watch.EggikuMissionControl.admin().get(),
+                ) { value = eu.kanade.tachiyomi.data.watch.EggikuMissionControl.refreshAdmin() }
+                if (admin || eu.kanade.tachiyomi.data.watch.EggikuMissionControl.isPaired) {
+                    OutlinedButton(
+                        onClick = {
+                            onDismiss()
+                            navigator.push(EggikuMissionControlScreen())
+                        },
+                    ) { Text(stringResource(KMR.strings.mc_open_server)) }
+                }
+                // KMK <--
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedButton(
                         onClick = {
