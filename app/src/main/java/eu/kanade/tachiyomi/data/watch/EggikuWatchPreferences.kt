@@ -34,6 +34,12 @@ class EggikuWatchPreferences(
     /** Start the next episode by itself when one ends */
     fun autoPlayNext() = preferenceStore.getBoolean("eggiku_watch_autoplay_next", true)
 
+    /** Audio language every video starts in when it has it ("jpn", "eng"...); empty = each video's default */
+    fun audioLanguage() = preferenceStore.getString("eggiku_watch_audio_language", "")
+
+    /** Subtitles every video starts with: empty = each video's default, "off", or a language */
+    fun subtitleChoice() = preferenceStore.getString("eggiku_watch_subtitles", "")
+
     /** Turn into picture-in-picture when leaving the app during playback */
     fun pictureInPicture() = preferenceStore.getBoolean("eggiku_watch_pip", true)
 

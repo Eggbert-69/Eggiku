@@ -103,6 +103,7 @@ import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPreferences
+import eu.kanade.tachiyomi.data.watch.EggikuWatchStreams
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.kmk.KMR
@@ -776,11 +777,23 @@ private fun TracksPanel(player: Player, onDismiss: () -> Unit) {
     val subtitlesOff = player.trackSelectionParameters.disabledTrackTypes.contains(C.TRACK_TYPE_TEXT) ||
         text.none { it.isSelected }
 
+    // KMK -->
+    val preferences = remember { Injekt.get<EggikuWatchPreferences>() }
+    // KMK <--
+
     fun pick(group: Tracks.Group, index: Int) {
         player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(group.type, false)
             .setOverrideForType(TrackSelectionOverride(group.mediaTrackGroup, index))
             .build()
+        // KMK -->
+        // Remembered for the next shows too, like the pickers on the title page
+        val language = EggikuWatchStreams.normalize(group.getTrackFormat(index).language).orEmpty()
+        when (group.type) {
+            C.TRACK_TYPE_AUDIO -> preferences.audioLanguage().set(language)
+            C.TRACK_TYPE_TEXT -> preferences.subtitleChoice().set(language)
+        }
+        // KMK <--
         onDismiss()
     }
 
@@ -796,6 +809,9 @@ private fun TracksPanel(player: Player, onDismiss: () -> Unit) {
             player.trackSelectionParameters = player.trackSelectionParameters.buildUpon()
                 .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, true)
                 .build()
+            // KMK -->
+            preferences.subtitleChoice().set(EggikuWatchStreams.SUBTITLES_OFF)
+            // KMK <--
             onDismiss()
         }
         text.forEach { group ->

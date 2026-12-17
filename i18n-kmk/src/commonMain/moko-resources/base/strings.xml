@@ -2651,6 +2651,8 @@
     <string name="watch_audio">Audio</string>
     <string name="watch_subtitles">Subtitles</string>
     <string name="watch_subtitles_off">Off</string>
+    <string name="watch_video">Video</string>
+    <string name="watch_streams_remembered">Your pick is kept for other shows and movies</string>
     <string name="watch_quality">Quality</string>
     <string name="watch_quality_original">Original (best)</string>
     <string name="watch_quality_hint">Original plays the file as it is. Pick a lower one if the video keeps stopping to load on a slow connection.</string>
