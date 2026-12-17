@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -39,7 +40,9 @@ object EggikuWatchDownloads {
         ignoreUnknownKeys = true
         explicitNulls = false
     }
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    // Serialize file mutations and polling so an older scan can't resurrect a cancelled download.
+    private val worker = Dispatchers.IO.limitedParallelism(1)
+    private val scope = CoroutineScope(SupervisorJob() + worker)
     private val jellyfin: EggikuJellyfin by lazy { Injekt.get() }
 
     private val _states = MutableStateFlow<Map<String, State>>(emptyMap())
@@ -60,20 +63,30 @@ object EggikuWatchDownloads {
         folder(context).listFiles()?.firstOrNull { it.nameWithoutExtension == id && it.extension != "json" }
 
     /** The downloaded file for [id], if it finished */
-    fun localFile(context: Context, id: String): File? {
-        if (prefs(context).contains(id)) return null // still downloading
-        return videoFile(context, id)?.takeIf { it.length() > 0 }
+    suspend fun localFile(context: Context, id: String): File? = withContext(worker) {
+        if (prefs(context).contains(id)) return@withContext null
+        videoFile(context, id)?.takeIf { it.length() > 0 }
     }
 
     /** Everything that's downloaded or downloading, newest first */
-    fun list(context: Context): List<JfItem> =
+    suspend fun list(context: Context): List<JfItem> = withContext(Dispatchers.IO) {
         folder(context).listFiles { f -> f.extension == "json" }.orEmpty()
-            .sortedByDescending { it.lastModified() }
-            .mapNotNull { runCatching { json.decodeFromString<JfItem>(it.readText()) }.getOrNull() }
+            .map { it to it.lastModified() }
+            .sortedByDescending { it.second }
+            .mapNotNull { (file, _) -> runCatching { json.decodeFromString<JfItem>(file.readText()) }.getOrNull() }
+    }
 
     fun start(context: Context, item: JfItem) {
         val app = context.applicationContext
-        if (states.value[item.id] is State.Downloading || localFile(app, item.id) != null) return
+        scope.launch {
+            if (prefs(app).contains(item.id) || (videoFile(app, item.id)?.length() ?: 0) > 0) return@launch
+            runCatching { enqueue(app, item) }.onFailure {
+                _states.value = _states.value + (item.id to State.Failed)
+            }
+        }
+    }
+
+    private fun enqueue(app: Context, item: JfItem) {
         val ext = item.path?.substringAfterLast('.', "")?.takeIf { it.length in 2..4 } ?: "mkv"
         val dir = folder(app)
         File(dir, "${item.id}.json").writeText(json.encodeToString(JfItem.serializer(), item))
@@ -97,13 +110,15 @@ object EggikuWatchDownloads {
     /** Cancels a download or deletes a finished one */
     fun remove(context: Context, id: String) {
         val app = context.applicationContext
-        val prefs = prefs(app)
-        if (prefs.contains(id)) {
-            manager(app).remove(prefs.getLong(id, -1))
-            prefs.edit { remove(id) }
+        scope.launch {
+            val prefs = prefs(app)
+            if (prefs.contains(id)) {
+                manager(app).remove(prefs.getLong(id, -1))
+                prefs.edit { remove(id) }
+            }
+            deleteFiles(app, id)
+            _states.value = _states.value - id
         }
-        deleteFiles(app, id)
-        _states.value = _states.value - id
     }
 
     private fun deleteFiles(context: Context, id: String) {
@@ -111,6 +126,7 @@ object EggikuWatchDownloads {
     }
 
     /** Reads the download states and keeps them current while something is downloading */
+    @Synchronized
     fun refresh(context: Context) {
         val app = context.applicationContext
         if (watchJob?.isActive == true) return
@@ -127,9 +143,12 @@ object EggikuWatchDownloads {
         val prefs = prefs(context)
         val result = mutableMapOf<String, State>()
         // Finished ones: a file with no download still running
-        folder(context).listFiles { f -> f.extension == "json" }.orEmpty().forEach { meta ->
+        val files = folder(context).listFiles().orEmpty()
+        val videos = files.asSequence().filter { it.extension != "json" }.associateBy { it.nameWithoutExtension }
+        for (meta in files) {
+            if (meta.extension != "json") continue
             val id = meta.nameWithoutExtension
-            if (!prefs.contains(id) && (videoFile(context, id)?.length() ?: 0L) > 0) result[id] = State.Done
+            if (!prefs.contains(id) && (videos[id]?.length() ?: 0L) > 0) result[id] = State.Done
         }
         var active = false
         prefs.all.forEach { (id, value) ->

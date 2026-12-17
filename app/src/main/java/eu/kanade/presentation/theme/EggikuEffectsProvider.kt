@@ -10,6 +10,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -18,13 +19,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.ContextCompat
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
-import eu.kanade.tachiyomi.util.system.rememberSuperSaver
+import eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer
 import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectColors
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectMotion
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectStrength
-import tachiyomi.presentation.core.components.material.rememberReduceMotion
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -48,8 +49,9 @@ fun EggikuEffectsProvider(content: @Composable () -> Unit) {
         val name = if (theme == AppTheme.CUSTOM) prefs.customThemeEffect().get() else theme.name
         EggikuEffect.entries.firstOrNull { it.name == name }
     }
-    // Super battery saver holds theme backgrounds still too
-    val motion = effect != null && !rememberReduceMotion() && !rememberPowerPaused() && !rememberSuperSaver()
+    // TachiyomiTheme already observes power, thermal status, system animations and Super saver.
+    val settings = LocalEggikuMotion.current
+    val motion = effect != null && !settings.still && !settings.reduceMotion && !videoCoversApp()
     CompositionLocalProvider(
         LocalEggikuEffect provides effect,
         LocalEggikuEffectMotion provides motion,
@@ -57,6 +59,14 @@ fun EggikuEffectsProvider(content: @Composable () -> Unit) {
         LocalEggikuEffectColors provides effectColors,
         content = content,
     )
+}
+
+/** Keep decorative animations out of the movie, including system picture-in-picture. */
+@Composable
+internal fun videoCoversApp(): Boolean {
+    val mode by EggikuWatchPlayer.mode.collectAsState()
+    val pip by EggikuWatchPlayer.inPictureInPicture.collectAsState()
+    return mode == EggikuWatchPlayer.Mode.FULL || pip
 }
 
 /** True on battery saver or while the phone is running hot */

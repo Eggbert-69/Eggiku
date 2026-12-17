@@ -180,15 +180,13 @@ fun EggikuReaderMusicPlayer(
 ) {
     val preferences = remember { Injekt.get<EggikuMusicPreferences>() }
     val miniPlayer by preferences.miniPlayer().collectPrefAsState()
-    val bounce by preferences.bounceWhenSettling().collectPrefAsState()
-    val collapsed by preferences.miniPlayerCollapsed().collectPrefAsState()
     val position by preferences.capsulePosition().collectPrefAsState()
-    val nowPlaying by EggikuMusic.nowPlaying.collectAsState()
-    val pageTint by EggikuPageTint.color.collectAsState()
-
     if (!miniPlayer || position.startsWith("TOP") != atTop) return
 
-    val animation = rememberMiniPlayerAnimationSettings(bounce)
+    val bounce by preferences.bounceWhenSettling().collectPrefAsState()
+    val collapsed by preferences.miniPlayerCollapsed().collectPrefAsState()
+    val nowPlaying by EggikuMusic.nowPlaying.collectAsState()
+    val pageTint by EggikuPageTint.color.collectAsState()
     val form = when {
         !state.shown -> MiniPlayerForm.HIDDEN
         collapsed -> MiniPlayerForm.COLLAPSED
@@ -198,7 +196,7 @@ fun EggikuReaderMusicPlayer(
         nowPlaying = nowPlaying,
         form = form,
         playlistName = null,
-        animation = animation,
+        bounce = bounce,
         onCollapse = { preferences.miniPlayerCollapsed().set(true) },
         onExpand = { preferences.miniPlayerCollapsed().set(false) },
         modifier = modifier,

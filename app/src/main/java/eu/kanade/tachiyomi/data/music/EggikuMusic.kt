@@ -167,14 +167,15 @@ object EggikuMusic {
             _hasAccess.value = false
             emptyList()
         }
-        // KMK -->
-        // Eggiku's own video player (Watch) isn't music: leave it out of the music bar and players
-        pickController(sessions.filter { it.packageName != app.packageName })
-        // KMK <--
+        pickController(sessions)
     }
 
     /** YouTube Music wins; otherwise the most recent active session (the system lists those first) */
-    private fun pickController(sessions: List<MediaController>) {
+    private fun pickController(active: List<MediaController>) {
+        // Both the initial query and subsequent session callbacks can contain our own Watch video.
+        val app = appContext ?: return
+        if (sessionManager == null) return
+        val sessions = active.filterNot { it.packageName == app.packageName }
         val chosen = sessions.firstOrNull { it.packageName == YOUTUBE_MUSIC_PACKAGE && it.hasContent() }
             ?: sessions.firstOrNull { it.isPlaying() }
             ?: sessions.firstOrNull { it.hasContent() }
@@ -237,7 +238,7 @@ object EggikuMusic {
         } ?: return emptyList()
         val active = state?.activeQueueItemId ?: MediaSession.QueueItem.UNKNOWN_ID.toLong()
         val start = queue.indexOfFirst { it.queueId == active }.let { if (it < 0) 0 else it + 1 }
-        return queue.drop(start).take(UP_NEXT_LIMIT).map { item ->
+        return queue.subList(start, minOf(queue.size, start + UP_NEXT_LIMIT)).map { item ->
             val d = item.description
             QueueEntry(
                 id = item.queueId,

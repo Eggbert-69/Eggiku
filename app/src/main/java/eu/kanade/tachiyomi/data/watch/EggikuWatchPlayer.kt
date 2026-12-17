@@ -23,7 +23,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -153,19 +155,18 @@ object EggikuWatchPlayer {
         loadJob?.cancel()
         loadJob = scope.launch {
             _loading.value = true
-            stopCurrent()
-            val exo = player(context)
-            // Header on every request to the server: Jellyfin checks the token on video and subtitle files
-            http?.setDefaultRequestProperties(mapOf("Authorization" to jellyfin.authHeader()))
-            _mode.value = Mode.FULL
-            // Downloaded: play the copy on the phone, no connection needed
-            val local = if (convert) null else EggikuWatchDownloads.localFile(context, item.id)
-            if (local != null) {
-                playLocal(context, exo, item, local, fromStart, startMs)
-                _loading.value = false
-                return@launch
-            }
             try {
+                stopCurrent()
+                val exo = player(context)
+                // Give immediate feedback while the file check and server requests run.
+                _now.value = Now(item, null, "", false)
+                _mode.value = Mode.FULL
+                http?.setDefaultRequestProperties(mapOf("Authorization" to jellyfin.authHeader()))
+                val local = if (convert) null else EggikuWatchDownloads.localFile(context, item.id)
+                if (local != null) {
+                    playLocal(context, exo, item, local, fromStart, startMs)
+                    return@launch
+                }
                 // Ask for the stream right away; only look the item up again if the card lacked the details
                 val infoLater = async { runCatching { jellyfin.playbackInfo(item.id, preferences.maxBitrate().get(), direct = !convert) } }
                 val full = if (item.userData != null && item.runTimeTicks != null) {
@@ -236,6 +237,8 @@ object EggikuWatchPlayer {
                 exo.playWhenReady = true
                 connectSession(context)
                 startReporting()
+                // Optional metadata can arrive much later than the first frame.
+                _loading.value = false
                 // Intro spots and the next episode load after the video starts
                 val segmentsLater = async { runCatching { jellyfin.segments(full.id) }.getOrDefault(emptyList()) }
                 val next = if (full.isEpisode) runCatching { jellyfin.nextEpisode(full) }.getOrNull() else null
@@ -246,7 +249,8 @@ object EggikuWatchPlayer {
                 logcat(LogPriority.ERROR, e) { "Eggiku Watch couldn't start ${item.name}" }
                 _now.value = Now(item, null, "", false, error = e.message ?: e.javaClass.simpleName)
             } finally {
-                _loading.value = false
+                // A cancelled load must not clear its successor's indicator.
+                if (isActive) _loading.value = false
             }
         }
     }
@@ -254,6 +258,7 @@ object EggikuWatchPlayer {
     private suspend fun playLocal(context: Context, exo: ExoPlayer, item: JfItem, file: java.io.File, fromStart: Boolean, startMs: Long?) {
         // Fresher watch spot from the server when there's a connection; the saved one otherwise
         val full = kotlinx.coroutines.withTimeoutOrNull(3_000) { runCatching { jellyfin.item(item.id) }.getOrNull() } ?: item
+        currentCoroutineContext().ensureActive()
         val subtitle = when {
             full.isEpisode -> listOfNotNull(full.seriesName, full.episodeTag).joinToString(" · ")
             else -> full.productionYear?.toString()
@@ -282,11 +287,13 @@ object EggikuWatchPlayer {
         exo.playWhenReady = true
         connectSession(context)
         startReporting()
+        _loading.value = false
         val next = if (full.isEpisode) {
             kotlinx.coroutines.withTimeoutOrNull(3_000) { runCatching { jellyfin.nextEpisode(full) }.getOrNull() }
         } else {
             null
         }
+        currentCoroutineContext().ensureActive()
         _now.update { it?.copy(next = next) }
     }
 
@@ -310,8 +317,12 @@ object EggikuWatchPlayer {
 
     fun togglePlay() {
         val exo = player ?: return
-        if (exo.playbackState == Player.STATE_ENDED) exo.seekTo(0)
-        exo.playWhenReady = !exo.playWhenReady
+        if (exo.playbackState == Player.STATE_ENDED) {
+            exo.seekTo(0)
+            exo.play()
+        } else {
+            exo.playWhenReady = !exo.playWhenReady
+        }
     }
 
     fun skipIntro() {
@@ -327,13 +338,18 @@ object EggikuWatchPlayer {
     /** Stops the video and puts the player away; [then] runs once the spot is saved */
     fun close(then: (() -> Unit)? = null) {
         loadJob?.cancel()
-        scope.launch {
+        _loading.value = false
+        // A new play request cancels this close before it can clear the new media.
+        loadJob = scope.launch {
             // Pause right away so nothing keeps playing while the spot is sent to the server
             player?.pause()
             // Don't let a slow connection keep the app alive forever
             withTimeoutOrNull(4_000) { stopCurrent() }
-            player?.stop()
-            player?.clearMediaItems()
+            ensureActive()
+            if (player?.mediaItemCount != 0) {
+                player?.stop()
+                player?.clearMediaItems()
+            }
             _now.value = null
             _mode.value = Mode.HIDDEN
             controllerFuture?.let(MediaController::releaseFuture)
@@ -356,6 +372,7 @@ object EggikuWatchPlayer {
             report(Report.STOPPED)
             current.playSessionId?.takeIf { current.transcoding }?.let { jellyfin.stopTranscoding(it) }
         }
+        currentCoroutineContext().ensureActive()
         player?.stop()
         player?.clearMediaItems()
     }

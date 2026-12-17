@@ -65,6 +65,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
@@ -130,7 +131,6 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.EggikuGui
-import tachiyomi.presentation.core.components.material.EggikuRapidTaps
 import tachiyomi.presentation.core.components.material.EggikuTabMotion
 import tachiyomi.presentation.core.components.material.LocalEggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuMotion
@@ -143,6 +143,7 @@ import tachiyomi.presentation.core.components.material.eggikuGui
 import tachiyomi.presentation.core.components.material.eggikuMaterialBase
 import tachiyomi.presentation.core.components.material.eggikuMaterialPill
 import tachiyomi.presentation.core.components.material.glass
+import tachiyomi.presentation.core.components.material.rememberRapidNavigation
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
@@ -291,6 +292,7 @@ object HomeScreen : Screen() {
                         ) {
                             // KMK -->
                             val motion = LocalEggikuMotion.current
+                            val rapid = rememberRapidNavigation(tabNavigator.current.key)
                             // KMK <--
                             AnimatedContent(
                                 targetState = tabNavigator.current,
@@ -300,7 +302,6 @@ object HomeScreen : Screen() {
                                     val forward = TABS.indexOfFirst { it::class == targetState::class } >
                                         TABS.indexOfFirst { it::class == initialState::class }
                                     // Flicking quickly between tabs skips straight to the last one
-                                    val rapid = EggikuRapidTaps.tooSoon("tab")
                                     when {
                                         rapid || motion.still || motion.tab == EggikuTabMotion.INSTANT -> {
                                             EnterTransition.None togetherWith ExitTransition.None
@@ -596,7 +597,11 @@ object HomeScreen : Screen() {
         val motion = LocalEggikuMotion.current
         val amount by animateFloatAsState(
             targetValue = if (shownSelected) 1f else 0f,
-            animationSpec = if (motion.still) snap() else motion.spring(Spring.StiffnessMediumLow),
+            animationSpec = when {
+                motion.still || motion.tab == EggikuTabMotion.INSTANT -> snap()
+                motion.tab == EggikuTabMotion.BOUNCE -> motion.spring(Spring.StiffnessMediumLow)
+                else -> motion.tween(200)
+            },
             label = "islandsPill",
         )
         val colors = MaterialTheme.colorScheme
@@ -656,6 +661,7 @@ object HomeScreen : Screen() {
         val tabNavigator = LocalTabNavigator.current
         val colors = MaterialTheme.colorScheme
         val browse = tabs.firstOrNull { it is BrowseTab }
+        val motion = LocalEggikuMotion.current
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -678,6 +684,7 @@ object HomeScreen : Screen() {
                     val onClick = rememberTabClick(tab)
                     val pill by animateColorAsState(
                         if (selected) colors.onSurface.copy(alpha = 0.12f) else Color.Transparent,
+                        animationSpec = if (motion.tab == EggikuTabMotion.INSTANT) snap() else motion.tween(180),
                         label = "auroraPill",
                     )
                     Column(
@@ -687,7 +694,7 @@ object HomeScreen : Screen() {
                             .weight(1f)
                             .height(54.dp)
                             .clip(CircleShape)
-                            .background(pill)
+                            .drawBehind { drawRect(pill) }
                             .eggikuTutorialTarget(EggikuTutorial.tabTarget(tab))
                             .selectable(selected = selected, role = Role.Tab, onClick = onClick),
                     ) {
