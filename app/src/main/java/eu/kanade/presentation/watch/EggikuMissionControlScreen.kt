@@ -150,7 +150,7 @@ class EggikuMissionControlScreen : Screen() {
             }
         }
 
-        Box(Modifier.fillMaxSize().background(EggflixColors.Background)) {
+        Box(Modifier.fillMaxSize().background(EggflixColors.background)) {
             LazyColumn(
                 contentPadding = PaddingValues(bottom = 40.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -165,7 +165,7 @@ class EggikuMissionControlScreen : Screen() {
                             Icon(
                                 Icons.AutoMirrored.Outlined.ArrowBack,
                                 contentDescription = stringResource(KMR.strings.eggflix_back),
-                                tint = EggflixColors.Text,
+                                tint = EggflixColors.text,
                             )
                         }
                         Column {
@@ -173,7 +173,7 @@ class EggikuMissionControlScreen : Screen() {
                                 stringResource(KMR.strings.mc_server),
                                 fontFamily = EggflixFont,
                                 fontSize = 28.sp,
-                                color = EggflixColors.Text,
+                                color = EggflixColors.text,
                             )
                             if (paired && updated > 0) {
                                 Text(
@@ -182,7 +182,7 @@ class EggikuMissionControlScreen : Screen() {
                                         DateFormat.getTimeInstance(DateFormat.SHORT).format(Date(updated)),
                                     ),
                                     fontSize = 12.sp,
-                                    color = EggflixColors.Muted,
+                                    color = EggflixColors.muted,
                                 )
                             }
                         }
@@ -215,7 +215,7 @@ class EggikuMissionControlScreen : Screen() {
                                     Note(error!!)
                                 } else {
                                     Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
-                                        CircularProgressIndicator(color = EggflixColors.Gold)
+                                        CircularProgressIndicator(color = EggflixColors.accent)
                                     }
                                 }
                             }
@@ -263,7 +263,7 @@ class EggikuMissionControlScreen : Screen() {
                                 .background(if (h.ok) Color(0xFF6BE39B) else Color(0xFFFF6B5A)),
                         )
                         Spacer(Modifier.width(6.dp))
-                        Text(h.name, fontSize = 12.sp, color = EggflixColors.Text)
+                        Text(h.name, fontSize = 12.sp, color = EggflixColors.text)
                     }
                 }
             }
@@ -274,7 +274,7 @@ class EggikuMissionControlScreen : Screen() {
                     EggikuMissionControlWidget.speed(s.downloading.speed),
             ) {
                 if (s.downloading.items.isEmpty()) {
-                    Text(stringResource(KMR.strings.mc_nothing_downloading), color = EggflixColors.Muted, fontSize = 14.sp)
+                    Text(stringResource(KMR.strings.mc_nothing_downloading), color = EggflixColors.muted, fontSize = 14.sp)
                 }
                 s.downloading.items.forEach { d ->
                     Column(
@@ -283,15 +283,15 @@ class EggikuMissionControlScreen : Screen() {
                     ) {
                         Text(
                             d.title.orEmpty(),
-                            color = EggflixColors.Text,
+                            color = EggflixColors.text,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
-                        Bar(d.progress.toFloat(), EggflixColors.Gold)
+                        Bar(d.progress.toFloat(), EggflixColors.accent)
                         Text(
                             "${(d.progress * 100).roundToInt()}% · ${EggikuMissionControlWidget.speed(d.speed)}",
-                            color = EggflixColors.Muted,
+                            color = EggflixColors.muted,
                             fontSize = 12.sp,
                         )
                     }
@@ -299,7 +299,7 @@ class EggikuMissionControlScreen : Screen() {
                 if (s.downloading.fetching > 0) {
                     Text(
                         stringResource(KMR.strings.mc_fetching, s.downloading.fetching),
-                        color = EggflixColors.Muted,
+                        color = EggflixColors.muted,
                         fontSize = 12.sp,
                     )
                 }
@@ -308,9 +308,9 @@ class EggikuMissionControlScreen : Screen() {
                         Modifier.weight(1f),
                         s.queue.waiting,
                         stringResource(KMR.strings.mc_waiting_label),
-                        EggflixColors.Text,
+                        EggflixColors.text,
                     )
-                    Count(Modifier.weight(1f), s.queue.paused, stringResource(KMR.strings.mc_paused), EggflixColors.Text)
+                    Count(Modifier.weight(1f), s.queue.paused, stringResource(KMR.strings.mc_paused), EggflixColors.text)
                     Count(Modifier.weight(1f), s.queue.stalled, stringResource(KMR.strings.mc_stalled), Color(0xFFFFB4B4))
                 }
             }
@@ -324,7 +324,7 @@ class EggikuMissionControlScreen : Screen() {
                     Meter(
                         stringResource(KMR.strings.mc_disk) + (disk?.drive?.let { " $it" } ?: ""),
                         disk?.busy,
-                        if ((disk?.busy ?: 0) >= 90) Color(0xFFFF6B5A) else EggflixColors.Gold,
+                        if ((disk?.busy ?: 0) >= 90) Color(0xFFFF6B5A) else EggflixColors.accent,
                     )
                 }
             }
@@ -335,14 +335,14 @@ class EggikuMissionControlScreen : Screen() {
                     val used = if (d.total > 0) ((d.total - d.free) / d.total).toFloat() else 0f
                     Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(d.drive, fontWeight = FontWeight.Bold, color = EggflixColors.Text, fontSize = 14.sp)
+                            Text(d.drive, fontWeight = FontWeight.Bold, color = EggflixColors.text, fontSize = 14.sp)
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 d.label + " · " + stringResource(
                                     KMR.strings.mc_free,
                                     EggikuMissionControlWidget.bytes(d.free),
                                 ),
-                                color = EggflixColors.Muted,
+                                color = EggflixColors.muted,
                                 fontSize = 13.sp,
                                 modifier = Modifier.weight(1f),
                             )
@@ -355,7 +355,7 @@ class EggikuMissionControlScreen : Screen() {
                             } else if (used >= 0.75f) {
                                 Color(0xFFFF8E6E)
                             } else {
-                                EggflixColors.Gold
+                                EggflixColors.accent
                             },
                         )
                     }
@@ -368,7 +368,7 @@ class EggikuMissionControlScreen : Screen() {
                     stringResource(KMR.strings.mc_new),
                     fontFamily = EggflixFont,
                     fontSize = 19.sp,
-                    color = EggflixColors.Text,
+                    color = EggflixColors.text,
                     modifier = Modifier.padding(horizontal = 16.dp),
                 )
                 Spacer(Modifier.height(10.dp))
@@ -382,12 +382,12 @@ class EggikuMissionControlScreen : Screen() {
                             Spacer(Modifier.height(4.dp))
                             Text(
                                 f.title.orEmpty(),
-                                color = EggflixColors.Text,
+                                color = EggflixColors.text,
                                 fontSize = 12.sp,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
-                            Text(f.sub.orEmpty(), color = EggflixColors.Muted, fontSize = 11.sp, maxLines = 1)
+                            Text(f.sub.orEmpty(), color = EggflixColors.muted, fontSize = 11.sp, maxLines = 1)
                         }
                     }
                 }
@@ -407,7 +407,7 @@ class EggikuMissionControlScreen : Screen() {
         }
         Box(
             Modifier.fillMaxWidth().aspectRatio(2f / 3f).clip(RoundedCornerShape(14.dp))
-                .background(EggflixColors.SurfaceHigh),
+                .background(EggflixColors.raised),
         ) {
             image?.let {
                 Image(it, contentDescription = title, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
@@ -430,9 +430,9 @@ class EggikuMissionControlScreen : Screen() {
                 stringResource(KMR.strings.mc_pair_title),
                 fontFamily = EggflixFont,
                 fontSize = 21.sp,
-                color = EggflixColors.Text,
+                color = EggflixColors.text,
             )
-            Text(stringResource(KMR.strings.mc_pair_body), color = EggflixColors.Muted, fontSize = 14.sp)
+            Text(stringResource(KMR.strings.mc_pair_body), color = EggflixColors.muted, fontSize = 14.sp)
             when (pair) {
                 is Pair.Waiting -> {
                     Text(
@@ -440,28 +440,28 @@ class EggikuMissionControlScreen : Screen() {
                         fontFamily = EggflixFont,
                         fontSize = 44.sp,
                         letterSpacing = 4.sp,
-                        color = EggflixColors.Gold,
+                        color = EggflixColors.accent,
                     )
                     Text(
                         stringResource(KMR.strings.mc_pair_waiting, pair.minutes),
-                        color = EggflixColors.Muted,
+                        color = EggflixColors.muted,
                         fontSize = 13.sp,
                     )
                     OutlinedButton(onClick = onCancel) { Text(stringResource(KMR.strings.mc_cancel)) }
                 }
-                Pair.Starting -> CircularProgressIndicator(color = EggflixColors.Gold)
+                Pair.Starting -> CircularProgressIndicator(color = EggflixColors.accent)
                 else -> {
                     if (pair is Pair.Failed) Text(pair.message, color = Color(0xFFFFB4B4), fontSize = 13.sp)
                     Button(
                         onClick = onStart,
                         colors = ButtonDefaults.buttonColors(
-                            containerColor = EggflixColors.Gold,
-                            contentColor = EggflixColors.OnGold,
+                            containerColor = EggflixColors.accent,
+                            contentColor = EggflixColors.onAccent,
                         ),
                     ) { Text(stringResource(KMR.strings.mc_pair_start), fontWeight = FontWeight.Bold) }
                 }
             }
-            Text(stringResource(KMR.strings.mc_pair_privacy), color = EggflixColors.Muted, fontSize = 12.sp)
+            Text(stringResource(KMR.strings.mc_pair_privacy), color = EggflixColors.muted, fontSize = 12.sp)
         }
     }
 
@@ -473,8 +473,8 @@ class EggikuMissionControlScreen : Screen() {
             verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.fillMaxWidth().card().padding(14.dp),
         ) {
-            Text(stringResource(KMR.strings.mc_add_widget), color = EggflixColors.Text, fontWeight = FontWeight.Bold)
-            Text(stringResource(KMR.strings.mc_add_widget_hint), color = EggflixColors.Muted, fontSize = 13.sp)
+            Text(stringResource(KMR.strings.mc_add_widget), color = EggflixColors.text, fontWeight = FontWeight.Bold)
+            Text(stringResource(KMR.strings.mc_add_widget_hint), color = EggflixColors.muted, fontSize = 13.sp)
             if (manager.isRequestPinAppWidgetSupported) {
                 OutlinedButton(
                     onClick = {
@@ -495,7 +495,7 @@ class EggikuMissionControlScreen : Screen() {
             verticalArrangement = Arrangement.spacedBy(10.dp),
             modifier = Modifier.padding(horizontal = 16.dp),
         ) {
-            Text(title, fontFamily = EggflixFont, fontSize = 19.sp, color = EggflixColors.Text)
+            Text(title, fontFamily = EggflixFont, fontSize = 19.sp, color = EggflixColors.text)
             content()
         }
     }
@@ -508,7 +508,7 @@ class EggikuMissionControlScreen : Screen() {
                 .padding(vertical = 10.dp),
         ) {
             Text("$value", fontFamily = EggflixFont, fontSize = 22.sp, color = color)
-            Text(label, fontSize = 12.sp, color = EggflixColors.Muted)
+            Text(label, fontSize = 12.sp, color = EggflixColors.muted)
         }
     }
 
@@ -516,8 +516,8 @@ class EggikuMissionControlScreen : Screen() {
     private fun Meter(name: String, value: Int?, color: Color) {
         Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
             Row {
-                Text(name, color = EggflixColors.Text, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                Text(value?.let { "$it%" } ?: "–", color = EggflixColors.Text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Text(name, color = EggflixColors.text, fontSize = 14.sp, modifier = Modifier.weight(1f))
+                Text(value?.let { "$it%" } ?: "–", color = EggflixColors.text, fontWeight = FontWeight.Bold, fontSize = 14.sp)
             }
             Bar((value ?: 0) / 100f, color)
         }
@@ -526,10 +526,10 @@ class EggikuMissionControlScreen : Screen() {
     @Composable
     private fun BusyPill(busy: Int?) {
         val (bg, fg) = when {
-            busy == null -> Color.White.copy(alpha = 0.1f) to EggflixColors.Muted
+            busy == null -> Color.White.copy(alpha = 0.1f) to EggflixColors.muted
             busy >= 90 -> Color(0xFFFF6B5A) to Color(0xFF2A0A06)
             busy >= 30 -> Color(0x40FFD98A) to Color(0xFFFFE3A8)
-            else -> Color.White.copy(alpha = 0.1f) to EggflixColors.Muted
+            else -> Color.White.copy(alpha = 0.1f) to EggflixColors.muted
         }
         Text(
             when {
@@ -560,15 +560,16 @@ class EggikuMissionControlScreen : Screen() {
     private fun Note(text: String) {
         Text(
             text,
-            color = EggflixColors.Muted,
+            color = EggflixColors.muted,
             fontSize = 14.sp,
             modifier = Modifier.padding(horizontal = 16.dp).fillMaxWidth().card().padding(16.dp),
         )
     }
 
+    @Composable
     private fun Modifier.card() = this
         .clip(RoundedCornerShape(20.dp))
-        .background(EggflixColors.Surface)
+        .background(EggflixColors.surface)
         .border(1.dp, Color(0x24FFDCA0), RoundedCornerShape(20.dp))
 }
 // KMK <--

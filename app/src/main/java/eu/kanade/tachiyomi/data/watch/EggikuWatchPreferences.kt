@@ -10,6 +10,17 @@ class EggikuWatchPreferences(
     private val preferenceStore: PreferenceStore,
 ) {
 
+    fun startInEggflix() = preferenceStore.getBoolean("eggflix_start", false)
+
+    fun cinemaStyle() = preferenceStore.getString("eggflix_style", "premiere")
+
+    fun cinemaLight(style: String) = preferenceStore.getBoolean("eggflix_light_$style", false)
+
+    fun cinemaGlow(style: String) = preferenceStore.getInt("eggflix_glow_$style", if (style == "crimson") 84 else 72)
+
+    // A local joke switch. No account, transaction or server entitlement.
+    fun pretendPlus() = preferenceStore.getBoolean(Preference.privateKey("eggflix_pretend_plus"), false)
+
     /** Server address that worked last, e.g. https://eggflix.duckdns.org */
     fun serverUrl() = preferenceStore.getString("eggiku_watch_server", "")
 

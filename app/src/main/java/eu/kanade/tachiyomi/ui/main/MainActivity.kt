@@ -335,7 +335,16 @@ class MainActivity : BaseActivity() {
 
                     if (isLaunch) {
                         // Set start screen
-                        handleIntentAction(intent, navigator)
+                        // KMK -->
+                        val handled = handleIntentAction(intent, navigator)
+                        if (!handled && intent.action == Intent.ACTION_MAIN && intent.data == null &&
+                            intent.hasCategory(Intent.CATEGORY_LAUNCHER) && preferences.shownOnboardingFlow().get() &&
+                            Injekt.get<eu.kanade.tachiyomi.data.watch.EggikuWatchPreferences>().startInEggflix().get()
+                        ) {
+                            navigator.push(eu.kanade.presentation.watch.EggflixScreen())
+                            ready = true
+                        }
+                        // KMK <--
 
                         // Reset Incognito Mode on relaunch
                         preferences.incognitoMode().set(false)
