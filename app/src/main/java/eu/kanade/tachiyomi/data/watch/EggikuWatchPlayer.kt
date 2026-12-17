@@ -168,7 +168,37 @@ object EggikuWatchPlayer {
                     return@launch
                 }
                 // Ask for the stream right away; only look the item up again if the card lacked the details
-                val infoLater = async { runCatching { jellyfin.playbackInfo(item.id, preferences.maxBitrate().get(), direct = !convert) } }
+                // KMK -->
+                // The remembered audio/subtitles, for when the PC converts the video (the phone picks its own otherwise)
+                val known = item.mediaSources.firstOrNull()?.mediaStreams.orEmpty()
+                val audioIndex = EggikuWatchStreams.pickAudio(known, preferences.audioLanguage().get())?.index
+                val subtitleIndex = if (known.isEmpty()) {
+                    null
+                } else {
+                    // Text subtitles only: asking for a picture-based one would make the PC burn it in
+                    EggikuWatchStreams.pickSubtitle(known, preferences.subtitleChoice().get())
+                        .let { stream ->
+                            when {
+                                stream == null -> -1
+                                stream.isTextSubtitleStream -> stream.index
+                                else -> null
+                            }
+                        }
+                }
+                // KMK <--
+                val infoLater = async {
+                    runCatching {
+                        jellyfin.playbackInfo(
+                            item.id,
+                            preferences.maxBitrate().get(),
+                            // KMK -->
+                            audioStreamIndex = audioIndex,
+                            subtitleStreamIndex = subtitleIndex,
+                            // KMK <--
+                            direct = !convert,
+                        )
+                    }
+                }
                 val full = if (item.userData != null && item.runTimeTicks != null) {
                     item
                 } else {
@@ -232,6 +262,9 @@ object EggikuWatchPlayer {
                     full.runtimeMs > 0 && full.resumeMs > full.runtimeMs - 120_000 -> 0L
                     else -> full.resumeMs
                 }
+                // KMK -->
+                applyStreamChoice(exo)
+                // KMK <--
                 exo.setMediaItem(mediaItem, start)
                 exo.prepare()
                 exo.playWhenReady = true
@@ -282,6 +315,9 @@ object EggikuWatchPlayer {
             full.runtimeMs > 0 && full.resumeMs > full.runtimeMs - 120_000 -> 0L
             else -> full.resumeMs
         }
+        // KMK -->
+        applyStreamChoice(exo)
+        // KMK <--
         exo.setMediaItem(mediaItem, start)
         exo.prepare()
         exo.playWhenReady = true
@@ -296,6 +332,22 @@ object EggikuWatchPlayer {
         currentCoroutineContext().ensureActive()
         _now.update { it?.copy(next = next) }
     }
+
+    // KMK -->
+    /** Every video starts in the remembered audio language and subtitles (see EggikuWatchStreams) */
+    private fun applyStreamChoice(exo: ExoPlayer) {
+        val audio = preferences.audioLanguage().get()
+        val subtitles = preferences.subtitleChoice().get()
+        exo.trackSelectionParameters = exo.trackSelectionParameters.buildUpon()
+            // Picks made in the last video's track menu don't apply to this one
+            .clearOverridesOfType(C.TRACK_TYPE_AUDIO)
+            .clearOverridesOfType(C.TRACK_TYPE_TEXT)
+            .setPreferredAudioLanguage(audio.ifEmpty { null })
+            .setTrackTypeDisabled(C.TRACK_TYPE_TEXT, subtitles == EggikuWatchStreams.SUBTITLES_OFF)
+            .setPreferredTextLanguage(subtitles.takeIf { it.isNotEmpty() && it != EggikuWatchStreams.SUBTITLES_OFF })
+            .build()
+    }
+    // KMK <--
 
     /** Starts again at the same spot, e.g. after changing quality or tapping Try again */
     fun reload(context: Context) {

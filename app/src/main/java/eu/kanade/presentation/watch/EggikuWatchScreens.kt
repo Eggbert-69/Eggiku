@@ -25,6 +25,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Replay
@@ -73,7 +75,9 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPreferences
+import eu.kanade.tachiyomi.data.watch.EggikuWatchStreams
 import eu.kanade.tachiyomi.data.watch.JfItem
+import eu.kanade.tachiyomi.data.watch.JfMediaStream
 import eu.kanade.tachiyomi.data.watch.SeerrMedia
 import eu.kanade.tachiyomi.data.watch.SeerrResult
 import kotlinx.coroutines.delay
@@ -193,6 +197,9 @@ class EggikuWatchItemScreen(private val itemId: String) : Screen() {
                     Header(
                         item = shown,
                         next = next,
+                        // KMK -->
+                        playTarget = if (shown.isSeries) next ?: episodes.firstOrNull() else shown,
+                        // KMK <--
                         onPlay = { fromStart ->
                             val target = if (shown.isSeries) next ?: episodes.firstOrNull() else shown
                             if (target != null) EggikuWatchPlayer.play(context, target, fromStart = fromStart)
@@ -236,7 +243,15 @@ class EggikuWatchItemScreen(private val itemId: String) : Screen() {
 }
 
 @Composable
-private fun Header(item: JfItem, next: JfItem?, onPlay: (fromStart: Boolean) -> Unit, onToggleWatched: () -> Unit) {
+private fun Header(
+    item: JfItem,
+    next: JfItem?,
+    // KMK -->
+    playTarget: JfItem?,
+    // KMK <--
+    onPlay: (fromStart: Boolean) -> Unit,
+    onToggleWatched: () -> Unit,
+) {
     val jellyfin = rememberJellyfin()
     Column {
         Box(
@@ -318,6 +333,9 @@ private fun Header(item: JfItem, next: JfItem?, onPlay: (fromStart: Boolean) -> 
                 )
             }
         }
+        // KMK -->
+        if (playTarget != null && playTarget.isPlayable) StreamPickers(playTarget)
+        // KMK <--
         if (item.genres.isNotEmpty()) {
             Text(
                 item.genres.take(4).joinToString(" · "),
@@ -335,6 +353,113 @@ private fun Header(item: JfItem, next: JfItem?, onPlay: (fromStart: Boolean) -> 
         }
     }
 }
+
+// KMK -->
+/**
+ * Audio and Subtitles for what Play starts, chosen before it starts. The pick is kept as a language,
+ * so choosing the dub or turning subtitles off here carries over to every other show and movie.
+ */
+@Composable
+private fun StreamPickers(target: JfItem) {
+    val jellyfin = rememberJellyfin()
+    val preferences = remember { Injekt.get<EggikuWatchPreferences>() }
+    // Lists only carry a short version of each episode; the streams come with the full one
+    val full by produceState(target.takeIf { it.mediaSources.isNotEmpty() }, target.id) {
+        if (value == null) value = runCatching { jellyfin.item(target.id) }.getOrNull()
+    }
+    val streams = full?.mediaSources?.firstOrNull()?.mediaStreams.orEmpty()
+    val audio = EggikuWatchStreams.audio(streams)
+    val subtitles = EggikuWatchStreams.subtitles(streams)
+    if (audio.isEmpty() && subtitles.isEmpty()) return
+    val audioLanguage by preferences.audioLanguage().collectPrefAsState()
+    val subtitleChoice by preferences.subtitleChoice().collectPrefAsState()
+    val pickedAudio = EggikuWatchStreams.pickAudio(streams, audioLanguage)
+    val pickedSubtitle = EggikuWatchStreams.pickSubtitle(streams, subtitleChoice)
+    val off = stringResource(KMR.strings.watch_subtitles_off)
+
+    Column(Modifier.padding(horizontal = 16.dp)) {
+        EggikuWatchStreams.video(streams)?.let { video ->
+            StreamRow(stringResource(KMR.strings.watch_video), streamLabel(video), options = emptyList())
+        }
+        if (audio.isNotEmpty()) {
+            StreamRow(
+                label = stringResource(KMR.strings.watch_audio),
+                current = pickedAudio?.let(::streamLabel).orEmpty(),
+                options = audio.map { stream ->
+                    streamLabel(stream) to { preferences.audioLanguage().set(EggikuWatchStreams.rememberedLanguage(stream)) }
+                },
+            )
+        }
+        if (subtitles.isNotEmpty()) {
+            StreamRow(
+                label = stringResource(KMR.strings.watch_subtitles),
+                current = pickedSubtitle?.let(::streamLabel) ?: off,
+                options = listOf(off to { preferences.subtitleChoice().set(EggikuWatchStreams.SUBTITLES_OFF) }) +
+                    subtitles.map { stream ->
+                        streamLabel(stream) to {
+                            preferences.subtitleChoice().set(EggikuWatchStreams.rememberedLanguage(stream))
+                        }
+                    },
+            )
+        }
+        Text(
+            stringResource(KMR.strings.watch_streams_remembered),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 4.dp),
+        )
+    }
+}
+
+private fun streamLabel(stream: JfMediaStream): String =
+    stream.displayTitle ?: listOfNotNull(stream.language, stream.codec?.uppercase()).joinToString(" - ").ifEmpty { "#${stream.index}" }
+
+/** "Audio:  Japanese - AAC - Stereo ▾"; a row without options is just shown */
+@Composable
+private fun StreamRow(label: String, current: String, options: List<Pair<String, () -> Unit>>) {
+    var open by remember { mutableStateOf(false) }
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        Text(
+            "$label:",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.width(76.dp),
+        )
+        if (options.isEmpty()) {
+            Text(
+                current,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.padding(vertical = 10.dp),
+            )
+            return@Row
+        }
+        Box {
+            TextButton(onClick = { open = true }) {
+                Text(current, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Icon(Icons.Filled.ArrowDropDown, null)
+            }
+            DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
+                options.forEach { (text, onPick) ->
+                    DropdownMenuItem(
+                        text = { Text(text) },
+                        trailingIcon = if (text == current) {
+                            { Icon(Icons.Filled.Check, null, tint = MaterialTheme.colorScheme.primary) }
+                        } else {
+                            null
+                        },
+                        onClick = {
+                            onPick()
+                            open = false
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+// KMK <--
 
 @Composable
 private fun EpisodeRow(episode: JfItem, isNext: Boolean, onClick: () -> Unit, onToggleWatched: () -> Unit) {

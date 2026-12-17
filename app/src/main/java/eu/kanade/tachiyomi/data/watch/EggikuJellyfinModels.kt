@@ -73,6 +73,10 @@ data class JfItem(
     @SerialName("ParentThumbItemId") val parentThumbItemId: String? = null,
     @SerialName("Video3DFormat") val video3DFormat: String? = null,
     @SerialName("Path") val path: String? = null,
+    // KMK -->
+    /** Only filled when one item is looked up on its own (its audio and subtitle choices) */
+    @SerialName("MediaSources") val mediaSources: List<JfMediaSource> = emptyList(),
+    // KMK <--
 ) {
     /** 3D movies: Jellyfin spotted a 3D format, or the file lives in a 3D folder or is named like one */
     val is3D: Boolean
@@ -180,6 +184,10 @@ data class JfMediaStream(
     @SerialName("IsExternal") val isExternal: Boolean = false,
     @SerialName("IsDefault") val isDefault: Boolean = false,
     @SerialName("IsForced") val isForced: Boolean = false,
+    // KMK -->
+    @SerialName("IsTextSubtitleStream") val isTextSubtitleStream: Boolean = false,
+    @SerialName("ChannelLayout") val channelLayout: String? = null,
+    // KMK <--
     @SerialName("DeliveryMethod") val deliveryMethod: String? = null,
     @SerialName("DeliveryUrl") val deliveryUrl: String? = null,
     @SerialName("Height") val height: Int? = null,
