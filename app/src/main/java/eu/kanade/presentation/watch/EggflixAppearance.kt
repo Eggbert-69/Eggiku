@@ -212,6 +212,7 @@ internal fun EggflixPlusOffer(onDismiss: () -> Unit, onAccepted: () -> Unit) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(stringResource(KMR.strings.fx_offer), color = EggflixColors.accent)
                 Text(stringResource(KMR.strings.fx_details))
+                Text(stringResource(KMR.strings.fx_total), style = MaterialTheme.typography.bodySmall)
             }
         },
         confirmButton = {

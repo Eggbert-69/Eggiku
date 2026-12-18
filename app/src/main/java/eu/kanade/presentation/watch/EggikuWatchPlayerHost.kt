@@ -83,6 +83,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
@@ -483,6 +484,12 @@ private fun FullControls(player: Player) {
                     IconButton(onClick = { showTracks = true }) {
                         Icon(Icons.Filled.Subtitles, stringResource(KMR.strings.watch_tracks), tint = Color.White)
                     }
+                    // KMK -->
+                    // Reserve the inner camera's slot without shifting the other controls into it.
+                    if (LocalConfiguration.current.smallestScreenWidthDp >= 600) {
+                        Spacer(Modifier.width(64.dp))
+                    }
+                    // KMK <--
                     IconButton(onClick = { showQuality = true }) {
                         Icon(Icons.Filled.HighQuality, stringResource(KMR.strings.watch_quality), tint = Color.White)
                     }
