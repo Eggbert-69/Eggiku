@@ -57,6 +57,28 @@ class EggikuListMatcherTest {
     }
 
     @Test
+    fun reportExplainsYearAndIssueMismatchesWithoutPrivateData() = runBlocking<Unit> {
+        val matcher = EggikuListMatcher(avengers, lines)
+        val item = book("Avengers").copy(url = "/private?secret=123")
+        val result = matcher.result(null, listOf(item)) {
+            val annual = Chapter.create().copy(name = "Annual #44 https://example.org/private", chapterNumber = 44.0)
+            ListMatch(it, issues(it, (35..43).toList() + 35).chapters + annual)
+        }
+        val picks = matcher.evidence(result) { "Source" }
+        picks.single().comparison shouldBe "YEAR_ABSENT"
+        picks.single().issues?.missingSample shouldBe listOf("44")
+        picks.single().issues?.duplicateSample shouldBe listOf("35")
+        val scan = SearchEvidence("Avengers", 2, 1, listOf("Offline"), 0, picks, result.problem)
+        val check = SeriesCheck(null, result.problem, 10, 10, scan)
+        val run = ImportRun("private", "List: private\n$avengers | 35-44", "private", 1, checks = mapOf(avengers to check))
+        val report = run.matchReport("test")
+        report.contains("private") shouldBe false
+        report.contains("YEAR_ABSENT") shouldBe true
+        report.contains("Annual #44") shouldBe true
+        report.contains("Offline") shouldBe true
+    }
+
+    @Test
     fun unrelatedTitlesNeverTriggerChapterLookups() = runBlocking<Unit> {
         val matcher = EggikuListMatcher(avengers, lines)
         val wrong = listOf("Avengers Assemble (2012) Comic", "New Avengers (2012)", "Avengers (Academy) (2012)")
