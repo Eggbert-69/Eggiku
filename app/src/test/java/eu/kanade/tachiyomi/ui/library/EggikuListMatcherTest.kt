@@ -79,6 +79,48 @@ class EggikuListMatcherTest {
     }
 
     @Test
+    fun undatedRecommendationsRequireCompleteCoverageAndAnExactName() = runBlocking<Unit> {
+        val candidates = listOf(book("Avengers"), book("The Avengers Comic", 2))
+        val result = EggikuListMatcher(avengers, lines).result(null, candidates) { issues(it, (35..44).toList()) }
+        result.selected shouldBe null
+        result.suggestion?.manga shouldBe candidates.first()
+        result.confidence shouldBe MatchConfidence.AGREEMENT
+        val wrong = listOf(book("Avengers Assemble"), book("Avengers (2018)", 2))
+        EggikuListMatcher(avengers, lines).result(null, wrong) { issues(it, (35..44).toList()) }.suggestion shouldBe null
+        EggikuListMatcher(avengers, lines).result(null, candidates) { issues(it, (35..43).toList()) }.suggestion shouldBe null
+    }
+
+    @Test
+    fun conflictingAndDuplicateEditionsNeedIndividualReview() = runBlocking<Unit> {
+        val candidates = listOf(book("Avengers (2013)"), book("Avengers (2013)", 2))
+        val conflict = EggikuListMatcher(avengers, lines).result(null, candidates) { issues(it, (35..(43 + it.source.toInt())).toList()) }
+        conflict.confidence shouldBe MatchConfidence.CONFLICT
+        conflict.confidence?.bulk shouldBe false
+        val duplicate = EggikuListMatcher(avengers, lines).result(null, candidates) { issues(it, (35..44).toList() + 36) }
+        duplicate.confidence shouldBe MatchConfidence.DUPLICATES
+        duplicate.confidence?.bulk shouldBe false
+        val adjacent = EggikuListMatcher(avengers, lines).result(null, candidates) { issues(it, (35..44).toList()) }
+        adjacent.confidence shouldBe MatchConfidence.ADJACENT
+        adjacent.selected shouldBe null
+    }
+
+    @Test
+    fun oneShotsAndSpellingVariants() {
+        val line = ListLine("Secret Love (2015)", "1", listOf("1"))
+        fun covered(label: String, n: Double = -1.0) = EggikuListFormat.options(line, listOf(Chapter.create().copy(name = label, chapterNumber = n))).single().second.size
+        covered("One-Shot") shouldBe 1
+        covered("Secret Love") shouldBe 1
+        covered("Annual #1") shouldBe 0
+        covered("TPB") shouldBe 0
+        covered("TBD") shouldBe 0
+        covered("Issue #2") shouldBe 0
+        covered("Issue #0", 0.0) shouldBe 0
+        EggikuListFormat.alternateQueries("M.O.D.O.K.: Assassin").contains("MODOK Assassin") shouldBe true
+        EggikuListFormat.alternateQueries("Captain Marvel and the Carol Corps").contains("Captain Marvel & the Carol Corps") shouldBe true
+        EggikuListFormat.alternateQueries("1602: Witch Hunter Angela").contains("1602 Witch Hunter Angela") shouldBe true
+    }
+
+    @Test
     fun unrelatedTitlesNeverTriggerChapterLookups() = runBlocking<Unit> {
         val matcher = EggikuListMatcher(avengers, lines)
         val wrong = listOf("Avengers Assemble (2012) Comic", "New Avengers (2012)", "Avengers (Academy) (2012)")

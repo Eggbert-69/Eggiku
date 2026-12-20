@@ -2947,4 +2947,15 @@
     <string name="rl_report_older">Some results lack search details. For older scans, use Retry problems in Background activity first, or import the list again.</string>
     <string name="rl_report_failed">Could not share the match report. Try again.</string>
     <!-- KMK end -->
+    <!-- KMK -->
+    <string name="rl_recommended">Suggested matches</string>
+    <string name="rl_accept_all">Accept recommended matches (%1$d)</string>
+    <string name="rl_accept">Use this series</string>
+    <string name="rl_agree">Strong match · Year missing, multiple sources agree on coverage and length</string>
+    <string name="rl_single">Possible one-shot · One chapter for issue #1</string>
+    <string name="rl_adjacent">Likely match · Year differs by one, all requested issues found</string>
+    <string name="rl_undated">Possible match · Year missing, all requested issues found</string>
+    <string name="rl_duplicates">Review separately · Choose between duplicate issues after selecting</string>
+    <string name="rl_conflict">Review separately · Sources disagree on year or series length</string>
+    <!-- KMK end -->
 </resources>

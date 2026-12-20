@@ -33,7 +33,15 @@ import tachiyomi.i18n.kmk.KMR
 import java.util.UUID
 
 @Serializable
-internal data class SeriesCheck(val id: Long?, val problem: ListProblem?, val issues: Int, val missing: Int, val scan: SearchEvidence? = null)
+internal data class SeriesCheck(
+    val id: Long?,
+    val problem: ListProblem?,
+    val issues: Int,
+    val missing: Int,
+    val scan: SearchEvidence? = null,
+    val suggestedId: Long? = null,
+    val confidence: MatchConfidence? = null,
+)
 
 @Serializable
 internal data class ImportRun(
@@ -169,7 +177,7 @@ class EggikuImportWorker(context: Context, params: WorkerParameters) : Coroutine
                     val found = EggikuLists.search(title, library, lines, EggikuImports.preferred(context, title))
                     val match = found.selected
                     val options = lines.flatMap { EggikuListFormat.options(it, match?.chapters.orEmpty()).ifEmpty { listOf("" to emptyList()) } }
-                    SeriesCheck(match?.manga?.id, found.problem, options.size, options.count { it.second.size != 1 }, found.scan)
+                    SeriesCheck(match?.manga?.id, found.problem, options.size, options.count { it.second.size != 1 }, found.scan, found.suggestion?.manga?.id, found.confidence)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {

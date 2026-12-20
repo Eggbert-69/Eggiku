@@ -4,7 +4,19 @@ package eu.kanade.tachiyomi.ui.library
 import mihon.feature.migration.list.search.EggikuTitleMatch
 import tachiyomi.domain.manga.model.Manga
 
-internal enum class ListProblem { COLLECTION, EDITION, MISSING, AMBIGUOUS, SOURCE, TITLE, SKIPPED }
+internal enum class ListProblem { COLLECTION, EDITION, MISSING, AMBIGUOUS, SOURCE, TITLE, SKIPPED, RECOMMENDED }
+
+internal enum class MatchConfidence {
+    AGREEMENT,
+    UNDATED,
+    ADJACENT,
+    SINGLE,
+    DUPLICATES,
+    CONFLICT,
+    ;
+
+    val bulk get() = this != DUPLICATES && this != CONFLICT
+}
 
 internal data class ListSearch(
     val selected: ListMatch?,
@@ -12,10 +24,13 @@ internal data class ListSearch(
     val coverage: Map<Pair<Long, String>, Int>,
     val problem: ListProblem? = null,
     val scan: SearchEvidence? = null,
+    val suggestion: ListMatch? = null,
+    val confidence: MatchConfidence? = null,
 )
 
 // A series can occur many times in a list. Verify its entire requested run before accepting a source.
 internal class EggikuListMatcher(private val title: String, lines: List<ListLine>) {
+    private val rangesOnly = lines.all { it.numbers.isNotEmpty() }
     private val requested = lines.flatMap { it.numbers }.distinctBy { it.toDouble() }
     private val combined = ListLine(title, "", requested)
     private val name = identity(title)
@@ -50,6 +65,8 @@ internal class EggikuListMatcher(private val title: String, lines: List<ListLine
         }
         else -> EggikuTitleMatch.score(title, other)
     }
+
+    fun plausible(other: String): Boolean = sameTitle(other) && rank(other) >= 2.5
 
     suspend fun select(
         candidates: List<Manga>,
@@ -126,12 +143,22 @@ internal class EggikuListMatcher(private val title: String, lines: List<ListLine
         candidates: List<Manga>,
         preview: suspend (Manga) -> ListMatch?,
     ): ListSearch {
+        val complete = mutableListOf<ListMatch>()
+        var duplicate: ListMatch? = null
         if (selected == null && requested.isNotEmpty()) {
             // Sources can use a cover year instead of a publication year. Show the evidence
             // for a few close alternatives, but leave a different edition for the user to pick.
-            candidates.asSequence().filter { sameTitle(it.title) && !compatible(it.title) }.take(3).forEach { candidate ->
+            candidates.asSequence().filter { sameTitle(it.title) && !compatible(it.title) }.take(5).forEach { candidate ->
                 val match = preview(candidate) ?: return@forEach
-                if (sameTitle(match.manga.title)) checked[candidate.source to candidate.url] = coverage(match)
+                if (!sameTitle(match.manga.title)) return@forEach
+                val count = coverage(match)
+                checked[candidate.source to candidate.url] = count
+                if (!rangesOnly || !plausible(match.manga.title) || count != requested.size) return@forEach
+                if (EggikuListFormat.options(combined, match.chapters).any { it.second.size > 1 }) {
+                    if (duplicate == null) duplicate = match
+                } else {
+                    complete += match
+                }
             }
         }
         val ranked = candidates.sortedByDescending { checked[it.source to it.url] ?: -1 }
@@ -144,7 +171,21 @@ internal class EggikuListMatcher(private val title: String, lines: List<ListLine
             unavailable -> ListProblem.SOURCE
             else -> ListProblem.TITLE
         }
-        return ListSearch(selected ?: ambiguous, ranked, checked.toMap(), reason)
+        // A fully dated match with duplicate issues is safer than a different run.
+        val best = if (selected == null && ambiguous == null) complete.firstOrNull() ?: duplicate else null
+        val confidence = when {
+            best == null -> null
+            complete.isEmpty() -> MatchConfidence.DUPLICATES
+            complete.any { it.chapters.size != best.chapters.size || EggikuListFormat.yearOf(it.manga.title) != EggikuListFormat.yearOf(best.manga.title) } -> MatchConfidence.CONFLICT
+            EggikuListFormat.singleIssue(combined, best.chapters) -> MatchConfidence.SINGLE
+            EggikuListFormat.yearOf(best.manga.title) != null -> MatchConfidence.ADJACENT
+            complete.any {
+                it.manga.source != best.manga.source && EggikuListFormat.yearOf(it.manga.title) == null &&
+                    it.chapters.size == best.chapters.size
+            } -> MatchConfidence.AGREEMENT
+            else -> MatchConfidence.UNDATED
+        }
+        return ListSearch(selected ?: ambiguous, ranked, checked.toMap(), reason, suggestion = best, confidence = confidence)
     }
 
     private companion object {
