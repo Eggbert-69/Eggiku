@@ -2608,6 +2608,8 @@
     <string name="eggiku_rl_skip">Skip</string>
     <string name="eggiku_rl_missing">Missing issue</string>
     <string name="eggiku_rl_placeholder">Unmatched · saved for later</string>
+    <string name="eggiku_rl_requested">Requested issues: %1$s</string>
+    <string name="eggiku_rl_coverage">Found %1$d of %2$d requested issues</string>
     <string name="eggiku_rl_search">Search sources</string>
     <string name="eggiku_rl_retry">Refresh issues</string>
     <string name="eggiku_rl_change">Change</string>
