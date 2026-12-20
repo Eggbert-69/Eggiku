@@ -427,6 +427,12 @@ class MainActivity : BaseActivity() {
                         EggikuNotify.AccentSaver()
                         // Eggiku Watch: the video player, full screen or the floating mini player
                         eu.kanade.presentation.watch.EggikuWatchPlayerHost()
+                        eu.kanade.tachiyomi.ui.library.EggikuTaskHub(
+                            restoringProgress.takeIf { restoringState },
+                            syncingProgress.takeIf { syncingState },
+                            updatingProgress.takeIf { updatingState },
+                            indexing,
+                        )
                         // KMK <--
                     }
                 }

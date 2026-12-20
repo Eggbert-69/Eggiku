@@ -72,6 +72,9 @@ internal class DownloadNotifier(private val context: Context) {
      * different id, so those can only be dismissed by the user.
      */
     fun dismissProgress() {
+        // KMK -->
+        eu.kanade.tachiyomi.ui.library.chapterProgress.value = null
+        // KMK <--
         context.cancelNotification(Notifications.ID_DOWNLOAD_CHAPTER_PROGRESS)
         // KMK -->
         context.cancelNotification(Notifications.ID_DOWNLOAD_CHAPTER_PAUSED)
@@ -99,6 +102,8 @@ internal class DownloadNotifier(private val context: Context) {
         val lastPage = download.downloadedImages >= pageCount
         if (isDownloading && !lastPage && now - lastProgressPost < PROGRESS_POST_INTERVAL_MS) return
         lastProgressPost = now
+        eu.kanade.tachiyomi.ui.library.chapterProgress.value =
+            if (pageCount > 0) download.downloadedImages.toFloat() / pageCount else null
         // KMK <--
         with(progressNotificationBuilder) {
             if (!isDownloading) {

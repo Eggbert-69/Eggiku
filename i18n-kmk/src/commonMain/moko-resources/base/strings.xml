@@ -2894,4 +2894,51 @@
     <string name="fx_crimson">Crimson</string>
     <string name="fx_afterglow">Afterglow</string>
     <!-- KMK end -->
+    <!-- KMK -->
+    <string name="hub_title">Background activity</string>
+    <string name="hub_saved">Reading list saved</string>
+    <string name="hub_verified">Matched series (%1$d) · Show or hide</string>
+    <string name="hub_collection">Annual, special or collection excluded</string>
+    <string name="hub_edition">Check the publication year or volume</string>
+    <string name="hub_missing">Requested issues missing</string>
+    <string name="hub_ambiguous">Multiple chapters for one issue</string>
+    <string name="hub_source">Could not load issues</string>
+    <string name="hub_name">No matching title</string>
+    <string name="hub_skipped">Skipped</string>
+    <string name="hub_install_failed">Could not finish installing extensions. Try again from Data settings.</string>
+    <string name="hub_restore">Restoring backup</string>
+    <string name="hub_backup">Creating backup</string>
+    <string name="hub_sync">Syncing library</string>
+    <string name="hub_library">Updating library</string>
+    <string name="hub_index">Indexing downloads</string>
+    <string name="hub_migration">Migrating library</string>
+    <string name="hub_extensions">Installing extensions</string>
+    <string name="hub_chapter">Downloading chapter</string>
+    <string name="hub_video">Downloading video</string>
+    <string name="hub_update">Checking for updates</string>
+    <string name="hub_metadata">Updating metadata</string>
+    <string name="hub_tracking">Updating tracking</string>
+    <string name="hub_other">Background task</string>
+    <string name="hub_pause">Pause</string>
+    <string name="hub_resume">Resume</string>
+    <string name="hub_review">Review</string>
+    <string name="hub_retry">Retry problems</string>
+    <string name="hub_discard">Remove task</string>
+    <string name="hub_confirm">Remove %1$s from activity? Unsaved matches will be lost. Saved lists stay in your library.</string>
+    <string name="hub_empty">No background activity</string>
+    <string name="hub_later">Hide</string>
+    <string name="hub_ready">%1$s is ready to review</string>
+    <string name="hub_count">%1$d of %2$d</string>
+    <string name="hub_problems">%1$d series need review</string>
+    <string name="hub_paused">Paused</string>
+    <string name="hub_waiting">Waiting to start or resume</string>
+    <string name="hub_failed">Scan stopped. Resume to retry.</string>
+    <string name="hub_done">Done</string>
+    <string name="hub_migration_summary">%1$d to review · %2$d not found · %3$d failed</string>
+    <string name="hub_active">%1$d background tasks</string>
+    <string name="hub_activity">Reading list imports</string>
+    <string name="hub_history">Saved lists</string>
+    <string name="hub_details">Show issues</string>
+    <string name="hub_hide_details">Hide issues</string>
+    <!-- KMK end -->
 </resources>

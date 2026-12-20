@@ -564,37 +564,7 @@ object SettingsDataScreen : SearchableSettings {
                     title = stringResource(KMR.strings.install_missing_extensions),
                     subtitle = stringResource(KMR.strings.install_missing_extensions_summary),
                     onClick = {
-                        scope.launchIO {
-                            val report = EggikuMissingExtensions.find()
-                            if (report.installable.isEmpty()) {
-                                withUIContext {
-                                    context.toast(
-                                        if (report.notFound > 0) {
-                                            context.stringResource(KMR.strings.missing_extensions_none_in_repos, report.notFound)
-                                        } else {
-                                            context.stringResource(KMR.strings.missing_extensions_none)
-                                        },
-                                    )
-                                }
-                                return@launchIO
-                            }
-                            withUIContext {
-                                context.toast(
-                                    context.stringResource(KMR.strings.missing_extensions_installing, report.installable.size),
-                                )
-                            }
-                            val done = EggikuMissingExtensions.installAll(context, report.installable)
-                            withUIContext {
-                                context.toast(
-                                    context.stringResource(
-                                        KMR.strings.missing_extensions_done,
-                                        done,
-                                        report.installable.size,
-                                        report.notFound,
-                                    ),
-                                )
-                            }
-                        }
+                        EggikuMissingExtensions.enqueue(context)
                     },
                 ),
             )

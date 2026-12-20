@@ -16,6 +16,47 @@ class EggikuListMatcherTest {
         ListMatch(manga, numbers.map { Chapter.create().copy(chapterNumber = it.toDouble()) })
 
     @Test
+    fun ambiguousSourcesYieldToUniqueMatches() = runBlocking<Unit> {
+        val matcher = EggikuListMatcher(avengers, lines)
+        val books = listOf(book(avengers), book(avengers, 2))
+        val selected = matcher.select(books) { item, _ ->
+            issues(item, (35..44).toList() + if (item.source == 1L) listOf(35) else emptyList())
+        }
+        selected?.manga shouldBe books.last()
+    }
+
+    @Test
+    fun annualsAndCollectedIssuesCannotFillGaps() = runBlocking<Unit> {
+        val matcher = EggikuListMatcher(avengers, lines)
+        val item = book(avengers)
+        val chapters = issues(item, (35..43).toList()).chapters
+        val specials = listOf("Annual #44", "TBD #44", "TPB 44", "Issues 44–48", "Omnibus #44")
+            .map { Chapter.create().copy(chapterNumber = 44.0, name = it) }
+        matcher.select(listOf(item)) { _, _ -> ListMatch(item, chapters + specials) } shouldBe null
+        matcher.result(null, listOf(item)) { null }.problem shouldBe ListProblem.COLLECTION
+        EggikuListFormat.excluded("Avengers Annual (2012)", "Annual #1") shouldBe false
+        EggikuListFormat.excluded(avengers, "Issue 44 (2015-04-29)") shouldBe false
+    }
+
+    @Test
+    fun retryKeepsResolvedSeriesAndUserSkips() {
+        val run = ImportRun(
+            "run",
+            "",
+            "Test",
+            3,
+            checks = mapOf(
+                "A" to SeriesCheck(1, null, 1, 0),
+                "B" to SeriesCheck(null, ListProblem.SKIPPED, 1, 1),
+                "C" to SeriesCheck(null, ListProblem.SOURCE, 1, 1),
+            ),
+        )
+        run.ready shouldBe true
+        run.retryErrors().checks.keys shouldBe setOf("A", "B")
+        run.retryErrors().ready shouldBe false
+    }
+
+    @Test
     fun unrelatedTitlesNeverTriggerChapterLookups() = runBlocking<Unit> {
         val matcher = EggikuListMatcher(avengers, lines)
         val wrong = listOf("Avengers Assemble (2012) Comic", "New Avengers (2012)", "Avengers (Academy) (2012)")

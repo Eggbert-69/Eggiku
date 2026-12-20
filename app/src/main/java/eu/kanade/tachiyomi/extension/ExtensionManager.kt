@@ -340,7 +340,9 @@ class ExtensionManager(
      * @param extension The extension to be installed.
      */
     fun installExtension(extension: Extension.Available): Flow<InstallStep> {
-        return installer.downloadAndInstall(extension.apkUrl, extension)
+        // KMK -->
+        return EggikuMissingExtensions.monitor(installer.downloadAndInstall(extension.apkUrl, extension))
+        // KMK <--
     }
 
     /**

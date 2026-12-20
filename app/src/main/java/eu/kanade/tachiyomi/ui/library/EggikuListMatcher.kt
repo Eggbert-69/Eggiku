@@ -4,10 +4,13 @@ package eu.kanade.tachiyomi.ui.library
 import mihon.feature.migration.list.search.EggikuTitleMatch
 import tachiyomi.domain.manga.model.Manga
 
+internal enum class ListProblem { COLLECTION, EDITION, MISSING, AMBIGUOUS, SOURCE, TITLE, SKIPPED }
+
 internal data class ListSearch(
     val selected: ListMatch?,
     val alternatives: List<Manga>,
     val coverage: Map<Pair<Long, String>, Int>,
+    val problem: ListProblem? = null,
 )
 
 // A series can occur many times in a list. Verify its entire requested run before accepting a source.
@@ -17,6 +20,9 @@ internal class EggikuListMatcher(private val title: String, lines: List<ListLine
     private val name = identity(title)
     private val year = EggikuListFormat.yearOf(title)
     private val volume = volumeOf(title)
+    private var blocked = false
+    private var unavailable = false
+    private var ambiguous: ListMatch? = null
     private val checked = mutableMapOf<Pair<Long, String>, Int>()
 
     private fun sameTitle(other: String): Boolean {
@@ -48,21 +54,35 @@ internal class EggikuListMatcher(private val title: String, lines: List<ListLine
         for (candidate in candidates) {
             val key = candidate.source to candidate.url
             if (key in checked || !compatible(candidate.title)) continue
-            val match = resolve(candidate, false) ?: continue
+            val match = resolve(candidate, false)
+            if (match == null || match.chapters.isEmpty()) {
+                unavailable = true
+                continue
+            }
             if (!compatible(match.manga.title)) continue
             val count = coverage(match)
+            if (match.chapters.any { EggikuListFormat.excluded(title, it.name) } && (count == 0 || count < requested.size)) blocked = true
             checked[key] = count
-            if (count > 0 && (requested.isEmpty() || count == requested.size)) return match
+            if (complete(match, count)) return match
             // An older library copy may predate the requested issues. Refresh it only once.
             if (requested.isNotEmpty() && match.manga.favorite && match.chapters.isNotEmpty()) {
                 val updated = resolve(match.manga, true) ?: continue
                 if (!compatible(updated.manga.title)) continue
                 val refreshed = coverage(updated)
                 checked[key] = refreshed
-                if (refreshed == requested.size) return updated
+                if (complete(updated, refreshed)) return updated
             }
         }
         return null
+    }
+
+    private fun complete(match: ListMatch, count: Int): Boolean {
+        if (count == 0 || (requested.isNotEmpty() && count != requested.size)) return false
+        if (EggikuListFormat.options(combined, match.chapters).any { it.second.size > 1 }) {
+            if (ambiguous == null) ambiguous = match
+            return false
+        }
+        return true
     }
 
     private fun coverage(match: ListMatch) = EggikuListFormat.options(combined, match.chapters).count { it.second.isNotEmpty() }
@@ -81,7 +101,16 @@ internal class EggikuListMatcher(private val title: String, lines: List<ListLine
             }
         }
         val ranked = candidates.sortedByDescending { checked[it.source to it.url] ?: -1 }
-        return ListSearch(selected, ranked, checked.toMap())
+        val reason = when {
+            selected != null -> null
+            ambiguous != null -> ListProblem.AMBIGUOUS
+            blocked -> ListProblem.COLLECTION
+            ranked.any { sameTitle(it.title) && !compatible(it.title) } -> ListProblem.EDITION
+            checked.isNotEmpty() -> ListProblem.MISSING
+            unavailable -> ListProblem.SOURCE
+            else -> ListProblem.TITLE
+        }
+        return ListSearch(selected ?: ambiguous, ranked, checked.toMap(), reason)
     }
 
     private companion object {
