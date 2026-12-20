@@ -1,0 +1,34 @@
+-- KMK -->
+CREATE TABLE reading_list (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    category_id INTEGER UNIQUE REFERENCES categories(_id) ON DELETE SET NULL,
+    created_at INTEGER NOT NULL,
+    ahead INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE reading_list_entry (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    list_id INTEGER NOT NULL REFERENCES reading_list(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    manga_id INTEGER REFERENCES mangas(_id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    requested TEXT NOT NULL
+);
+
+CREATE INDEX reading_order ON reading_list_entry(list_id, position);
+
+CREATE TABLE reading_list_issue (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    entry_id INTEGER NOT NULL REFERENCES reading_list_entry(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    label TEXT NOT NULL,
+    chapter_id INTEGER REFERENCES chapters(_id) ON DELETE SET NULL,
+    progress INTEGER NOT NULL DEFAULT 0,
+    finished INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX reading_issues ON reading_list_issue(entry_id, position);
+CREATE INDEX reading_chapter ON reading_list_issue(chapter_id);
+CREATE INDEX reading_manga ON reading_list_entry(manga_id);
+-- KMK <--

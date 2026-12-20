@@ -409,6 +409,9 @@ data object LibraryTab : Tab {
                     }
                     // KMK <--
                     LibraryContent(
+                        // KMK -->
+                        showReadingLists = state.groupType == LibraryGroup.BY_DEFAULT,
+                        // KMK <--
                         categories = state.displayedCategories,
                         // KMK -->
                         activeCategoryIndex = state.coercedActiveCategoryIndex,

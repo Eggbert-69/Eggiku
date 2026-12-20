@@ -1,0 +1,190 @@
+// KMK -->
+package eu.kanade.tachiyomi.ui.library
+
+import android.content.Context
+import android.content.Intent
+import eu.kanade.domain.manga.interactor.UpdateManga
+import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.data.download.EggikuCoolEgg
+import eu.kanade.tachiyomi.data.sync.EggikuCategoryStamps
+import eu.kanade.tachiyomi.extension.EggikuNsfwOverride
+import eu.kanade.tachiyomi.extension.ExtensionManager
+import eu.kanade.tachiyomi.ui.reader.ReaderActivity
+import eu.kanade.tachiyomi.util.system.EggikuSuperSaver
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
+import mihon.domain.manga.model.toDomainManga
+import mihon.feature.migration.list.search.EggikuTitleMatch
+import tachiyomi.data.DatabaseHandler
+import tachiyomi.data.Queue
+import tachiyomi.data.Reading_list
+import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.chapter.repository.ChapterRepository
+import tachiyomi.domain.library.service.LibraryPreferences
+import tachiyomi.domain.manga.interactor.NetworkToLocalManga
+import tachiyomi.domain.manga.model.Manga
+import tachiyomi.domain.manga.repository.MangaRepository
+import tachiyomi.domain.source.service.SourceManager
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+
+internal data class ListMatch(val manga: Manga, val chapters: List<Chapter>)
+internal data class ListPick(val line: ListLine, val manga: Manga?, val issues: List<Pair<String, Long?>>)
+
+internal object EggikuLists {
+    const val LIST = "eggiku_list"
+    const val ISSUE = "eggiku_issue"
+    val repair = kotlinx.coroutines.flow.MutableStateFlow<Pair<Long, Long>?>(null)
+    val db by lazy { Injekt.get<DatabaseHandler>() }
+    val mangas by lazy { Injekt.get<MangaRepository>() }
+    private val chapters by lazy { Injekt.get<ChapterRepository>() }
+    private val sources by lazy { Injekt.get<SourceManager>() }
+    val lists = db.subscribeToList { readingQueries.lists() }
+    fun queue(id: Long) = db.subscribeToList { readingQueries.queue(id) }
+    fun sourceName(item: Manga) = sources.getOrStub(item.source).name
+
+    fun intent(context: Context, id: Long, row: Queue): Intent {
+        require(row.chapter_id != null && row.manga_id != null)
+        return ReaderActivity.newIntent(context, row.manga_id, row.chapter_id, if (row.finished == 1L) 0 else row.progress.toInt())
+            .putExtra(LIST, id).putExtra(ISSUE, row.issueId)
+    }
+
+    private suspend fun <T> attempt(block: suspend () -> T): T? = try {
+        withTimeoutOrNull(12000) { block() }
+    } catch (_: Exception) {
+        currentCoroutineContext().ensureActive()
+        null
+    }
+
+    suspend fun search(title: String, library: List<Manga>, all: Boolean): List<Manga> = coroutineScope {
+        sources.isInitialized.first { it }
+        val prefs = Injekt.get<SourcePreferences>()
+        val excluded = if (prefs.eggikuHideNsfw().get()) {
+            Injekt.get<ExtensionManager>().installedExtensionsFlow.value.filter { EggikuNsfwOverride.isNsfw(it) }
+                .flatMap { it.sources }.map { it.id }.toSet()
+        } else {
+            emptySet()
+        }
+        val enabled = sources.getVisibleSources().filter {
+            it.lang in prefs.enabledLanguages().get() && it.id.toString() !in prefs.disabledSources().get() && it.id !in excluded
+        }.sortedByDescending { it.id.toString() in prefs.pinnedSources().get() }
+        val year = EggikuListFormat.yearOf(title)
+        fun rank(m: Manga): Double {
+            val actual = EggikuListFormat.yearOf(m.title)
+            return EggikuTitleMatch.score(title, m.title) + when {
+                year == null -> 0.0
+                year == actual -> 0.25
+                actual == null -> 0.0
+                else -> -0.6
+            }
+        }
+        val locked = EggikuCategoryLock.lockedCategories().get()
+        val hidden = if (locked.isEmpty() || EggikuCategoryLock.isUnlocked()) {
+            emptySet()
+        } else {
+            mangas.getLibraryManga().filter { it.categories.any { category -> category.toString() in locked } }.map { it.manga.id }.toSet()
+        }
+        val found = library.filter { it.id !in hidden && it.source !in excluded && rank(it) >= 0.64 }.toMutableList()
+        val query = if (year != null) title.substringBefore("($year").trim().ifBlank { title } else title
+        for (batch in enabled.chunked(4)) {
+            if (!all && found.any { it.title.equals(title, true) }) break
+            found += batch.map { source ->
+                async {
+                    attempt {
+                        source.getSearchManga(1, query, source.getFilterList()).mangas
+                            .map { it.toDomainManga(source.id) }.filter { all || rank(it) >= 0.6 }
+                    }.orEmpty()
+                }
+            }.awaitAll().flatten()
+        }
+        found.distinctBy { it.source to it.url }.sortedByDescending { rank(it) }
+    }
+
+    suspend fun resolve(candidate: Manga, refresh: Boolean = false): ListMatch {
+        val item = if (candidate.favorite) candidate else Injekt.get<NetworkToLocalManga>()(candidate, updateInfo = false)
+        val cached = chapters.getChapterByMangaId(item.id)
+        if (refresh || cached.isEmpty()) {
+            attempt {
+                Injekt.get<mihon.domain.source.interactor.UpdateMangaFromRemote>()(
+                    item,
+                    fetchDetails = !item.initialized,
+                    fetchChapters = true,
+                ).getOrThrow()
+            }
+        }
+        return ListMatch(item, chapters.getChapterByMangaId(item.id))
+    }
+
+    suspend fun save(name: String, picks: List<ListPick>, existing: Reading_list?, old: List<Queue>): Long {
+        val members = picks.mapNotNull { it.manga }.distinctBy { it.id }
+        val sort = Injekt.get<LibraryPreferences>().sortingMode().get()
+        val result = db.await(true) {
+            fun last() = categoriesQueries.selectLastInsertedRowId().executeAsOne()
+            val category = existing?.category_id ?: run {
+                val categories = categoriesQueries.getCategories().executeAsList()
+                var unique = name
+                var suffix = 2
+                while (categories.any { it.name.equals(unique, true) }) unique = "$name (${suffix++})"
+                categoriesQueries.insert(unique, (categories.maxOfOrNull { it.order } ?: -1L) + 1, sort.type.flag or sort.direction.flag, 0L)
+                last()
+            }
+            val id = existing?.id ?: run {
+                readingQueries.createList(name, category, System.currentTimeMillis())
+                last()
+            }
+            if (existing != null && existing.category_id == null) readingQueries.link(category, id)
+            members.forEach { item ->
+                if (!item.favorite) check(Injekt.get<UpdateManga>().awaitUpdateFavorite(item.id, true))
+                readingQueries.addMember(item.id, category)
+            }
+            val previous = old.firstOrNull()
+            if (previous != null) readingQueries.dropEntry(previous.entryId)
+            picks.forEachIndexed { index, pick ->
+                readingQueries.addEntry(id, previous?.ordinal ?: index.toLong(), pick.manga?.id, pick.line.title, pick.line.range)
+                val entry = last()
+                val past = old.groupBy { it.label }.mapValues { it.value.iterator() }
+                pick.issues.forEachIndexed { pos, (label, chapter) ->
+                    val prior = past[label]?.takeIf { it.hasNext() }?.next()?.takeIf { it.chapter_id == chapter && chapter != null }
+                    readingQueries.addIssue(entry, pos.toLong(), label, chapter, prior?.progress ?: 0L, prior?.finished ?: 0L)
+                }
+            }
+            id
+        }
+        members.forEach { EggikuCategoryStamps.touch(it.id) }
+        return result
+    }
+
+    suspend fun move(a: Queue, b: Queue) = db.await(true) {
+        readingQueries.moveEntry(b.ordinal, a.entryId)
+        readingQueries.moveEntry(a.ordinal, b.entryId)
+    }
+
+    fun canPrefetch() = !EggikuSuperSaver.isOn() && !EggikuCoolEgg.enabled().get()
+
+    suspend fun download(rows: List<Queue>, automatic: Boolean): Int {
+        val manager = Injekt.get<DownloadManager>()
+        var count = 0
+        rows.distinctBy { it.chapter_id }.groupBy { it.manga_id }.forEach { (id, items) ->
+            if (id == null || (automatic && !canPrefetch())) return@forEach
+            val manga = mangas.getMangaById(id)
+            if (manga.source == exh.source.MERGED_SOURCE_ID || sources.get(manga.source) !is eu.kanade.tachiyomi.source.online.HttpSource) return@forEach
+            val byId = chapters.getChapterByMangaId(id).associateBy { it.id }
+            val wanted = items.mapNotNull { byId[it.chapter_id] }.filter {
+                manager.getQueuedDownloadOrNull(it.id) == null &&
+                    !manager.isChapterDownloaded(it.name, it.scanlator, it.url, manga.ogTitle, manga.source)
+            }
+            if (wanted.isNotEmpty() && (!automatic || canPrefetch())) {
+                manager.downloadChapters(manga, wanted)
+                count += wanted.size
+            }
+        }
+        return count
+    }
+}
+// KMK <--

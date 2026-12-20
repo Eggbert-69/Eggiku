@@ -223,6 +223,9 @@ class ReaderActivity : BaseActivity() {
     lateinit var binding: ReaderActivityBinding
 
     val viewModel by viewModels<ReaderViewModel>()
+    // KMK -->
+    internal val listReader by lazy { EggikuListReader(this) }
+    // KMK <--
     private var assistUrl: String? = null
 
     // SY -->
@@ -353,6 +356,11 @@ class ReaderActivity : BaseActivity() {
             .launchIn(lifecycleScope)
         // KMK <--
 
+        // KMK -->
+        if (!viewModel.needsInit() && intent.hasExtra(eu.kanade.tachiyomi.ui.library.EggikuLists.ISSUE)) {
+            lifecycleScope.launch { if (!listReader.attach()) finish() }
+        }
+        // KMK <--
         if (viewModel.needsInit()) {
             val manga = intent.extras?.getLong("manga", -1) ?: -1L
             val chapter = intent.extras?.getLong("chapter", -1) ?: -1L
@@ -366,6 +374,12 @@ class ReaderActivity : BaseActivity() {
             NotificationReceiver.dismissNotification(this, manga.hashCode(), Notifications.ID_NEW_CHAPTERS)
 
             lifecycleScope.launchNonCancellable {
+                // KMK -->
+                if (!listReader.attach()) {
+                    withUIContext { finish() }
+                    return@launchNonCancellable
+                }
+                // KMK <--
                 val initResult = viewModel.init(manga, chapter/* SY --> */, page/* SY <-- */)
                 if (!initResult.getOrDefault(false)) {
                     val exception = initResult.exceptionOrNull() ?: IllegalStateException("Unknown err")
@@ -497,6 +511,9 @@ class ReaderActivity : BaseActivity() {
                 ContentOverlay(state = state)
 
                 AppBars(state = state)
+                // KMK -->
+                if (viewModel.listIssue != null) listReader.Overlay(state, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(18.dp))
+                // KMK <--
 
                 // KMK -->
                 EggikuTiltIndicator(menuVisible = state.menuVisible, isWebtoon = state.viewer is WebtoonViewer)
@@ -1009,9 +1026,13 @@ class ReaderActivity : BaseActivity() {
 
             viewer = state.viewer,
             onNextChapter = ::loadNextChapter,
-            enabledNext = state.viewerChapters?.nextChapter != null,
+            // KMK -->
+            enabledNext = state.viewerChapters?.nextChapter != null || listReader.next,
+            // KMK <--
             onPreviousChapter = ::loadPreviousChapter,
-            enabledPrevious = state.viewerChapters?.prevChapter != null,
+            // KMK -->
+            enabledPrevious = state.viewerChapters?.prevChapter != null || listReader.previous,
+            // KMK <--
             currentPage = state.currentPage,
             totalPages = state.totalPages,
             // KMK -->
@@ -1526,6 +1547,9 @@ class ReaderActivity : BaseActivity() {
      * should be automatically shown.
      */
     private fun loadNextChapter() {
+        // KMK -->
+        if (listReader.step(true)) return
+        // KMK <--
         lifecycleScope.launch {
             viewModel.loadNextChapter()
             moveToPageIndex(0)
@@ -1537,6 +1561,9 @@ class ReaderActivity : BaseActivity() {
      * should be automatically shown.
      */
     private fun loadPreviousChapter() {
+        // KMK -->
+        if (listReader.step(false)) return
+        // KMK <--
         lifecycleScope.launch {
             viewModel.loadPreviousChapter()
             moveToPageIndex(0)

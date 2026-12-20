@@ -45,6 +45,9 @@ import kotlin.time.Duration.Companion.seconds
 
 @Composable
 fun LibraryContent(
+    // KMK -->
+    showReadingLists: Boolean,
+    // KMK <--
     categories: List<Category>,
     // KMK -->
     activeCategoryIndex: Int,
@@ -226,6 +229,9 @@ fun LibraryContent(
             },
         ) {
             LibraryPager(
+                // KMK -->
+                showReadingLists = showReadingLists,
+                // KMK <--
                 state = pagerState,
                 contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding()),
                 hasActiveFilters = hasActiveFilters,

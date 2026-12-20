@@ -68,6 +68,14 @@ object EggikuOpen {
             return true
         }
         val sharedEggling = if (intent.action == Intent.ACTION_SEND) intent.getStringExtra(Intent.EXTRA_TEXT) else null
+        // KMK -->
+        if (sharedEggling != null && sharedEggling.length <= 100000 &&
+            sharedEggling.trimStart().startsWith("List:", true) && '\n' in sharedEggling
+        ) {
+            navigator.push(eu.kanade.tachiyomi.ui.library.EggikuListImport(sharedEggling))
+            return true
+        }
+        // KMK <--
         if (sharedEggling != null && EgglingCodec.decode(sharedEggling) != null) {
             navigator.push(EgglingScreen(importCode = sharedEggling))
             return true
