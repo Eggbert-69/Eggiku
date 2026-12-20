@@ -77,6 +77,7 @@ internal fun ListProblem.label() = stringResource(
         ListProblem.SOURCE -> KMR.strings.hub_source
         ListProblem.TITLE -> KMR.strings.hub_name
         ListProblem.SKIPPED -> KMR.strings.hub_skipped
+        ListProblem.RECOMMENDED -> KMR.strings.rl_recommended
     },
 )
 
@@ -242,8 +243,8 @@ private fun ImportActivity(run: ImportRun) {
                 else -> Text(stringResource(KMR.strings.hub_problems, run.problems))
             }
         }
-        run.checks.values.mapNotNull { it.problem }.groupingBy { it }.eachCount().forEach { (reason, number) ->
-            Text(reason.label() + "  ·  " + number, color = MaterialTheme.colorScheme.error)
+        run.checks.values.mapNotNull { if (it.suggestedId != null) ListProblem.RECOMMENDED else it.problem }.groupingBy { it }.eachCount().forEach { (reason, number) ->
+            Text(reason.label() + "  ·  " + number, color = if (reason == ListProblem.RECOMMENDED) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
         }
         FlowRow {
             when {

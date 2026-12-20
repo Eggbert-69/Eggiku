@@ -14,6 +14,17 @@ internal object EggikuListFormat {
 
     fun yearOf(title: String) = year.find(title)?.groupValues?.get(1)
 
+    fun alternateQueries(query: String): List<String> {
+        val plain = query.replace(".", "").replace(Regex("""[^\p{L}\p{N}]+"""), " ").trim()
+        val variants = listOf(
+            query.replace(Regex("""(?i)\band\b"""), "&").replace(": ", " - "),
+            query.replace("&", "and").replace(": ", " - "),
+            plain,
+            plain.substringAfter(" "),
+        )
+        return variants.distinct().filter { it.length >= 5 && it != query }.take(2)
+    }
+
     fun parse(input: String): ListDraft {
         require(input.length <= 100_000)
         val rows = input.lineSequence().map { it.trim().replaceFirst(prefix, "") }
@@ -64,7 +75,20 @@ internal object EggikuListFormat {
         return special.findAll(cleaned).any { !title.contains(it.value, ignoreCase = true) }
     }
 
+    private val oneShot = Regex("""(?i)\bone[- ]?shot\b""")
+    private val numbered = Regex("""(?i)(?:#|\b(?:issue|ch(?:apter)?)\.?\s*)\d+|^\s*\d+\s*$""")
+
+    fun singleIssue(line: ListLine, chapters: List<Chapter>): Boolean {
+        val chapter = chapters.singleOrNull() ?: return false
+        if (line.numbers.singleOrNull()?.toDouble() != 1.0 || (chapter.chapterNumber > 0.0 && chapter.chapterNumber != 1.0)) return false
+        val label = chapter.name.replace(line.title, "", ignoreCase = true)
+        if (excluded(line.title, label.replace(oneShot, ""))) return false
+        if (explicit.find(label)?.groupValues?.get(1)?.toDoubleOrNull() == 1.0) return true
+        return !numbered.containsMatchIn(label) && (chapter.chapterNumber != 0.0 || oneShot.containsMatchIn(label))
+    }
+
     fun options(line: ListLine, chapters: List<Chapter>): List<Pair<String, List<Chapter>>> {
+        if (singleIssue(line, chapters)) return listOf(line.numbers.single() to chapters)
         val byNumber = chapters.filterNot { excluded(line.title, it.name) }.groupBy {
             it.chapterNumber.takeIf { n -> n >= 0 } ?: explicit.find(it.name)?.groupValues?.get(1)?.toDoubleOrNull()
         }

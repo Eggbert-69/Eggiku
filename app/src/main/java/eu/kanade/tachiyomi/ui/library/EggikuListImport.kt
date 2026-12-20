@@ -70,6 +70,7 @@ private class ImportModel(initial: String, private val scope: CoroutineScope, pr
     var step by mutableStateOf(0)
     var browsing by mutableStateOf<String?>(null)
     val matches = mutableStateMapOf<String, ListMatch?>()
+    val suggestions = mutableStateMapOf<String, ListMatch>()
     val candidates = mutableStateMapOf<String, List<Manga>>()
     val coverage = mutableStateMapOf<String, Map<Pair<Long, String>, Int>>()
     val overrides = mutableStateMapOf<Pair<Int, Int>, Long>()
@@ -99,16 +100,51 @@ private class ImportModel(initial: String, private val scope: CoroutineScope, pr
         runTask {
             val restored = withContext(Dispatchers.IO) {
                 run.checks.mapValues { (_, check) ->
-                    check.id?.let { runCatching { EggikuLists.cached(it) }.getOrNull() }
+                    (check.id ?: check.suggestedId)?.let { runCatching { EggikuLists.cached(it) }.getOrNull() }
                 }
             }
-            matches.putAll(restored)
+            restored.forEach { (title, match) ->
+                val check = run.checks.getValue(title)
+                if (match != null && check.suggestedId != null && check.id == null) {
+                    val lines = parsed.lines.filter { it.title == title }
+                    if (EggikuListMatcher(title, lines).plausible(match.manga.title) &&
+                        lines.all { line -> EggikuListFormat.options(line, match.chapters).all { it.second.isNotEmpty() } }
+                    ) {
+                        suggestions[title] = match
+                    }
+                }
+                matches[title] = match.takeIf { check.id != null }
+            }
             run.overrides.forEach { (key, id) ->
                 val i = key.substringBefore(':').toInt()
                 val j = key.substringAfter(':').toInt()
                 if (matches[parsed.lines[i].title]?.chapters?.any { it.id == id } == true) overrides[i to j] = id
             }
         }
+    }
+
+    fun accept(titles: List<String>) {
+        val state = job ?: return
+        val checks = state.checks.toMutableMap()
+        for (title in titles) {
+            val match = suggestions[title] ?: continue
+            val check = checks.getValue(title)
+            val options = draft!!.lines.filter { it.title == title }.flatMap { EggikuListFormat.options(it, match.chapters) }
+            val missing = options.count { it.second.size != 1 }
+            if (titles.size > 1 && (missing != 0 || check.confidence?.bulk != true)) continue
+            suggestions.remove(title)
+            matches[title] = match
+            checks[title] = check.copy(
+                id = match.manga.id,
+                problem = if (missing == 0) null else ListProblem.AMBIGUOUS,
+                missing = missing,
+                suggestedId = null,
+                confidence = null,
+            )
+        }
+        val next = state.copy(checks = checks)
+        job = next
+        EggikuImports.put(context, next)
     }
 
     fun checkpoint(title: String) {
@@ -121,6 +157,7 @@ private class ImportModel(initial: String, private val scope: CoroutineScope, pr
         }.flatten()
         val missing = options.count { !it }
         val reason = when {
+            match != null && missing > 0 && state.checks[title]?.problem == ListProblem.AMBIGUOUS -> ListProblem.AMBIGUOUS
             match == null -> ListProblem.SKIPPED
             missing == 0 -> null
             else -> ListProblem.MISSING
@@ -179,6 +216,7 @@ private class ImportModel(initial: String, private val scope: CoroutineScope, pr
 
     fun select(title: String, manga: Manga?, refresh: Boolean = false) = runTask {
         val match = manga?.let { withContext(Dispatchers.IO) { EggikuLists.resolve(it, refresh) } }
+        suggestions.remove(title)
         matches[title] = match
         overrides.keys.toList().filter { draft?.lines?.get(it.first)?.title == title }.forEach { overrides.remove(it) }
         checkpoint(title)
@@ -290,23 +328,45 @@ internal class EggikuListImport(private val initial: String = "", private val li
                     Text(stringResource(KMR.strings.eggiku_rl_unknown))
                 }
                 LazyColumn(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(vertical = 12.dp)) {
+                    val recommended = titles.filter { title ->
+                        val candidate = model.suggestions[title]
+                        candidate != null && run?.checks?.get(title)?.confidence?.bulk == true &&
+                            draft.lines.filter { it.title == title }.all { line ->
+                                EggikuListFormat.options(line, candidate.chapters).all { it.second.size == 1 }
+                            }
+                    }
+                    if (recommended.isNotEmpty()) {
+                        item {
+                            Button(onClick = { model.accept(recommended) }, enabled = !model.busy, modifier = Modifier.fillMaxWidth()) {
+                                Text(stringResource(KMR.strings.rl_accept_all, recommended.size))
+                            }
+                        }
+                    }
                     val grouped = titles.groupBy { title ->
+                        if (title in model.suggestions) return@groupBy ListProblem.RECOMMENDED
                         val unresolved = picks.any { it.line.title == title && it.issues.any { issue -> issue.second == null } }
                         if (unresolved) model.job?.checks?.get(title)?.problem ?: ListProblem.MISSING else null
                     }
-                    grouped.entries.sortedBy { it.key == null }.forEach { (reason, series) ->
+                    grouped.entries.sortedBy {
+                        when (it.key) {
+                            ListProblem.RECOMMENDED -> 0
+                            null -> 2
+                            else -> 1
+                        }
+                    }.forEach { (reason, series) ->
                         item {
                             if (reason == null && run != null) {
                                 TextButton(onClick = { showAll = !showAll }) {
                                     Text(stringResource(KMR.strings.hub_verified, series.size))
                                 }
                             } else if (reason != null) {
-                                Text(reason.label() + "  ·  " + series.size, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.error)
+                                Text(reason.label() + "  ·  " + series.size, style = MaterialTheme.typography.titleMedium, color = if (reason == ListProblem.RECOMMENDED) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
                             }
                         }
                         if (reason == null && !showAll && run != null) return@forEach
                         series.forEach { title ->
-                            val match = model.matches[title]
+                            val suggestion = model.suggestions[title]
+                            val match = model.matches[title] ?: suggestion
                             item {
                                 Surface(shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
                                     Column(Modifier.padding(12.dp)) {
@@ -322,9 +382,26 @@ internal class EggikuListImport(private val initial: String = "", private val li
                                                     if (ranges.isNotEmpty()) Text(stringResource(KMR.strings.eggiku_rl_requested, ranges.joinToString(", ")))
                                                 }
                                                 if (match?.manga?.favorite == true) Text(stringResource(KMR.strings.eggiku_rl_added))
+                                                if (suggestion != null) {
+                                                    val label = when (run?.checks?.get(title)?.confidence) {
+                                                        MatchConfidence.AGREEMENT -> KMR.strings.rl_agree
+                                                        MatchConfidence.SINGLE -> KMR.strings.rl_single
+                                                        MatchConfidence.ADJACENT -> KMR.strings.rl_adjacent
+                                                        MatchConfidence.DUPLICATES -> KMR.strings.rl_duplicates
+                                                        MatchConfidence.CONFLICT -> KMR.strings.rl_conflict
+                                                        else -> KMR.strings.rl_undated
+                                                    }
+                                                    Text(stringResource(label), color = MaterialTheme.colorScheme.primary)
+                                                    Text(stringResource(KMR.strings.eggiku_rl_requested, requested[title].orEmpty().joinToString(", ")))
+                                                }
                                             }
                                         }
-                                        if (match != null && run != null) {
+                                        if (suggestion != null) {
+                                            TextButton(onClick = {
+                                                model.accept(listOf(title))
+                                                expanded = title
+                                            }, enabled = !model.busy) { Text(stringResource(KMR.strings.rl_accept)) }
+                                        } else if (match != null && run != null) {
                                             TextButton(onClick = { expanded = if (expanded == title) null else title }) {
                                                 Text(stringResource(if (expanded == title) KMR.strings.hub_hide_details else KMR.strings.hub_details) + " · " + stringResource(KMR.strings.eggiku_rl_requested, requested[title].orEmpty().joinToString(", ").ifEmpty { stringResource(KMR.strings.eggiku_rl_all) }))
                                             }
@@ -333,17 +410,18 @@ internal class EggikuListImport(private val initial: String = "", private val li
                                             TextButton(onClick = { model.change(title) }, enabled = !model.busy) { Text(stringResource(KMR.strings.eggiku_rl_change)) }
                                             if (match != null) {
                                                 TextButton(onClick = { model.select(title, null) }, enabled = !model.busy) { Text(stringResource(KMR.strings.eggiku_rl_skip)) }
-                                                TextButton(onClick = { model.select(title, match.manga, true) }, enabled = !model.busy) { Text(stringResource(KMR.strings.eggiku_rl_retry)) }
+                                                if (suggestion == null) TextButton(onClick = { model.select(title, match.manga, true) }, enabled = !model.busy) { Text(stringResource(KMR.strings.eggiku_rl_retry)) }
                                             }
                                         }
                                     }
                                 }
                             }
-                            if (match != null && (run == null || expanded == title)) {
+                            if (match != null && suggestion == null && (run == null || expanded == title || reason == ListProblem.AMBIGUOUS)) {
                                 picks.forEachIndexed { i, pick ->
                                     if (pick.line.title == title) {
                                         item { Text(pick.line.range.ifBlank { stringResource(KMR.strings.eggiku_rl_all) }, style = MaterialTheme.typography.labelLarge) }
                                         itemsIndexed(pick.issues) { j, (label, id) ->
+                                            if (run != null && expanded != title && id != null) return@itemsIndexed
                                             var show by remember { mutableStateOf(false) }
                                             val selected = match.chapters.find { it.id == id }
                                             Text(

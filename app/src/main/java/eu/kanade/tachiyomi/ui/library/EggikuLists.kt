@@ -75,10 +75,18 @@ internal object EggikuLists {
         } else {
             emptySet()
         }
+        val year = EggikuListFormat.yearOf(title)
+        val comics = year != null && lines.any { it.numbers.isNotEmpty() }
+        val pins = prefs.pinnedSources().get()
+        fun priority(name: String): Int = when {
+            !comics -> 0
+            name.equals("XOXO Comics", true) -> 2
+            name.equals("ComicHubFree", true) -> 1
+            else -> 0
+        }
         val enabled = sources.getVisibleSources().filter {
             it.lang in prefs.enabledLanguages().get() && it.id.toString() !in prefs.disabledSources().get() && it.id !in excluded
-        }.sortedByDescending { it.id.toString() in prefs.pinnedSources().get() }
-        val year = EggikuListFormat.yearOf(title)
+        }.sortedWith(compareByDescending<eu.kanade.tachiyomi.source.Source> { it.id.toString() in pins }.thenByDescending { priority(it.name) })
         val matcher = EggikuListMatcher(title, lines)
         val manual = lines.isEmpty()
         val locked = EggikuCategoryLock.lockedCategories().get()
@@ -110,6 +118,8 @@ internal object EggikuLists {
         val failures = mutableListOf<String>()
         var selected = consider(library, fromLibrary = true)
         val query = if (year != null) title.substringBefore("($year").trim().ifBlank { title } else title
+        val variants = EggikuListFormat.alternateQueries(query)
+        val limited = EggikuSuperSaver.isOn() || EggikuCoolEgg.enabled().get()
         for (batch in enabled.chunked(4)) {
             if (selected != null) break
             val pages = batch.map { source ->
@@ -130,17 +140,39 @@ internal object EggikuLists {
             selected = consider(pages.flatMap { (source, page) -> page?.mangas.orEmpty().map { it.toDomainManga(source.id) } })
             if (selected != null) break
             // Broad searches like "Avengers" often put the requested run beyond the first page.
+            val alternate = if (limited && comics && found.values.none { matcher.plausible(it.first.title) }) variants.firstOrNull() else null
             val more = pages.filter { it.second?.hasNextPage == true }.map { (source, _) ->
                 async {
                     attempt {
                         val page = if (query == title) 2 else 1
-                        source.getSearchManga(page, title, source.getFilterList()).mangas.map { it.toDomainManga(source.id) }
+                        source.getSearchManga(page, alternate ?: title, source.getFilterList()).mangas.map { it.toDomainManga(source.id) }
                     }.orEmpty()
                 }
             }.awaitAll().flatten()
             selected = consider(more)
         }
-        val result = matcher.result(selected, found.values.sortedByDescending { it.second }.map { it.first }) { attempt { resolve(it) } }
+        if (comics && selected == null && found.values.none { matcher.plausible(it.first.title) } &&
+            !limited
+        ) {
+            val retrySources = enabled.filter { priority(it.name) > 0 }.ifEmpty { enabled }.take(3)
+            for (variant in variants) {
+                val extra = retrySources.map { source ->
+                    async {
+                        attempt { source.getSearchManga(1, variant, source.getFilterList()) }
+                            ?.mangas.orEmpty().map { it.toDomainManga(source.id) }
+                    }
+                }.awaitAll().flatten()
+                selected = consider(extra)
+                if (selected != null || found.values.any { matcher.plausible(it.first.title) }) break
+            }
+        }
+        val ranked = found.values.sortedWith(
+            compareByDescending<Pair<Manga, Double>> { it.second }
+                .thenByDescending { it.first.id == preferred }
+                .thenByDescending { it.first.source.toString() in pins }
+                .thenByDescending { if (comics) priority(sourceName(it.first)) else 0 },
+        )
+        val result = matcher.result(selected, ranked.map { it.first }) { attempt { resolve(it) } }
         if (manual) return@coroutineScope result
         val problem = if (!contacted && result.problem == ListProblem.TITLE) ListProblem.SOURCE else result.problem
         result.copy(
