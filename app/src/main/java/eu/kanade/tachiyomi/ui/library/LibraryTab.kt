@@ -44,6 +44,8 @@ import eu.kanade.presentation.library.components.SyncFavoritesProgressDialog
 import eu.kanade.presentation.library.components.SyncFavoritesWarningDialog
 import eu.kanade.presentation.manga.components.LibraryBottomActionMenu
 import eu.kanade.presentation.util.Tab
+import eu.kanade.presentation.watch.EggflixLibraryButton
+import eu.kanade.presentation.watch.EggflixScreen
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
@@ -53,6 +55,7 @@ import eu.kanade.tachiyomi.data.offline.EggikuOffline
 import eu.kanade.tachiyomi.data.smart.EggikuSmart
 import eu.kanade.tachiyomi.data.stats.EggikuWidgetBridge
 import eu.kanade.tachiyomi.data.sync.SyncDataJob
+import eu.kanade.tachiyomi.data.watch.EggikuWatchPreferences
 import eu.kanade.tachiyomi.ui.browse.source.SourcesScreen
 import eu.kanade.tachiyomi.ui.browse.source.globalsearch.GlobalSearchScreen
 import eu.kanade.tachiyomi.ui.category.CategoryScreen
@@ -399,6 +402,9 @@ data object LibraryTab : Tab {
                             }
                         }
                     }
+                    val showEggflix by remember {
+                        Injekt.get<EggikuWatchPreferences>().showTab().changes()
+                    }.collectAsState(initial = true)
                     val showContinueReadingRow by remember {
                         Injekt.get<LibraryPreferences>().showContinueReadingRow().changes()
                     }.collectAsState(initial = true)
@@ -448,6 +454,11 @@ data object LibraryTab : Tab {
                         cookingItems = state.cooking.takeIf {
                             showContinueReadingRow && state.searchQuery.isNullOrEmpty() && !state.selectionMode
                         }.orEmpty(),
+                        eggflixButton = {
+                            if (showEggflix && state.searchQuery.isNullOrEmpty() && !state.selectionMode) {
+                                EggflixLibraryButton(onClick = { navigator.push(EggflixScreen()) })
+                            }
+                        },
                         // KMK <--
                     )
                 }

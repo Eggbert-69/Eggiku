@@ -173,6 +173,9 @@ class BackupNotifier(private val context: Context) {
         path: String?,
         file: String?,
         sync: Boolean,
+        // KMK -->
+        reinstalledExtensions: Int = 0,
+        // KMK <--
     ) {
         val contentTitle = if (sync) {
             context.stringResource(MR.strings.library_sync_complete)
@@ -192,14 +195,25 @@ class BackupNotifier(private val context: Context) {
 
         with(completeNotificationBuilder) {
             setContentTitle(contentTitle)
-            setContentText(
-                context.pluralStringResource(
-                    MR.plurals.restore_completed_message,
-                    errorCount,
-                    timeString,
-                    errorCount,
-                ),
+            // KMK -->
+            val completed = context.pluralStringResource(
+                MR.plurals.restore_completed_message,
+                errorCount,
+                timeString,
+                errorCount,
             )
+            val text = if (reinstalledExtensions > 0) {
+                completed + "\n" + context.pluralStringResource(
+                    KMR.plurals.restore_extensions_reinstalled,
+                    reinstalledExtensions,
+                    reinstalledExtensions,
+                )
+            } else {
+                completed
+            }
+            setContentText(text)
+            setStyle(NotificationCompat.BigTextStyle().bigText(text))
+            // KMK <--
 
             clearActions()
             if (errorCount > 0 && !path.isNullOrEmpty() && !file.isNullOrEmpty()) {

@@ -37,6 +37,11 @@ class BackupPreferences(
 
     fun cloudCopyLastError() = preferenceStore.getString(Preference.appStateKey("eggiku_cloud_copy_error"), "")
 
+    // Eggiku app file kept next to the backup, so a new phone can install it from Drive
+    fun cloudApkUri() = preferenceStore.getString(Preference.appStateKey("eggiku_cloud_apk_uri"), "")
+
+    fun cloudApkVersion() = preferenceStore.getString(Preference.appStateKey("eggiku_cloud_apk_version"), "")
+
     fun lastBackupError() = preferenceStore.getString(Preference.appStateKey("eggiku_last_backup_error"), "")
 
     fun lastBackupErrorTime() = preferenceStore.getLong(Preference.appStateKey("eggiku_last_backup_error_time"), 0L)

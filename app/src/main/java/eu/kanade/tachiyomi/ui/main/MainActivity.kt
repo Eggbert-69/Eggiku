@@ -5,6 +5,7 @@ import android.app.SearchManager
 import android.app.assist.AssistContent
 import android.content.Context
 import android.content.Intent
+import android.content.res.Configuration
 import android.graphics.Color
 import android.os.Build
 import android.os.Bundle
@@ -231,7 +232,12 @@ class MainActivity : BaseActivity() {
      * switch circle; the touch itself carries on as normal
      */
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        if (ev.actionMasked == MotionEvent.ACTION_DOWN) EggikuEffectEvents.tap(ev.x, ev.y)
+        // KMK -->
+        // No theme tap effects over the video player
+        val watchingVideo = eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer.mode.value ==
+            eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer.Mode.FULL || isInPictureInPictureMode
+        if (ev.actionMasked == MotionEvent.ACTION_DOWN && !watchingVideo) EggikuEffectEvents.tap(ev.x, ev.y)
+        // KMK <--
         EggikuThemeReveal.onTouch(this, ev)
         return super.dispatchTouchEvent(ev)
     }
@@ -256,6 +262,8 @@ class MainActivity : BaseActivity() {
         super.onCreate(savedInstanceState)
         // KMK -->
         EggikuRefreshRate.apply(this)
+        // Rebuilt for or after picture-in-picture: tell the video player which it is
+        eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer.inPictureInPicture.value = isInPictureInPictureMode
         // KMK <--
 
         val didMigration = if (isLaunch) {
@@ -327,7 +335,16 @@ class MainActivity : BaseActivity() {
 
                     if (isLaunch) {
                         // Set start screen
-                        handleIntentAction(intent, navigator)
+                        // KMK -->
+                        val handled = handleIntentAction(intent, navigator)
+                        if (!handled && intent.action == Intent.ACTION_MAIN && intent.data == null &&
+                            intent.hasCategory(Intent.CATEGORY_LAUNCHER) && preferences.shownOnboardingFlow().get() &&
+                            Injekt.get<eu.kanade.tachiyomi.data.watch.EggikuWatchPreferences>().startInEggflix().get()
+                        ) {
+                            navigator.push(eu.kanade.presentation.watch.EggflixScreen())
+                            ready = true
+                        }
+                        // KMK <--
 
                         // Reset Incognito Mode on relaunch
                         preferences.incognitoMode().set(false)
@@ -408,6 +425,8 @@ class MainActivity : BaseActivity() {
                         EggikuCelebrationHost()
                         EggikuThemeRevealOverlay()
                         EggikuNotify.AccentSaver()
+                        // Eggiku Watch: the video player, full screen or the floating mini player
+                        eu.kanade.presentation.watch.EggikuWatchPlayerHost()
                         // KMK <--
                     }
                 }
@@ -590,6 +609,17 @@ class MainActivity : BaseActivity() {
         MangaCoverMetadata.savePrefs()
     }
 
+    // Eggiku Watch: leaving the app while a video plays shrinks it to a picture-in-picture window
+    override fun onUserLeaveHint() {
+        super.onUserLeaveHint()
+        eu.kanade.presentation.watch.EggikuWatchPip.enterIfPlaying(this)
+    }
+
+    override fun onPictureInPictureModeChanged(isInPictureInPictureMode: Boolean, newConfig: Configuration) {
+        super.onPictureInPictureModeChanged(isInPictureInPictureMode, newConfig)
+        eu.kanade.presentation.watch.EggikuWatchPip.onModeChanged(this, isInPictureInPictureMode)
+    }
+
     // Seasonal icons change while Eggiku is out of sight, so the screen you're on never closes
     override fun onStop() {
         super.onStop()
@@ -657,6 +687,7 @@ class MainActivity : BaseActivity() {
                     EggikuCookTimer.checkDue(context)
                     EggikuSmartDownloads.setup(context)
                     EggikuExtensionAutoUpdate.setup(context)
+                    eu.kanade.tachiyomi.data.watch.EggikuMissionControl.setup(context)
                 } catch (e: Exception) {
                     logcat(LogPriority.ERROR, e)
                 }
@@ -785,6 +816,13 @@ class MainActivity : BaseActivity() {
 
         // KMK -->
         if (EggikuOpen.handle(intent, navigator)) {
+            ready = true
+            return true
+        }
+        if (intent.action == tachiyomi.presentation.widget.eggiku.EggikuMissionControlWidget.ACTION_OPEN) {
+            navigator.popUntilRoot()
+            navigator.push(eu.kanade.presentation.watch.EggflixScreen())
+            navigator.push(eu.kanade.presentation.watch.EggikuMissionControlScreen())
             ready = true
             return true
         }

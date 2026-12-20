@@ -88,6 +88,14 @@
         <item quantity="one">%d egg hatched all time</item>
         <item quantity="other">%d eggs hatched all time</item>
     </plurals>
+    <plurals name="restore_extensions_reinstalled">
+        <item quantity="one">Reinstalled %d extension</item>
+        <item quantity="other">Reinstalled %d extensions</item>
+    </plurals>
+    <plurals name="eggflix_oculus_card">
+        <item quantity="one">%d 3D movie, kept out of the other rows</item>
+        <item quantity="other">%d 3D movies, kept out of the other rows</item>
+    </plurals>
     <plurals name="ext_auto_updated">
         <item quantity="one">Updated %d extension</item>
         <item quantity="other">Updated %d extensions</item>
@@ -123,5 +131,13 @@
     <plurals name="music_soundtrack_plays">
         <item quantity="one">%d play</item>
         <item quantity="other">%d plays</item>
+    </plurals>
+    <plurals name="mc_waiting">
+        <item quantity="one">%d waiting</item>
+        <item quantity="other">%d waiting</item>
+    </plurals>
+    <plurals name="mc_eps">
+        <item quantity="one">%d ep</item>
+        <item quantity="other">%d eps</item>
     </plurals>
 </resources>

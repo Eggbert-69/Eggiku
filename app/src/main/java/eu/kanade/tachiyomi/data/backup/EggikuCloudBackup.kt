@@ -14,6 +14,7 @@ import tachiyomi.domain.backup.service.BackupPreferences
 import tachiyomi.domain.storage.service.StorageManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import java.io.File
 
 // KMK -->
 
@@ -43,6 +44,7 @@ object EggikuCloudBackup {
             }
             backupPreferences.cloudCopyLastTime().set(System.currentTimeMillis())
             backupPreferences.cloudCopyLastError().set("")
+            copyAppIfNeeded(context)
         } catch (e: Exception) {
             logcat(LogPriority.ERROR, e) { "Eggiku: couldn't copy backup to cloud" }
             val reason = EggikuBackupHealth.reasonFor(context, e)
@@ -54,6 +56,38 @@ object EggikuCloudBackup {
             }
         }
     }
+
+    /**
+     * Keeps the installed Eggiku app file in the cloud too (when the user picked a file for it), so a
+     * new phone can install Eggiku straight from Drive. Only copies after Eggiku was updated.
+     * Returns false when the copy failed.
+     */
+    fun copyAppIfNeeded(context: Context, force: Boolean = false): Boolean {
+        val target = backupPreferences.cloudApkUri().get().takeIf { it.isNotBlank() }?.toUri() ?: return true
+        return try {
+            val info = context.packageManager.getPackageInfo(context.packageName, 0)
+            val version = "${info.versionName}:${info.lastUpdateTime}"
+            if (!force && version == backupPreferences.cloudApkVersion().get()) return true
+            val appInfo = context.applicationInfo
+            // Split installs (e.g. from Android Studio) can't be installed from a single file
+            if (!appInfo.splitSourceDirs.isNullOrEmpty()) return false
+            val output = try {
+                context.contentResolver.openOutputStream(target, "wt")
+            } catch (_: Exception) {
+                context.contentResolver.openOutputStream(target, "w")
+            } ?: return false
+            output.use { out -> File(appInfo.sourceDir).inputStream().use { it.copyTo(out) } }
+            backupPreferences.cloudApkVersion().set(version)
+            true
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e) { "Eggiku: couldn't copy the app to the cloud" }
+            false
+        }
+    }
+
+    /** The Eggiku version last copied to the cloud, like "1.2.3" */
+    fun copiedAppVersion(): String? =
+        backupPreferences.cloudApkVersion().get().substringBefore(':').takeIf { it.isNotBlank() }
 
     /** Copies the newest automatic backup, e.g. right after the user picks a cloud file. */
     fun copyLatest(context: Context): Boolean {
@@ -87,6 +121,26 @@ object EggikuCloudBackup {
         } catch (_: ActivityNotFoundException) {
             context.startActivity(Intent.createChooser(send, null).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }
+        return true
+    }
+
+    /**
+     * After restoring from a backup in Google Drive (or another cloud app) on a new phone, keep
+     * copying new backups to that same file. Does nothing when a cloud file is already set, the
+     * file isn't in a cloud app, or the app won't let Eggiku write to it.
+     */
+    fun adoptRestoredFile(context: Context, uri: Uri): Boolean {
+        if (targetUri() != null || providerName(uri) == null) return false
+        try {
+            context.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+            )
+        } catch (_: Exception) {
+            return false
+        }
+        backupPreferences.cloudCopyUri().set(uri.toString())
+        backupPreferences.cloudCopyLastError().set("")
         return true
     }
 

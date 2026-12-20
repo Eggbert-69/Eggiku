@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- KMK: shown by the Mission Control widget instead of Glance's plain "Can't show content" -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/mc_error_text"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#D92A2116"
+    android:fontFamily="monospace"
+    android:gravity="center"
+    android:padding="16dp"
+    android:textColor="#FFFFE3A8"
+    android:textSize="12sp" />

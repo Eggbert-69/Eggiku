@@ -126,6 +126,9 @@ class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factor
 
         // KMK -->
         if (isDebugBuildType) Timber.plant(Timber.DebugTree())
+        tachiyomi.presentation.widget.eggiku.EggikuMissionControlWidgetData.onRefresh = { context ->
+            eu.kanade.tachiyomi.data.watch.EggikuMissionControl.syncNow(context)
+        }
         // KMK <--
 
         GlobalExceptionHandler.initialize(applicationContext, CrashActivity::class.java)

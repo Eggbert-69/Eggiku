@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.more
 
 import android.app.Activity
+import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -33,7 +34,8 @@ class OnboardingScreen : Screen() {
         val shownOnboardingFlow by basePreferences.shownOnboardingFlow().collectAsState()
 
         // KMK -->
-        val activity = LocalContext.current as? Activity
+        val context = LocalContext.current
+        val activity = context as? Activity
         // KMK <--
         val finishOnboarding: () -> Unit = {
             basePreferences.shownOnboardingFlow().set(true)
@@ -45,8 +47,17 @@ class OnboardingScreen : Screen() {
         // KMK -->
         val pickBackup = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
             if (uri == null) return@rememberLauncherForActivityResult
+            // Hold on to the file so backups can keep going to it after the restore
+            try {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            } catch (_: Exception) {
+                // Read-only or no persistable access: the restore still works
+            }
             finishOnboarding()
-            navigator.push(RestoreBackupScreen(uri.toString()))
+            navigator.push(RestoreBackupScreen(uri.toString(), adoptCloudFile = true))
         }
         // KMK <--
 

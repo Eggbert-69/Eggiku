@@ -73,6 +73,8 @@ fun LibraryContent(
     continueReadingItems: List<LibraryItem> = emptyList(),
     cookingItems: List<LibraryItem> = emptyList(),
     onResumeReading: (LibraryManga) -> Unit = {},
+    // The EggFlix button, at the very top
+    eggflixButton: @Composable () -> Unit = {},
     // KMK <--
 ) {
     // KMK -->
@@ -141,6 +143,7 @@ fun LibraryContent(
                 },
                 contentPadding = PaddingValues(bottom = contentPadding.calculateBottomPadding() + 16.dp),
                 header = {
+                    eggflixButton()
                     AuroraHero(items = continueReadingItems, onResume = onResumeReading, onOpen = onClickManga)
                     CookingRow(items = cookingItems, onOpen = onClickManga)
                 },
@@ -161,6 +164,7 @@ fun LibraryContent(
                 fadeOut(tween(160)),
         ) {
             Column {
+                eggflixButton()
                 // KMK -->
                 // Each GUI's take on "pick up where you left off"
                 when (gui) {

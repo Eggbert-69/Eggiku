@@ -92,6 +92,15 @@ class ExtensionManager(
     private val untrustedExtensionMapFlow = MutableStateFlow(emptyMap<String, Extension.Untrusted>())
     val untrustedExtensionsFlow = untrustedExtensionMapFlow.mapExtensions(scope)
 
+    // KMK -->
+    /** What's installed right now; the flows above only fill in once something watches them */
+    fun installedExtensionsNow(): List<Extension.Installed> = installedExtensionMapFlow.value.values.toList()
+
+    /** What the repos offer right now (after [findAvailableExtensions]) */
+    fun availableExtensionsNow(): List<Extension.Available> =
+        availableExtensionMapFlow.value.filterNotBlacklisted().values.toList()
+    // KMK <--
+
     init {
         initExtensions()
         ExtensionInstallReceiver(InstallationListener()).register(context)

@@ -4,6 +4,9 @@ lifecycle_version = "2.10.0"
 paging_version = "3.4.1"
 interpolator_version = "1.0.0"
 sqlite = "2.6.2"
+# KMK -->
+media3 = "1.8.0"
+# KMK <--
 
 [libraries]
 gradle = { module = "com.android.tools.build:gradle", version.ref = "agp_version" }
@@ -36,5 +39,15 @@ test-uiautomator = "androidx.test.uiautomator:uiautomator:2.4.0"
 
 sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
 
+# KMK -->
+media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
+media3-exoplayer-hls = { module = "androidx.media3:media3-exoplayer-hls", version.ref = "media3" }
+media3-session = { module = "androidx.media3:media3-session", version.ref = "media3" }
+media3-ui = { module = "androidx.media3:media3-ui", version.ref = "media3" }
+# KMK <--
+
 [bundles]
 lifecycle = ["lifecycle-common", "lifecycle-process", "lifecycle-runtimektx"]
+# KMK -->
+media3 = ["media3-exoplayer", "media3-exoplayer-hls", "media3-session", "media3-ui"]
+# KMK <--

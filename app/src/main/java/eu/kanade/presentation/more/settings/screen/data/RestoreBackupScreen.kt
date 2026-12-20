@@ -43,13 +43,17 @@ import tachiyomi.presentation.core.i18n.stringResource
 
 class RestoreBackupScreen(
     private val uri: String,
+    // KMK -->
+    /** New-phone restore from a cloud file: keep backing up to that file once it's done */
+    private val adoptCloudFile: Boolean = false,
+    // KMK <--
 ) : Screen() {
 
     @Composable
     override fun Content() {
         val context = LocalContext.current
         val navigator = LocalNavigator.currentOrThrow
-        val model = rememberScreenModel { RestoreBackupScreenModel(context, uri) }
+        val model = rememberScreenModel { RestoreBackupScreenModel(context, uri, /* KMK --> */ adoptCloudFile /* KMK <-- */) }
         val state by model.state.collectAsState()
 
         Scaffold(
@@ -186,6 +190,9 @@ class RestoreBackupScreen(
 private class RestoreBackupScreenModel(
     private val context: Context,
     private val uri: String,
+    // KMK -->
+    private val adoptCloudFile: Boolean,
+    // KMK <--
 ) : StateScreenModel<RestoreBackupScreenModel.State>(State()) {
 
     init {
@@ -205,6 +212,9 @@ private class RestoreBackupScreenModel(
             context = context,
             uri = uri.toUri(),
             options = state.value.options,
+            // KMK -->
+            adoptCloudFile = adoptCloudFile,
+            // KMK <--
         )
     }
 

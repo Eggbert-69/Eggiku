@@ -167,7 +167,10 @@ object EggikuMusic {
             _hasAccess.value = false
             emptyList()
         }
-        pickController(sessions)
+        // KMK -->
+        // Eggiku's own video player (Watch) isn't music: leave it out of the music bar and players
+        pickController(sessions.filter { it.packageName != app.packageName })
+        // KMK <--
     }
 
     /** YouTube Music wins; otherwise the most recent active session (the system lists those first) */

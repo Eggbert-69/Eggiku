@@ -42,10 +42,43 @@ jobs:
 
       - name: Set up gradle
         uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6
+        with:
+          # The cache is only written from master by default, and this workflow never builds
+          # master, so every build downloaded everything again. Let every branch save it.
+          cache-read-only: false
+
+      # Maven Central sometimes answers "429 Too Many Requests" to GitHub's shared runners.
+      # Download from Google's mirror of it first, give Gradle a few more tries with a backoff,
+      # and let each Gradle step start over (2 minutes later, up to 3 times) when it still
+      # failed on a download. Real format/compile errors fail straight away.
+      - name: Retry downloads
+        run: |
+          mkdir -p ~/.gradle/init.d
+          # Google's copy of Maven Central first (see the file for why)
+          cp .github/ci/maven-mirror.gradle ~/.gradle/init.d/
+          cat >> ~/.gradle/gradle.properties <<'PROPS'
+          systemProp.org.gradle.internal.repository.max.tentatives=5
+          systemProp.org.gradle.internal.repository.initial.backoff=2000
+          PROPS
+          cat > "$RUNNER_TEMP/gradle-retry" <<'SH'
+          #!/usr/bin/env bash
+          # Runs ./gradlew "$@"; tries again only when the failure looks like a download problem
+          for attempt in 1 2 3; do
+            ./gradlew "$@" 2>&1 | tee "$RUNNER_TEMP/gradle.log"
+            status=${PIPESTATUS[0]}
+            [ "$status" -eq 0 ] && exit 0
+            if ! grep -qE "status code (429|5[0-9][0-9])|Could not (GET|HEAD|resolve)|Read timed out|Connection reset|Remote host terminated" "$RUNNER_TEMP/gradle.log"; then
+              exit "$status"
+            fi
+            [ "$attempt" -lt 3 ] && echo "::warning::Download failed (attempt $attempt of 3), trying again in 2 minutes" && sleep 120
+          done
+          exit "$status"
+          SH
+          chmod +x "$RUNNER_TEMP/gradle-retry"
 
       - name: Check code format
         run: |
-          if ! ./gradlew spotlessCheck; then
+          if ! "$RUNNER_TEMP/gradle-retry" spotlessCheck; then
             echo "::group::Formatting fixes needed"
             ./gradlew spotlessApply || true
             git --no-pager diff
@@ -54,10 +87,12 @@ jobs:
           fi
 
       - name: Test read timer
-        run: ./gradlew :app:testReleaseUnitTest --tests '*EggikuReadTimerTest'
+        run: |
+          "$RUNNER_TEMP/gradle-retry" :app:testReleaseUnitTest --tests '*EggikuReadTimerTest'
 
       - name: Build app
-        run: ./gradlew assembleRelease
+        run: |
+          "$RUNNER_TEMP/gradle-retry" assembleRelease
 
       # wip/* branches only check that the app compiles; no APK is signed or published
       - name: Sign APK

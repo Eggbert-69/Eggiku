@@ -246,6 +246,10 @@ dependencies {
     implementation(androidx.recyclerview)
     implementation(androidx.viewpager)
     implementation(androidx.profileinstaller)
+    // KMK -->
+    // Eggiku Watch: video playback from the user's Jellyfin server
+    implementation(androidx.bundles.media3)
+    // KMK <--
 
     implementation(androidx.bundles.lifecycle)
 
