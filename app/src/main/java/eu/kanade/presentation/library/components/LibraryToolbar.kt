@@ -231,6 +231,10 @@ private fun LibraryRegularToolbar(
                 }.build(),
             )
             // KMK -->
+            // KMK -->
+            val readingListLabel = stringResource(KMR.strings.eggiku_rl_title)
+            val importLabel = stringResource(KMR.strings.eggiku_rl_import_list)
+            // KMK <--
             EggikuLibraryToolsButton(
                 title = stringResource(KMR.strings.library_tools),
                 groups = listOf(
@@ -255,6 +259,15 @@ private fun LibraryRegularToolbar(
                             // SY <--
                         },
                     ),
+                    // KMK -->
+                    EggikuLibraryToolGroup(
+                        title = readingListLabel,
+                        tools = listOf(
+                            EggikuLibraryTool(Icons.Outlined.CollectionsBookmark, readingListLabel, onClick = { navigator?.push(eu.kanade.tachiyomi.ui.library.EggikuListScreen()) }),
+                            EggikuLibraryTool(Icons.Outlined.Folder, importLabel, onClick = { navigator?.push(eu.kanade.tachiyomi.ui.library.EggikuListImport()) }),
+                        ),
+                    ),
+                    // KMK <--
                     EggikuLibraryToolGroup(
                         title = stringResource(KMR.strings.library_tools_find),
                         tools = listOf(

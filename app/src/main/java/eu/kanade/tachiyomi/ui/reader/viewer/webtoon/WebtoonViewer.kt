@@ -121,6 +121,13 @@ class WebtoonViewer(
                 // KMK <--
 
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
+                    // KMK -->
+                    if (activity.viewModel.listIssue != null && dy != 0 && !recyclerView.canScrollVertically(dy) &&
+                        activity.viewModel.state.value.currentPage > 0 && activity.listReader.step(dy > 0)
+                    ) {
+                        return
+                    }
+                    // KMK <--
                     onScrolled()
                     // KMK -->
                     // Only movement that started with a finger counts as swiping (flings included)

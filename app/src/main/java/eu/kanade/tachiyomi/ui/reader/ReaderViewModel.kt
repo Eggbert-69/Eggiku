@@ -273,7 +273,17 @@ class ReaderViewModel @JvmOverloads constructor(
      * Chapter list for the active manga. It's retrieved lazily and should be accessed for the first
      * time in a background thread to avoid blocking the UI.
      */
+    // KMK -->
+    internal var listIssue: Long? = null
+    // KMK <--
     private val chapterList by lazy {
+        // KMK -->
+        if (listIssue != null) {
+            val chosen = unfilteredChapterList.filter { it.id == chapterId }
+            val available = if (basePreferences.downloadedOnly().get()) chosen.filterDownloaded(manga!!, state.value.mergedManga) else chosen
+            return@lazy available.map { ReaderChapter(it.toDbChapter()) }
+        }
+        // KMK <--
         val manga = manga!!
         // SY -->
         val (chapters, mangaMap) = runBlocking {
@@ -545,6 +555,12 @@ class ReaderViewModel @JvmOverloads constructor(
     ): ViewerChapters {
         loader.loadChapter(chapter /* SY --> */, page/* SY <-- */)
 
+        // KMK -->
+        if (listIssue != null) {
+            val end = chapter.pages?.lastIndex ?: 0
+            chapter.requestedPage = (chapterPageIndex.takeIf { it >= 0 } ?: chapter.requestedPage).coerceIn(0, end.coerceAtLeast(0))
+        }
+        // KMK <--
         val chapterPos = chapterList.indexOf(chapter)
         val newChapters = ViewerChapters(
             chapter,
@@ -580,6 +596,9 @@ class ReaderViewModel @JvmOverloads constructor(
      * series has been read in order before (so starting a series midway doesn't trigger it).
      */
     private fun eggikuCheckSkipped(current: ReaderChapter) {
+        // KMK -->
+        if (listIssue != null) return
+        // KMK <--
         if (!readerPreferences.eggikuSkipWarning().get()) return
         val manga = manga ?: return
         val currentChapter = current.chapter.toDomainChapter() ?: return
@@ -808,6 +827,9 @@ class ReaderViewModel @JvmOverloads constructor(
     }
 
     private fun downloadNextChapters() {
+        // KMK -->
+        if (listIssue != null) return
+        // KMK <--
         if (downloadAheadAmount == 0) return
         // KMK -->
         // Super battery saver: no auto-downloads while reading
@@ -929,6 +951,14 @@ class ReaderViewModel @JvmOverloads constructor(
         chapterPageIndex = pageIndex
 
         if (!incognitoMode && page.status !is Page.State.Error) {
+            // KMK -->
+            listIssue?.let { issue ->
+                val completed = pageIndex + (if (hasExtraPage) 1 else 0) >= (readerChapter.pages?.lastIndex ?: Int.MAX_VALUE)
+                eu.kanade.tachiyomi.ui.library.EggikuLists.db.await {
+                    readingQueries.savePage(pageIndex.toLong(), if (completed) 1L else 0L, issue, readerChapter.chapter.id)
+                }
+            }
+            // KMK <--
             readerChapter.chapter.last_page_read = pageIndex
 
             if (readerChapter.pages?.lastIndex == pageIndex ||

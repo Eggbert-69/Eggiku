@@ -1,0 +1,83 @@
+-- KMK -->
+CREATE TABLE reading_list (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    category_id INTEGER UNIQUE REFERENCES categories(_id) ON DELETE SET NULL,
+    created_at INTEGER NOT NULL,
+    ahead INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE reading_list_entry (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    list_id INTEGER NOT NULL REFERENCES reading_list(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    manga_id INTEGER REFERENCES mangas(_id) ON DELETE SET NULL,
+    title TEXT NOT NULL,
+    requested TEXT NOT NULL
+);
+
+CREATE INDEX reading_order ON reading_list_entry(list_id, position);
+
+CREATE TABLE reading_list_issue (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    entry_id INTEGER NOT NULL REFERENCES reading_list_entry(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL,
+    label TEXT NOT NULL,
+    chapter_id INTEGER REFERENCES chapters(_id) ON DELETE SET NULL,
+    progress INTEGER NOT NULL DEFAULT 0,
+    finished INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE INDEX reading_issues ON reading_list_issue(entry_id, position);
+CREATE INDEX reading_chapter ON reading_list_issue(chapter_id);
+CREATE INDEX reading_manga ON reading_list_entry(manga_id);
+-- KMK <--
+
+-- KMK -->
+lists:
+SELECT * FROM reading_list ORDER BY id DESC;
+
+queue:
+SELECT e.id AS entryId, e.position AS ordinal, e.title, e.requested, e.manga_id,
+       i.id AS issueId, i.label, i.chapter_id, i.progress, i.finished
+FROM reading_list_entry e JOIN reading_list_issue i ON i.entry_id = e.id
+WHERE e.list_id = ? ORDER BY e.position, e.id, i.position;
+
+createList:
+INSERT INTO reading_list(name, category_id, created_at) VALUES (?, ?, ?);
+
+addMember:
+INSERT INTO mangas_categories(manga_id, category_id)
+SELECT :manga, :category WHERE NOT EXISTS
+(SELECT 1 FROM mangas_categories WHERE manga_id = :manga AND category_id = :category);
+
+addEntry:
+INSERT INTO reading_list_entry(list_id, position, manga_id, title, requested) VALUES (?, ?, ?, ?, ?);
+
+addIssue:
+INSERT INTO reading_list_issue(entry_id, position, label, chapter_id, progress, finished) VALUES (?, ?, ?, ?, ?, ?);
+
+moveEntry:
+UPDATE reading_list_entry SET position = ? WHERE id = ?;
+
+dropEntry:
+DELETE FROM reading_list_entry WHERE id = ?;
+
+dropList:
+DELETE FROM reading_list WHERE id = ?;
+
+link:
+UPDATE reading_list SET category_id = ? WHERE id = ?;
+
+setAhead:
+UPDATE reading_list SET ahead = ? WHERE id = ?;
+
+savePage:
+UPDATE reading_list_issue SET progress = :page, finished = max(finished, :done) WHERE id = :issue AND chapter_id = :chapter;
+
+resetList:
+UPDATE reading_list_issue SET progress = 0, finished = 0 WHERE entry_id IN (SELECT id FROM reading_list_entry WHERE list_id = ?);
+
+skipIssue:
+UPDATE reading_list_issue SET finished = 1 WHERE id = ?;
+-- KMK <--

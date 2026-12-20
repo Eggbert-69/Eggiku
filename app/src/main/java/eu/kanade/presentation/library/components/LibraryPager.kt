@@ -34,6 +34,9 @@ import tachiyomi.presentation.core.util.plus
 
 @Composable
 fun LibraryPager(
+    // KMK -->
+    showReadingLists: Boolean,
+    // KMK <--
     state: PagerState,
     contentPadding: PaddingValues,
     hasActiveFilters: Boolean,
@@ -75,6 +78,19 @@ fun LibraryPager(
             EggikuLockedCategory(categoryName = category.name, contentPadding = contentPadding)
             return@HorizontalPager
         }
+        // KMK -->
+        val grid = androidx.compose.runtime.saveable.rememberSaveable(category.id) { androidx.compose.runtime.mutableStateOf(false) }
+        if (showReadingLists && !hasActiveFilters && searchQuery.isNullOrBlank() && selection.isEmpty()) {
+            val lists by eu.kanade.tachiyomi.ui.library.EggikuLists.lists.collectAsState(emptyList())
+            val list = lists.find { it.category_id == category.id }
+            if (list != null) {
+                if (!grid.value) {
+                    eu.kanade.tachiyomi.ui.library.ReadingOrder(list, contentPadding, onDeleted = {}, onSeries = { grid.value = true })
+                    return@HorizontalPager
+                }
+            }
+        }
+        // KMK <--
         if (category.id == EggikuSmart.TAB_ID) {
             EggikuSmartTab(
                 items = getItemsForCategory(category),
@@ -110,63 +126,74 @@ fun LibraryPager(
         val onClickManga: (LibraryManga) -> Unit = { onClickManga(category, it) }
         val onLongClickManga: (LibraryManga) -> Unit = { onLongClickManga(category, it) }
 
-        when (displayMode) {
-            LibraryDisplayMode.List -> {
-                LibraryList(
-                    items = items,
-                    contentPadding = contentPadding,
-                    selection = selection,
-                    onClick = onClickManga,
-                    onLongClick = onLongClickManga,
-                    onClickContinueReading = onClickContinueReading,
-                    searchQuery = searchQuery,
-                    onGlobalSearchClicked = onGlobalSearchClicked,
-                )
-            }
-            LibraryDisplayMode.CompactGrid, LibraryDisplayMode.CoverOnlyGrid -> {
-                LibraryCompactGrid(
-                    items = items,
-                    showTitle = displayMode is LibraryDisplayMode.CompactGrid,
-                    columns = columns,
-                    contentPadding = contentPadding,
-                    selection = selection,
-                    onClick = onClickManga,
-                    onLongClick = onLongClickManga,
-                    onClickContinueReading = onClickContinueReading,
-                    searchQuery = searchQuery,
-                    onGlobalSearchClicked = onGlobalSearchClicked,
-                )
-            }
-            LibraryDisplayMode.ComfortableGrid -> {
-                LibraryComfortableGrid(
-                    items = items,
-                    columns = columns,
-                    contentPadding = contentPadding,
-                    selection = selection,
-                    onClick = onClickManga,
-                    onLongClick = onLongClickManga,
-                    onClickContinueReading = onClickContinueReading,
-                    searchQuery = searchQuery,
-                    onGlobalSearchClicked = onGlobalSearchClicked,
-                )
-            }
-            // KMK -->
-            LibraryDisplayMode.ComfortableGridPanorama -> {
-                LibraryComfortableGrid(
-                    items = items,
-                    columns = columns,
-                    contentPadding = contentPadding,
-                    selection = selection,
-                    onClick = onClickManga,
-                    onLongClick = onLongClickManga,
-                    onClickContinueReading = onClickContinueReading,
-                    searchQuery = searchQuery,
-                    onGlobalSearchClicked = onGlobalSearchClicked,
-                    usePanoramaCover = true,
-                )
+        // KMK -->
+        Column(Modifier.fillMaxSize()) {
+            if (grid.value && selection.isEmpty()) {
+                androidx.compose.material3.TextButton(onClick = { grid.value = false }) {
+                    androidx.compose.material3.Text(tachiyomi.presentation.core.i18n.stringResource(tachiyomi.i18n.kmk.KMR.strings.eggiku_rl_order))
+                }
             }
             // KMK <--
+            when (displayMode) {
+                LibraryDisplayMode.List -> {
+                    LibraryList(
+                        items = items,
+                        contentPadding = contentPadding,
+                        selection = selection,
+                        onClick = onClickManga,
+                        onLongClick = onLongClickManga,
+                        onClickContinueReading = onClickContinueReading,
+                        searchQuery = searchQuery,
+                        onGlobalSearchClicked = onGlobalSearchClicked,
+                    )
+                }
+                LibraryDisplayMode.CompactGrid, LibraryDisplayMode.CoverOnlyGrid -> {
+                    LibraryCompactGrid(
+                        items = items,
+                        showTitle = displayMode is LibraryDisplayMode.CompactGrid,
+                        columns = columns,
+                        contentPadding = contentPadding,
+                        selection = selection,
+                        onClick = onClickManga,
+                        onLongClick = onLongClickManga,
+                        onClickContinueReading = onClickContinueReading,
+                        searchQuery = searchQuery,
+                        onGlobalSearchClicked = onGlobalSearchClicked,
+                    )
+                }
+                LibraryDisplayMode.ComfortableGrid -> {
+                    LibraryComfortableGrid(
+                        items = items,
+                        columns = columns,
+                        contentPadding = contentPadding,
+                        selection = selection,
+                        onClick = onClickManga,
+                        onLongClick = onLongClickManga,
+                        onClickContinueReading = onClickContinueReading,
+                        searchQuery = searchQuery,
+                        onGlobalSearchClicked = onGlobalSearchClicked,
+                    )
+                }
+                // KMK -->
+                LibraryDisplayMode.ComfortableGridPanorama -> {
+                    LibraryComfortableGrid(
+                        items = items,
+                        columns = columns,
+                        contentPadding = contentPadding,
+                        selection = selection,
+                        onClick = onClickManga,
+                        onLongClick = onLongClickManga,
+                        onClickContinueReading = onClickContinueReading,
+                        searchQuery = searchQuery,
+                        onGlobalSearchClicked = onGlobalSearchClicked,
+                        usePanoramaCover = true,
+                    )
+                }
+                // KMK <--
+            }
+            // KMK -->
         }
+        // KMK <--
     }
 }
 
