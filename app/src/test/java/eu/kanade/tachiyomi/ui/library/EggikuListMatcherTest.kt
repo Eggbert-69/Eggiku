@@ -1,0 +1,83 @@
+// KMK -->
+package eu.kanade.tachiyomi.ui.library
+
+import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.runBlocking
+import org.junit.jupiter.api.Test
+import tachiyomi.domain.chapter.model.Chapter
+import tachiyomi.domain.manga.model.Manga
+
+class EggikuListMatcherTest {
+    private val avengers = "Avengers (2012)"
+    private val lines = EggikuListFormat.parse("List: Test\n$avengers | 35-39\n$avengers | 40-44").lines
+
+    private fun book(title: String, source: Long = 1L) = Manga.create().copy(ogTitle = title, source = source, url = "/series")
+    private fun issues(manga: Manga, numbers: List<Int>) =
+        ListMatch(manga, numbers.map { Chapter.create().copy(chapterNumber = it.toDouble()) })
+
+    @Test
+    fun unrelatedTitlesNeverTriggerChapterLookups() = runBlocking<Unit> {
+        val matcher = EggikuListMatcher(avengers, lines)
+        val wrong = listOf("Avengers Assemble (2012) Comic", "New Avengers (2012)", "Avengers (Academy) (2012)")
+        matcher.select(wrong.map { book(it) }) { _, _ -> error("Wrong series") } shouldBe null
+        val spider = EggikuListMatcher("Spider-Woman (2014)", emptyList())
+        spider.compatible("Spider-Man") shouldBe false
+        spider.compatible("Spider-Man (2014)") shouldBe false
+        spider.compatible("Spider Woman (2014) Comic") shouldBe true
+        spider.compatible("Spider-Woman (2015)") shouldBe false
+    }
+
+    @Test
+    fun fullRunWinsOverShortAndGappedEditions() = runBlocking<Unit> {
+        val matcher = EggikuListMatcher(avengers, lines)
+        val short = book(avengers)
+        val gapped = book(avengers, 2)
+        val complete = book("The Avengers Vol. 5 (2012-2015) Comic", 3)
+        matcher.select(listOf(short)) { item, _ -> issues(item, (1..39).toList()) } shouldBe null
+        val selected = matcher.select(listOf(short, gapped, complete)) { item, _ ->
+            when (item) {
+                gapped -> issues(item, (1..55).filterNot { it == 41 } + 35)
+                complete -> issues(item, (35..44).toList())
+                else -> error("Already checked")
+            }
+        }
+        selected?.manga shouldBe complete
+        val result = matcher.result(selected, listOf(short, gapped, complete)) { error("Unexpected preview") }
+        result.coverage.values.toList() shouldBe listOf(5, 9, 10)
+        result.alternatives.first() shouldBe complete
+    }
+
+    @Test
+    fun uncertainEditionsRequireConfirmationEvenIfAllNumbersExist() = runBlocking<Unit> {
+        val matcher = EggikuListMatcher(avengers, lines)
+        val choices = listOf(book(avengers), book("Avengers (2013)", 2))
+        val selected = matcher.select(choices) { item, _ -> issues(item, (1..20).toList()) }
+        val result = matcher.result(selected, choices) { issues(it, (35..44).toList()) }
+        result.selected shouldBe null
+        result.alternatives.first() shouldBe choices.last()
+        result.coverage[2L to "/series"] shouldBe 10
+    }
+
+    @Test
+    fun wholeSeriesAndExplicitNumbersNeedRealChapters() = runBlocking<Unit> {
+        val item = book("Armor Wars (2015)")
+        val request = EggikuListFormat.parse("List: Test\nArmor Wars (2015) | 0.5,1-2").lines
+        val matcher = EggikuListMatcher(item.title, request)
+        val half = Chapter.create().copy(chapterNumber = -1.0, name = "Issue #0.5")
+        val selected = matcher.select(listOf(item)) { _, _ -> ListMatch(item, issues(item, listOf(1, 2)).chapters + half) }
+        selected?.manga shouldBe item
+        val whole = EggikuListMatcher(item.title, listOf(ListLine(item.title, "", emptyList())))
+        whole.select(listOf(item)) { _, _ -> ListMatch(item, emptyList()) } shouldBe null
+        whole.select(listOf(book(item.title, 2))) { candidate, _ -> issues(candidate, listOf(1)) }?.manga?.source shouldBe 2L
+    }
+
+    @Test
+    fun preservesSeriesIdentifiersAndRejectsChangedDetails() = runBlocking<Unit> {
+        EggikuListMatcher("Civil War (2015)", emptyList()).compatible("Civil War II (2015)") shouldBe false
+        EggikuListMatcher("Secret Wars (2015)", emptyList()).compatible("Secret Wars 2099 (2015)") shouldBe false
+        EggikuListMatcher("Avengers Vol. 5", emptyList()).compatible("Avengers Vol. 4") shouldBe false
+        val matcher = EggikuListMatcher(avengers, lines)
+        matcher.select(listOf(book(avengers))) { _, _ -> issues(book("Avengers Assemble (2012)"), (35..44).toList()) } shouldBe null
+    }
+}
+// KMK <--

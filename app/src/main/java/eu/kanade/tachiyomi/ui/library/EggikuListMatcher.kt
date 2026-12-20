@@ -1,0 +1,107 @@
+// KMK -->
+package eu.kanade.tachiyomi.ui.library
+
+import mihon.feature.migration.list.search.EggikuTitleMatch
+import tachiyomi.domain.manga.model.Manga
+
+internal data class ListSearch(
+    val selected: ListMatch?,
+    val alternatives: List<Manga>,
+    val coverage: Map<Pair<Long, String>, Int>,
+)
+
+// A series can occur many times in a list. Verify its entire requested run before accepting a source.
+internal class EggikuListMatcher(private val title: String, lines: List<ListLine>) {
+    private val requested = lines.flatMap { it.numbers }.distinctBy { it.toDouble() }
+    private val combined = ListLine(title, "", requested)
+    private val name = identity(title)
+    private val year = EggikuListFormat.yearOf(title)
+    private val volume = volumeOf(title)
+    private val checked = mutableMapOf<Pair<Long, String>, Int>()
+
+    private fun sameTitle(other: String): Boolean {
+        if (name.isEmpty() || name != identity(other)) return false
+        val otherVolume = volumeOf(other)
+        return volume == otherVolume || (volume == null && year != null)
+    }
+
+    fun compatible(other: String) = sameTitle(other) && (year == null || year == EggikuListFormat.yearOf(other))
+
+    // Fuzzy similarity is only for ordering manual alternatives. A year cannot rescue a spin-off.
+    fun rank(other: String): Double = when {
+        compatible(other) -> 4.0
+        sameTitle(other) -> {
+            val actual = EggikuListFormat.yearOf(other)
+            when {
+                actual == null -> 3.0
+                year != null && kotlin.math.abs(year.toInt() - actual.toInt()) == 1 -> 2.5
+                else -> 2.0
+            }
+        }
+        else -> EggikuTitleMatch.score(title, other)
+    }
+
+    suspend fun select(
+        candidates: List<Manga>,
+        resolve: suspend (Manga, Boolean) -> ListMatch?,
+    ): ListMatch? {
+        for (candidate in candidates) {
+            val key = candidate.source to candidate.url
+            if (key in checked || !compatible(candidate.title)) continue
+            val match = resolve(candidate, false) ?: continue
+            if (!compatible(match.manga.title)) continue
+            val count = coverage(match)
+            checked[key] = count
+            if (count > 0 && (requested.isEmpty() || count == requested.size)) return match
+            // An older library copy may predate the requested issues. Refresh it only once.
+            if (requested.isNotEmpty() && match.manga.favorite && match.chapters.isNotEmpty()) {
+                val updated = resolve(match.manga, true) ?: continue
+                if (!compatible(updated.manga.title)) continue
+                val refreshed = coverage(updated)
+                checked[key] = refreshed
+                if (refreshed == requested.size) return updated
+            }
+        }
+        return null
+    }
+
+    private fun coverage(match: ListMatch) = EggikuListFormat.options(combined, match.chapters).count { it.second.isNotEmpty() }
+
+    suspend fun result(
+        selected: ListMatch?,
+        candidates: List<Manga>,
+        preview: suspend (Manga) -> ListMatch?,
+    ): ListSearch {
+        if (selected == null && requested.isNotEmpty()) {
+            // Sources can use a cover year instead of a publication year. Show the evidence
+            // for a few close alternatives, but leave a different edition for the user to pick.
+            candidates.asSequence().filter { sameTitle(it.title) && !compatible(it.title) }.take(3).forEach { candidate ->
+                val match = preview(candidate) ?: return@forEach
+                if (sameTitle(match.manga.title)) checked[candidate.source to candidate.url] = coverage(match)
+            }
+        }
+        val ranked = candidates.sortedByDescending { checked[it.source to it.url] ?: -1 }
+        return ListSearch(selected, ranked, checked.toMap())
+    }
+
+    private companion object {
+        val date = Regex("""\((?:19|20)\d{2}(?:\s*[-–—]\s*(?:\d{4}|present|ongoing)?)?\)""", RegexOption.IGNORE_CASE)
+        val edition = Regex("""(?i)\bvol(?:ume)?\.?\s*(\d+)\b""")
+        val punctuation = Regex("""[^\p{L}\p{N}]+""")
+        val suffix = Regex("""\s+(?:comics?|digital|official|english)$""")
+
+        fun volumeOf(raw: String) = edition.find(raw)?.groupValues?.get(1)
+
+        // Retain meaningful subtitles, including bracketed ones, and numbers like 2099 or II.
+        fun identity(raw: String): String = raw.lowercase()
+            .replace(date, " ")
+            .replace(edition, " ")
+            .replace("&", " and ")
+            .replace(punctuation, " ")
+            .trim()
+            .removePrefix("the ")
+            .replace(suffix, "")
+            .replace(" ", "")
+    }
+}
+// KMK <--

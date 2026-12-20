@@ -71,6 +71,7 @@ private class ImportModel(initial: String) : ScreenModel {
     var browsing by mutableStateOf<String?>(null)
     val matches = mutableStateMapOf<String, ListMatch?>()
     val candidates = mutableStateMapOf<String, List<Manga>>()
+    val coverage = mutableStateMapOf<String, Map<Pair<Long, String>, Int>>()
     val overrides = mutableStateMapOf<Pair<Int, Int>, Long>()
     var saved by mutableStateOf<Long?>(null)
 
@@ -98,16 +99,17 @@ private class ImportModel(initial: String) : ScreenModel {
         draft = parsed
         matches.clear()
         candidates.clear()
+        coverage.clear()
         overrides.clear()
         step = 0
         runTask {
             val library = withContext(Dispatchers.IO) { EggikuLists.mangas.getFavorites() }
-            parsed.lines.map { it.title }.distinct().forEach { title ->
+            parsed.lines.groupBy { it.title }.forEach { (title, lines) ->
                 step++
-                val options = withContext(Dispatchers.IO) { EggikuLists.search(title, library, false) }
-                candidates[title] = options
-                val selected = options.firstOrNull { it.id == old.firstOrNull()?.manga_id } ?: options.firstOrNull()
-                matches[title] = selected?.let { withContext(Dispatchers.IO) { EggikuLists.resolve(it) } }
+                val result = withContext(Dispatchers.IO) { EggikuLists.search(title, library, lines, old.firstOrNull()?.manga_id) }
+                candidates[title] = result.alternatives
+                coverage[title] = result.coverage
+                matches[title] = result.selected
                 if (old.firstOrNull()?.title == title && old.first().requested == parsed.lines.first().range) {
                     old.forEachIndexed { i, row ->
                         row.chapter_id?.takeIf { id -> matches[title]?.chapters?.any { it.id == id } == true }?.let { overrides[0 to i] = it }
@@ -166,6 +168,7 @@ internal class EggikuListImport(private val initial: String = "", private val li
         }) { padding ->
             Column(Modifier.padding(padding).padding(horizontal = 16.dp)) {
                 val titles = draft.lines.map { it.title }.distinct()
+                val requested = remember(draft) { draft.lines.groupBy { it.title }.mapValues { (_, lines) -> lines.map { it.range }.filter { it.isNotEmpty() } } }
                 Text(stringResource(KMR.strings.eggiku_rl_summary, titles.size, draft.lines.size))
                 if (model.busy) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
@@ -202,7 +205,13 @@ internal class EggikuListImport(private val initial: String = "", private val li
                                         if (match != null) MangaCover.Book(data = match.manga, modifier = Modifier.width(56.dp))
                                         Column(Modifier.weight(1f)) {
                                             Text(title, style = MaterialTheme.typography.titleMedium)
-                                            Text(if (match == null) stringResource(KMR.strings.eggiku_rl_placeholder) else match.manga.title + " · " + EggikuLists.sourceName(match.manga))
+                                            if (match != null) {
+                                                Text(match.manga.title + " · " + EggikuLists.sourceName(match.manga))
+                                            } else if (title in model.matches) {
+                                                Text(stringResource(KMR.strings.eggiku_rl_placeholder))
+                                                val ranges = requested[title].orEmpty()
+                                                if (ranges.isNotEmpty()) Text(stringResource(KMR.strings.eggiku_rl_requested, ranges.joinToString(", ")))
+                                            }
                                             if (match?.manga?.favorite == true) Text(stringResource(KMR.strings.eggiku_rl_added))
                                         }
                                     }
@@ -263,17 +272,27 @@ internal class EggikuListImport(private val initial: String = "", private val li
                     OutlinedTextField(query, { query = it }, Modifier.fillMaxWidth(), label = { Text(stringResource(KMR.strings.eggiku_rl_search_title)) })
                     Button(enabled = !model.busy && query.isNotBlank(), onClick = {
                         model.runTask {
-                            val results = withContext(Dispatchers.IO) { EggikuLists.search(query, EggikuLists.mangas.getFavorites(), true) }
-                            model.candidates[title] = results
+                            val results = withContext(Dispatchers.IO) { EggikuLists.search(query, EggikuLists.mangas.getFavorites()) }
+                            model.candidates[title] = results.alternatives
                         }
                     }) { Text(stringResource(KMR.strings.eggiku_rl_search)) }
                     if (model.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
                     if (model.candidates[title].isNullOrEmpty()) Text(stringResource(KMR.strings.eggiku_rl_no_match))
+                    val total = remember(title, draft) { draft.lines.filter { it.title == title }.flatMap { it.numbers }.distinctBy { it.toDouble() }.size }
                     LazyColumn {
                         items(model.candidates[title].orEmpty()) { item ->
                             Row(Modifier.fillMaxWidth().clickable(enabled = !model.busy) { model.select(title, item) }.padding(10.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                                 MangaCover.Book(data = if (item.favorite) item else item.thumbnailUrl, modifier = Modifier.width(48.dp))
-                                Text(item.title + " · " + EggikuLists.sourceName(item))
+                                Column {
+                                    Text(item.title + " · " + EggikuLists.sourceName(item))
+                                    val found = model.coverage[title]?.get(item.source to item.url)
+                                    if (found != null && total > 0) {
+                                        Text(
+                                            stringResource(KMR.strings.eggiku_rl_coverage, found, total),
+                                            color = if (found < total) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
+                                }
                             }
                         }
                     }

@@ -20,7 +20,6 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withTimeoutOrNull
 import mihon.domain.manga.model.toDomainManga
-import mihon.feature.migration.list.search.EggikuTitleMatch
 import tachiyomi.data.DatabaseHandler
 import tachiyomi.data.Queue
 import tachiyomi.data.Reading_list
@@ -62,7 +61,12 @@ internal object EggikuLists {
         null
     }
 
-    suspend fun search(title: String, library: List<Manga>, all: Boolean): List<Manga> = coroutineScope {
+    suspend fun search(
+        title: String,
+        library: List<Manga>,
+        lines: List<ListLine> = emptyList(),
+        preferred: Long? = null,
+    ): ListSearch = coroutineScope {
         sources.isInitialized.first { it }
         val prefs = Injekt.get<SourcePreferences>()
         val excluded = if (prefs.eggikuHideNsfw().get()) {
@@ -75,35 +79,55 @@ internal object EggikuLists {
             it.lang in prefs.enabledLanguages().get() && it.id.toString() !in prefs.disabledSources().get() && it.id !in excluded
         }.sortedByDescending { it.id.toString() in prefs.pinnedSources().get() }
         val year = EggikuListFormat.yearOf(title)
-        fun rank(m: Manga): Double {
-            val actual = EggikuListFormat.yearOf(m.title)
-            return EggikuTitleMatch.score(title, m.title) + when {
-                year == null -> 0.0
-                year == actual -> 0.25
-                actual == null -> 0.0
-                else -> -0.6
-            }
-        }
+        val matcher = EggikuListMatcher(title, lines)
+        val manual = lines.isEmpty()
         val locked = EggikuCategoryLock.lockedCategories().get()
         val hidden = if (locked.isEmpty() || EggikuCategoryLock.isUnlocked()) {
             emptySet()
         } else {
-            mangas.getLibraryManga().filter { it.categories.any { category -> category.toString() in locked } }.map { it.manga.id }.toSet()
+            mangas.getLibraryManga().filter { it.categories.any { category -> category.toString() in locked } }
+                .map { it.manga.source to it.manga.url }.toSet()
         }
-        val found = library.filter { it.id !in hidden && it.source !in excluded && rank(it) >= 0.64 }.toMutableList()
+        val found = linkedMapOf<Pair<Long, String>, Pair<Manga, Double>>()
+        suspend fun consider(items: List<Manga>, fromLibrary: Boolean = false): ListMatch? {
+            val added = mutableListOf<Manga>()
+            for (item in items) {
+                val key = item.source to item.url
+                if (key in hidden || key in found || item.source in excluded) continue
+                val score = matcher.rank(item.title)
+                if ((fromLibrary || !manual) && score < 0.6) continue
+                found[key] = item to score
+                added += item
+            }
+            if (manual) return null
+            return matcher.select(added.sortedByDescending { it.id == preferred }) { candidate, refresh ->
+                attempt { resolve(candidate, refresh) }
+            }
+        }
+        var selected = consider(library, fromLibrary = true)
         val query = if (year != null) title.substringBefore("($year").trim().ifBlank { title } else title
         for (batch in enabled.chunked(4)) {
-            if (!all && found.any { it.title.equals(title, true) }) break
-            found += batch.map { source ->
+            if (selected != null) break
+            val pages = batch.map { source ->
+                async {
+                    val page = attempt { source.getSearchManga(1, query, source.getFilterList()) }
+                    source to page
+                }
+            }.awaitAll()
+            selected = consider(pages.flatMap { (source, page) -> page?.mangas.orEmpty().map { it.toDomainManga(source.id) } })
+            if (selected != null) break
+            // Broad searches like "Avengers" often put the requested run beyond the first page.
+            val more = pages.filter { it.second?.hasNextPage == true }.map { (source, _) ->
                 async {
                     attempt {
-                        source.getSearchManga(1, query, source.getFilterList()).mangas
-                            .map { it.toDomainManga(source.id) }.filter { all || rank(it) >= 0.6 }
+                        val page = if (query == title) 2 else 1
+                        source.getSearchManga(page, title, source.getFilterList()).mangas.map { it.toDomainManga(source.id) }
                     }.orEmpty()
                 }
             }.awaitAll().flatten()
+            selected = consider(more)
         }
-        found.distinctBy { it.source to it.url }.sortedByDescending { rank(it) }
+        matcher.result(selected, found.values.sortedByDescending { it.second }.map { it.first }) { attempt { resolve(it) } }
     }
 
     suspend fun resolve(candidate: Manga, refresh: Boolean = false): ListMatch {
@@ -118,7 +142,11 @@ internal object EggikuLists {
                 ).getOrThrow()
             }
         }
-        return ListMatch(item, chapters.getChapterByMangaId(item.id))
+        return if (refresh || cached.isEmpty()) {
+            ListMatch(mangas.getMangaById(item.id), chapters.getChapterByMangaId(item.id))
+        } else {
+            ListMatch(item, cached)
+        }
     }
 
     suspend fun save(name: String, picks: List<ListPick>, existing: Reading_list?, old: List<Queue>): Long {
