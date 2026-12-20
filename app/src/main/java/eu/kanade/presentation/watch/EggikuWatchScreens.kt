@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
@@ -21,9 +22,11 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
@@ -33,7 +36,6 @@ import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Sort
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -44,6 +46,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -70,6 +73,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AppBar
@@ -558,7 +563,9 @@ class EggikuWatchLibraryScreen(private val libraryId: String, private val name: 
                     .onSuccess {
                         items.addAll(
                             it.items.filter { new ->
-                                /* KMK --> */!new.is3D && /* KMK <-- */items.none { old -> old.id == new.id }
+                                // KMK -->
+                                !new.is3D && items.none { old -> old.id == new.id }
+                                // KMK <--
                             },
                         )
                         total = it.totalRecordCount
@@ -780,69 +787,91 @@ fun EggikuWatchSettingsDialog(onDismiss: () -> Unit) {
     val user by preferences.userName().collectPrefAsState()
     val bitrate by preferences.maxBitrate().collectPrefAsState()
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(KMR.strings.watch_done)) } },
-        title = { Text(stringResource(KMR.strings.watch_settings)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(KMR.strings.watch_signed_in_as, user, server),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .glass(shape = RoundedCornerShape(12.dp))
-                        .padding(10.dp),
-                )
-                SwitchRow(stringResource(KMR.strings.watch_auto_skip_intro), autoSkip) { preferences.autoSkipIntro().set(it) }
-                SwitchRow(stringResource(KMR.strings.watch_autoplay_next), autoPlay) { preferences.autoPlayNext().set(it) }
-                SwitchRow(stringResource(KMR.strings.watch_pip_setting), pip) { preferences.pictureInPicture().set(it) }
-                Text(
-                    stringResource(
-                        KMR.strings.watch_quality_now,
-                        if (bitrate <= 0) stringResource(KMR.strings.watch_quality_original) else "${bitrate / 1_000_000.0} Mbps",
-                    ),
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(vertical = 4.dp),
-                )
-                // KMK -->
-                val admin by produceState(
-                    eu.kanade.tachiyomi.data.watch.EggikuMissionControl.admin().get(),
-                ) { value = eu.kanade.tachiyomi.data.watch.EggikuMissionControl.refreshAdmin() }
-                if (admin || eu.kanade.tachiyomi.data.watch.EggikuMissionControl.isPaired) {
-                    OutlinedButton(
-                        onClick = {
-                            onDismiss()
-                            navigator.push(EggikuMissionControlScreen())
-                        },
-                    ) { Text(stringResource(KMR.strings.mc_open_server)) }
+    Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+        Surface(
+            modifier = Modifier.padding(12.dp).widthIn(max = 560.dp).fillMaxWidth(),
+            shape = RoundedCornerShape(28.dp),
+            color = EggflixColors.background,
+        ) {
+            Column(modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        stringResource(KMR.strings.fx_settings),
+                        style = MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.weight(1f),
+                    )
+                    TextButton(onClick = onDismiss) { Text(stringResource(KMR.strings.watch_done)) }
                 }
-                // KMK <--
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedButton(
-                        onClick = {
-                            onDismiss()
-                            navigator.push(EggikuWatchSetupScreen())
-                        },
-                    ) { Text(stringResource(KMR.strings.watch_open_setup)) }
-                    TextButton(
-                        onClick = {
-                            scope.launch {
-                                EggikuWatchPlayer.close()
-                                jellyfin.signOut()
+                Column(
+                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val launch by preferences.startInEggflix().collectPrefAsState()
+                    Surface(color = EggflixColors.surface, shape = RoundedCornerShape(20.dp)) {
+                        Box(Modifier.padding(horizontal = 14.dp, vertical = 6.dp)) {
+                            SwitchRow(stringResource(KMR.strings.fx_launch), launch) { preferences.startInEggflix().set(it) }
+                        }
+                    }
+                    CinemaSettings(preferences)
+                    Text(stringResource(KMR.strings.fx_playback), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(KMR.strings.watch_signed_in_as, user, server),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .glass(shape = RoundedCornerShape(12.dp))
+                            .padding(10.dp),
+                    )
+                    SwitchRow(stringResource(KMR.strings.watch_auto_skip_intro), autoSkip) { preferences.autoSkipIntro().set(it) }
+                    SwitchRow(stringResource(KMR.strings.watch_autoplay_next), autoPlay) { preferences.autoPlayNext().set(it) }
+                    SwitchRow(stringResource(KMR.strings.watch_pip_setting), pip) { preferences.pictureInPicture().set(it) }
+                    Text(
+                        stringResource(
+                            KMR.strings.watch_quality_now,
+                            if (bitrate <= 0) stringResource(KMR.strings.watch_quality_original) else "${bitrate / 1_000_000.0} Mbps",
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(vertical = 4.dp),
+                    )
+                    // KMK -->
+                    val admin by produceState(
+                        eu.kanade.tachiyomi.data.watch.EggikuMissionControl.admin().get(),
+                    ) { value = eu.kanade.tachiyomi.data.watch.EggikuMissionControl.refreshAdmin() }
+                    if (admin || eu.kanade.tachiyomi.data.watch.EggikuMissionControl.isPaired) {
+                        OutlinedButton(
+                            onClick = {
                                 onDismiss()
-                            }
-                        },
-                    ) { Text(stringResource(KMR.strings.watch_sign_out), color = MaterialTheme.colorScheme.error) }
+                                navigator.push(EggikuMissionControlScreen())
+                            },
+                        ) { Text(stringResource(KMR.strings.mc_open_server)) }
+                    }
+                    // KMK <--
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(
+                            onClick = {
+                                onDismiss()
+                                navigator.push(EggikuWatchSetupScreen())
+                            },
+                        ) { Text(stringResource(KMR.strings.watch_open_setup)) }
+                        TextButton(
+                            onClick = {
+                                scope.launch {
+                                    EggikuWatchPlayer.close()
+                                    jellyfin.signOut()
+                                    onDismiss()
+                                }
+                            },
+                        ) { Text(stringResource(KMR.strings.watch_sign_out), color = MaterialTheme.colorScheme.error) }
+                    }
                 }
             }
-        },
-    )
+        }
+    }
 }
 
 @Composable
-private fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = Modifier

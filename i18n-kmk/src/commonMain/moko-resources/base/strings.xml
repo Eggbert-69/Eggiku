@@ -2870,4 +2870,28 @@
     <string name="eggiku_rl_part">%1$d / %2$d</string>
     <string name="eggiku_rl_copied">Prompt copied</string>
     <!-- KMK end -->
+    <!-- KMK -->
+    <string name="fx_settings">EggFlix settings</string>
+    <string name="fx_launch">Open EggFlix on launch</string>
+    <string name="fx_appearance">Appearance</string>
+    <string name="fx_light">Light mode</string>
+    <string name="fx_glow">Glow</string>
+    <string name="fx_playback">Playback and account</string>
+    <string name="fx_plus">EggFlix Plus</string>
+    <string name="fx_offer">$9,000 / month</string>
+    <string name="fx_details">Download movies and episodes for offline viewing. 4K streaming is available on every plan.</string>
+    <string name="fx_total">Due today $0 · No recurring charges</string>
+    <string name="fx_accept">Activate Plus</string>
+    <string name="fx_cancel">Maybe later</string>
+    <string name="fx_leave">Turn off Plus</string>
+    <string name="fx_join">Get EggFlix Plus</string>
+    <string name="fx_enabled">Active · Offline downloads enabled</string>
+    <string name="fx_premiere">Premiere</string>
+    <string name="fx_glacier">Glacier</string>
+    <string name="fx_bloom">Bloom</string>
+    <string name="fx_volt">Volt</string>
+    <string name="fx_orbit">Orbit</string>
+    <string name="fx_crimson">Crimson</string>
+    <string name="fx_afterglow">Afterglow</string>
+    <!-- KMK end -->
 </resources>

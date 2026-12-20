@@ -72,6 +72,9 @@ object EggikuWatchDownloads {
             .mapNotNull { runCatching { json.decodeFromString<JfItem>(it.readText()) }.getOrNull() }
 
     fun start(context: Context, item: JfItem) {
+        // KMK -->
+        if (!Injekt.get<EggikuWatchPreferences>().pretendPlus().get()) return
+        // KMK <--
         val app = context.applicationContext
         if (states.value[item.id] is State.Downloading || localFile(app, item.id) != null) return
         val ext = item.path?.substringAfterLast('.', "")?.takeIf { it.length in 2..4 } ?: "mkv"

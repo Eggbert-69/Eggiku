@@ -14,6 +14,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -120,12 +121,32 @@ fun WatchDownloadButton(item: JfItem, modifier: Modifier = Modifier) {
     var confirmDelete by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { EggikuWatchDownloads.refresh(context) }
     val state = states[item.id]
+    // KMK -->
+    val plus = LocalPretendPlus.current
+    var offer by remember(item.id) { mutableStateOf(false) }
+    if (offer) {
+        EggflixPlusOffer(
+            onDismiss = { offer = false },
+            onAccepted = {
+                offer = false
+                EggikuWatchDownloads.start(context, item)
+            },
+        )
+    }
+    // KMK <--
+
     IconButton(
         onClick = {
             when (state) {
                 is EggikuWatchDownloads.State.Downloading -> EggikuWatchDownloads.remove(context, item.id)
                 EggikuWatchDownloads.State.Done -> confirmDelete = true
-                else -> EggikuWatchDownloads.start(context, item)
+                // KMK -->
+                else -> if (plus) {
+                    EggikuWatchDownloads.start(context, item)
+                } else {
+                    offer = true
+                }
+                // KMK <--
             }
         },
         modifier = modifier,
@@ -148,11 +169,25 @@ fun WatchDownloadButton(item: JfItem, modifier: Modifier = Modifier) {
                 stringResource(KMR.strings.watch_download_failed),
                 tint = MaterialTheme.colorScheme.error,
             )
-            null -> Icon(
-                Icons.Outlined.Download,
-                stringResource(KMR.strings.watch_download),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            // KMK -->
+            null -> Box(Modifier.size(30.dp), contentAlignment = Alignment.Center) {
+                Icon(
+                    Icons.Outlined.Download,
+                    stringResource(KMR.strings.watch_download),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (!plus) {
+                    Icon(
+                        Icons.Outlined.Lock,
+                        stringResource(KMR.strings.fx_join),
+                        tint = EggflixColors.accent,
+                        modifier = Modifier.align(Alignment.BottomEnd)
+                            .background(EggflixColors.background, CircleShape)
+                            .size(14.dp),
+                    )
+                }
+            }
+            // KMK <--
         }
     }
     if (confirmDelete) {

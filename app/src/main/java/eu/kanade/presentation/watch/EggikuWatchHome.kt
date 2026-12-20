@@ -371,10 +371,10 @@ private fun Hero(items: List<JfItem>, onPlay: (JfItem) -> Unit, onInfo: (JfItem)
                         .fillMaxSize()
                         .background(
                             Brush.verticalGradient(
-                                0f to EggflixColors.Background.copy(alpha = 0.55f),
+                                0f to EggflixColors.background.copy(alpha = 0.55f),
                                 0.25f to Color.Transparent,
-                                0.55f to EggflixColors.Background.copy(alpha = 0.35f),
-                                1f to EggflixColors.Background,
+                                0.55f to EggflixColors.background.copy(alpha = 0.66f),
+                                1f to EggflixColors.background,
                             ),
                         ),
                 )
@@ -390,13 +390,13 @@ private fun Hero(items: List<JfItem>, onPlay: (JfItem) -> Unit, onInfo: (JfItem)
                             stringResource(KMR.strings.watch_continue).uppercase(),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = EggflixColors.Gold,
+                            color = EggflixColors.accent,
                         )
                     }
                     Text(
                         if (item.isEpisode) item.seriesName ?: item.name else item.name,
-                        style = MaterialTheme.typography.headlineLarge.copy(fontFamily = EggflixFont, fontSize = 34.sp, lineHeight = 36.sp),
-                        color = Color.White,
+                        style = MaterialTheme.typography.headlineLarge.merge(EggflixColors.headline),
+                        color = EggflixColors.text,
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
                     )
@@ -413,7 +413,7 @@ private fun Hero(items: List<JfItem>, onPlay: (JfItem) -> Unit, onInfo: (JfItem)
                         Text(
                             facts.joinToString(" · "),
                             style = MaterialTheme.typography.bodyMedium,
-                            color = Color(0xFFE6DACA),
+                            color = EggflixColors.text,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
@@ -425,15 +425,16 @@ private fun Hero(items: List<JfItem>, onPlay: (JfItem) -> Unit, onInfo: (JfItem)
                             modifier = Modifier
                                 .weight(1f)
                                 .height(46.dp)
+                                .cinemaHalo(true)
                                 .clip(CircleShape)
-                                .background(Color.White)
+                                .background(Brush.horizontalGradient(listOf(EggflixColors.gradientStart, EggflixColors.accent)))
                                 .clickable { onPlay(item) },
                         ) {
-                            Icon(Icons.Filled.PlayArrow, null, tint = Color(0xFF1A120A))
+                            Icon(Icons.Filled.PlayArrow, null, tint = EggflixColors.onAccent)
                             Text(
                                 stringResource(if (item.resumeMs > 0) KMR.strings.watch_resume else KMR.strings.watch_play),
                                 fontWeight = FontWeight.Bold,
-                                color = Color(0xFF1A120A),
+                                color = EggflixColors.onAccent,
                                 modifier = Modifier.padding(start = 6.dp),
                             )
                         }
@@ -444,15 +445,15 @@ private fun Hero(items: List<JfItem>, onPlay: (JfItem) -> Unit, onInfo: (JfItem)
                                 .weight(1f)
                                 .height(46.dp)
                                 .clip(CircleShape)
-                                .background(Color.White.copy(alpha = 0.14f))
-                                .border(1.dp, Color.White.copy(alpha = 0.25f), CircleShape)
+                                .background(EggflixColors.text.copy(alpha = 0.14f))
+                                .border(1.dp, EggflixColors.text.copy(alpha = 0.25f), CircleShape)
                                 .clickable { onInfo(item) },
                         ) {
-                            Icon(Icons.Outlined.Info, null, tint = Color.White, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Outlined.Info, null, tint = EggflixColors.text, modifier = Modifier.size(20.dp))
                             Text(
                                 stringResource(KMR.strings.eggflix_more_info),
                                 fontWeight = FontWeight.Bold,
-                                color = Color.White,
+                                color = EggflixColors.text,
                                 modifier = Modifier.padding(start = 6.dp),
                             )
                         }
@@ -472,7 +473,7 @@ private fun Hero(items: List<JfItem>, onPlay: (JfItem) -> Unit, onInfo: (JfItem)
                     Box(
                         Modifier
                             .size(width = if (on) 18.dp else 6.dp, height = 6.dp)
-                            .background(if (on) Color.White else Color.White.copy(alpha = 0.35f), CircleShape),
+                            .background(if (on) EggflixColors.accent else EggflixColors.text.copy(alpha = 0.35f), CircleShape),
                     )
                 }
             }
@@ -515,8 +516,8 @@ private fun Welcome(onSetup: () -> Unit, modifier: Modifier = Modifier) {
                 .padding(24.dp)
                 .widthIn(max = 480.dp)
                 .clip(RoundedCornerShape(24.dp))
-                .background(EggflixColors.Surface)
-                .border(1.dp, EggflixColors.Gold.copy(alpha = 0.18f), RoundedCornerShape(24.dp))
+                .background(EggflixColors.surface)
+                .border(1.dp, EggflixColors.accent.copy(alpha = 0.18f), RoundedCornerShape(24.dp))
                 .padding(24.dp),
         ) {
             Icon(Icons.Outlined.LiveTv, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(56.dp))

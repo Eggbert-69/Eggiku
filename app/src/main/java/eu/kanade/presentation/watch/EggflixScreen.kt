@@ -48,7 +48,6 @@ import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -95,55 +94,7 @@ import tachiyomi.presentation.core.i18n.stringResource
 // EggFlix: tapping the button at the top of the library turns Eggiku into a streaming app for the
 // user's own Jellyfin server, with its own look, bars and rows. The Eggiku button turns it back.
 
-/** EggFlix's own colours: the same whatever Eggiku theme is on, like any streaming app */
-internal object EggflixColors {
-    val Background = Color(0xFF0A0806)
-    val Surface = Color(0xFF17100A)
-    val SurfaceHigh = Color(0xFF251A10)
-    val Gold = Color(0xFFFFD98A)
-    val GoldDeep = Color(0xFFE3A452)
-    val OnGold = Color(0xFF2A1A10)
-    val Text = Color(0xFFF7F2EA)
-    val Muted = Color(0xFFB8AC9B)
-    val Oculus = Color(0xFFC9D1FF)
-}
-
 internal val EggflixFont = FontFamily(Font(R.font.eggiku_nunito_bold, FontWeight.Bold))
-
-private val EggflixScheme = darkColorScheme(
-    primary = EggflixColors.Gold,
-    onPrimary = EggflixColors.OnGold,
-    primaryContainer = EggflixColors.SurfaceHigh,
-    onPrimaryContainer = EggflixColors.Gold,
-    secondary = EggflixColors.GoldDeep,
-    onSecondary = EggflixColors.OnGold,
-    secondaryContainer = EggflixColors.SurfaceHigh,
-    onSecondaryContainer = EggflixColors.Gold,
-    background = EggflixColors.Background,
-    onBackground = EggflixColors.Text,
-    surface = EggflixColors.Background,
-    onSurface = EggflixColors.Text,
-    surfaceVariant = EggflixColors.Surface,
-    onSurfaceVariant = EggflixColors.Muted,
-    surfaceContainerLowest = EggflixColors.Background,
-    surfaceContainerLow = EggflixColors.Surface,
-    surfaceContainer = EggflixColors.Surface,
-    surfaceContainerHigh = EggflixColors.SurfaceHigh,
-    surfaceContainerHighest = EggflixColors.SurfaceHigh,
-    outline = Color(0xFF6E6152),
-    outlineVariant = Color(0xFF3A2E22),
-)
-
-/** Everything inside looks like EggFlix: dark, with gold for what you can tap */
-@Composable
-fun EggflixTheme(content: @Composable () -> Unit) {
-    MaterialTheme(
-        colorScheme = EggflixScheme,
-        typography = MaterialTheme.typography,
-        shapes = MaterialTheme.shapes,
-        content = content,
-    )
-}
 
 /** "EggFlix", with a little egg for the dot on the i */
 @Composable
@@ -154,19 +105,19 @@ fun EggflixWordmark(size: TextUnit, modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.Bottom,
         modifier = modifier.clearAndSetSemantics { contentDescription = label },
     ) {
-        Text("Egg", style = style, color = EggflixColors.Text)
-        Text("Fl", style = style, color = EggflixColors.Gold)
+        Text("Egg", style = style, color = EggflixColors.text)
+        Text("Fl", style = style, color = EggflixColors.accent)
         Box(contentAlignment = Alignment.TopCenter) {
-            Text("ı", style = style, color = EggflixColors.Gold)
+            Text("ı", style = style, color = EggflixColors.accent)
             val egg = (size.value * 0.3f).dp
             EggShape(
-                color = EggflixColors.Text,
+                color = EggflixColors.text,
                 modifier = Modifier
                     .offset(y = -(size.value * 0.06f).dp)
                     .size(width = egg, height = egg * 1.2f),
             )
         }
-        Text("x", style = style, color = EggflixColors.Gold)
+        Text("x", style = style, color = EggflixColors.accent)
     }
 }
 
@@ -199,7 +150,7 @@ fun EggflixLibraryButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .height(64.dp)
             .clip(shape)
             .background(Brush.linearGradient(listOf(Color(0xFF2A1A10), Color(0xFF5C3418), Color(0xFFB8742E))))
-            .border(BorderStroke(1.dp, EggflixColors.Gold.copy(alpha = 0.35f)), shape)
+            .border(BorderStroke(1.dp, EggflixColors.accent.copy(alpha = 0.35f)), shape)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp),
     ) {
@@ -207,8 +158,8 @@ fun EggflixLibraryButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(40.dp)
-                .background(EggflixColors.Gold, CircleShape),
-        ) { Icon(Icons.Filled.PlayArrow, null, tint = EggflixColors.OnGold) }
+                .background(EggflixColors.accent, CircleShape),
+        ) { Icon(Icons.Filled.PlayArrow, null, tint = EggflixColors.onAccent) }
         Column(
             Modifier
                 .padding(start = 12.dp)
@@ -221,7 +172,7 @@ fun EggflixLibraryButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
                 color = Color(0xFFF3DDBF),
             )
         }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = EggflixColors.Gold)
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = EggflixColors.accent)
     }
 }
 
@@ -246,7 +197,7 @@ class EggflixScreen : Screen() {
             Box(
                 Modifier
                     .fillMaxSize()
-                    .background(EggflixColors.Background),
+                    .background(EggflixColors.background),
             ) {
                 when (page) {
                     Page.HOME -> EggflixHome(
@@ -266,7 +217,7 @@ class EggflixScreen : Screen() {
                         .fillMaxWidth()
                         .background(
                             Brush.verticalGradient(
-                                listOf(EggflixColors.Background.copy(alpha = 0.92f), EggflixColors.Background.copy(alpha = 0f)),
+                                listOf(EggflixColors.background.copy(alpha = 0.92f), EggflixColors.background.copy(alpha = 0f)),
                             ),
                         )
                         .statusBarsPadding()
@@ -310,8 +261,8 @@ class EggflixScreen : Screen() {
                         .fillMaxWidth()
                         .height(68.dp)
                         .clip(CircleShape)
-                        .background(Color(0xE6241C14))
-                        .border(1.dp, EggflixColors.Gold.copy(alpha = 0.16f), CircleShape),
+                        .background(EggflixColors.raised.copy(alpha = 0.96f))
+                        .border(1.dp, EggflixColors.accent.copy(alpha = 0.16f), CircleShape),
                 ) {
                     NavItem(Icons.Outlined.Home, stringResource(KMR.strings.eggflix_home), page == Page.HOME || page == Page.OCULUS) {
                         page = Page.HOME
@@ -366,10 +317,11 @@ private fun NavItem(icon: ImageVector, label: String, selected: Boolean, onClick
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(width = 52.dp, height = 30.dp)
+                .cinemaHalo(selected)
                 .then(
                     if (selected) {
                         Modifier.background(
-                            Brush.linearGradient(listOf(EggflixColors.GoldDeep, EggflixColors.Gold)),
+                            Brush.linearGradient(listOf(EggflixColors.gradientStart, EggflixColors.accent)),
                             CircleShape,
                         )
                     } else {
@@ -380,7 +332,7 @@ private fun NavItem(icon: ImageVector, label: String, selected: Boolean, onClick
             Icon(
                 icon,
                 null,
-                tint = if (selected) EggflixColors.OnGold else EggflixColors.Muted,
+                tint = if (selected) EggflixColors.onAccent else EggflixColors.muted,
                 modifier = Modifier.size(22.dp),
             )
         }
@@ -388,7 +340,7 @@ private fun NavItem(icon: ImageVector, label: String, selected: Boolean, onClick
             label,
             style = MaterialTheme.typography.labelSmall,
             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
-            color = if (selected) Color.White else EggflixColors.Muted,
+            color = if (selected) EggflixColors.text else EggflixColors.muted,
         )
     }
 }
@@ -400,18 +352,19 @@ fun EggflixBadge(text: String, color: Color, modifier: Modifier = Modifier, fill
         text,
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.Black,
-        color = if (filled) EggflixColors.OnGold else color,
+        color = if (filled) EggflixColors.onAccent else color,
         modifier = modifier
-            .background(if (filled) color else Color.Black.copy(alpha = 0.6f), RoundedCornerShape(7.dp))
+            .background(if (filled) color else EggflixColors.background.copy(alpha = 0.9f), RoundedCornerShape(7.dp))
             .padding(horizontal = 6.dp, vertical = 1.dp),
     )
 }
 
 /** 4K stands out in gold; everything else is quieter */
+@Composable
 internal fun resolutionColor(resolution: String): Color = when (resolution) {
-    "4K" -> EggflixColors.Gold
-    "1080p" -> Color.White
-    else -> Color(0xFFC9C2B6)
+    "4K" -> EggflixColors.accent
+    "1080p" -> EggflixColors.text
+    else -> EggflixColors.muted
 }
 
 /** Every movie or every show, newest first by default, loaded a page at a time. 3D movies stay out. */
@@ -473,7 +426,7 @@ private fun EggflixBrowse(types: String, padding: PaddingValues) {
                 Text(
                     stringResource(if (types == "Movie") KMR.strings.eggflix_movies else KMR.strings.eggflix_shows),
                     style = MaterialTheme.typography.headlineSmall.copy(fontFamily = EggflixFont),
-                    color = EggflixColors.Text,
+                    color = EggflixColors.text,
                     modifier = Modifier.padding(start = 4.dp),
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -500,7 +453,7 @@ private fun EggflixBrowse(types: String, padding: PaddingValues) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Text(
                     stringResource(KMR.strings.eggflix_nothing),
-                    color = EggflixColors.Muted,
+                    color = EggflixColors.muted,
                     modifier = Modifier.padding(16.dp),
                 )
             }
@@ -523,15 +476,15 @@ internal fun EggflixChip(label: String, selected: Boolean, onClick: () -> Unit) 
         label = { Text(label, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) },
         shape = CircleShape,
         colors = FilterChipDefaults.filterChipColors(
-            containerColor = Color.White.copy(alpha = 0.08f),
-            labelColor = EggflixColors.Text,
-            selectedContainerColor = Color.White,
-            selectedLabelColor = Color(0xFF1A120A),
+            containerColor = EggflixColors.text.copy(alpha = 0.08f),
+            labelColor = EggflixColors.text,
+            selectedContainerColor = EggflixColors.accent,
+            selectedLabelColor = EggflixColors.onAccent,
         ),
         border = FilterChipDefaults.filterChipBorder(
             enabled = true,
             selected = selected,
-            borderColor = Color.White.copy(alpha = 0.16f),
+            borderColor = EggflixColors.text.copy(alpha = 0.16f),
             selectedBorderColor = Color.Transparent,
         ),
     )
@@ -565,7 +518,7 @@ private fun EggflixOculus(model: EggikuWatchHomeModel, padding: PaddingValues, o
                     Text(
                         stringResource(KMR.strings.eggflix_oculus_title),
                         style = MaterialTheme.typography.headlineSmall.copy(fontFamily = EggflixFont),
-                        color = EggflixColors.Text,
+                        color = EggflixColors.text,
                         modifier = Modifier.padding(start = 12.dp),
                     )
                 }
@@ -573,11 +526,11 @@ private fun EggflixOculus(model: EggikuWatchHomeModel, padding: PaddingValues, o
                     modifier = Modifier
                         .fillMaxWidth()
                         .clip(RoundedCornerShape(20.dp))
-                        .background(EggflixColors.Oculus.copy(alpha = 0.12f))
-                        .border(1.dp, EggflixColors.Oculus.copy(alpha = 0.3f), RoundedCornerShape(20.dp))
+                        .background(EggflixColors.oculus.copy(alpha = 0.12f))
+                        .border(1.dp, EggflixColors.oculus.copy(alpha = 0.3f), RoundedCornerShape(20.dp))
                         .padding(14.dp),
                 ) {
-                    Icon(Icons.Outlined.Vrpano, null, tint = EggflixColors.Oculus, modifier = Modifier.size(24.dp))
+                    Icon(Icons.Outlined.Vrpano, null, tint = EggflixColors.oculus, modifier = Modifier.size(24.dp))
                     Text(
                         stringResource(KMR.strings.eggflix_oculus_info),
                         style = MaterialTheme.typography.bodySmall,
@@ -608,7 +561,7 @@ private fun EggflixOculus(model: EggikuWatchHomeModel, padding: PaddingValues, o
                 if (state.loading) {
                     Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
                 } else {
-                    Text(stringResource(KMR.strings.eggflix_oculus_empty), color = EggflixColors.Muted, modifier = Modifier.padding(16.dp))
+                    Text(stringResource(KMR.strings.eggflix_oculus_empty), color = EggflixColors.muted, modifier = Modifier.padding(16.dp))
                 }
             }
         }
@@ -633,8 +586,8 @@ internal fun EggflixOculusCard(count: Int, onClick: () -> Unit, modifier: Modifi
             .widthIn(max = 720.dp)
             .fillMaxWidth()
             .clip(shape)
-            .background(EggflixColors.Oculus.copy(alpha = 0.12f))
-            .border(1.dp, EggflixColors.Oculus.copy(alpha = 0.32f), shape)
+            .background(EggflixColors.oculus.copy(alpha = 0.12f))
+            .border(1.dp, EggflixColors.oculus.copy(alpha = 0.32f), shape)
             .clickable(onClick = onClick)
             .padding(14.dp),
     ) {
@@ -642,8 +595,8 @@ internal fun EggflixOculusCard(count: Int, onClick: () -> Unit, modifier: Modifi
             contentAlignment = Alignment.Center,
             modifier = Modifier
                 .size(44.dp)
-                .background(EggflixColors.Oculus.copy(alpha = 0.22f), CircleShape),
-        ) { Icon(Icons.Outlined.Vrpano, null, tint = EggflixColors.Oculus) }
+                .background(EggflixColors.oculus.copy(alpha = 0.22f), CircleShape),
+        ) { Icon(Icons.Outlined.Vrpano, null, tint = EggflixColors.oculus) }
         Column(
             Modifier
                 .padding(start = 12.dp)
@@ -653,7 +606,7 @@ internal fun EggflixOculusCard(count: Int, onClick: () -> Unit, modifier: Modifi
                 stringResource(KMR.strings.eggflix_oculus_title),
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.Bold,
-                color = EggflixColors.Text,
+                color = EggflixColors.text,
             )
             Text(
                 pluralStringResource(KMR.plurals.eggflix_oculus_card, count, count),
@@ -661,7 +614,7 @@ internal fun EggflixOculusCard(count: Int, onClick: () -> Unit, modifier: Modifi
                 color = Color(0xFFC9CDEB),
             )
         }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = EggflixColors.Oculus)
+        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, null, tint = EggflixColors.oculus)
     }
 }
 // KMK <--

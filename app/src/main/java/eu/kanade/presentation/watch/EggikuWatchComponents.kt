@@ -65,14 +65,14 @@ fun WatchPosterCard(
     Column(
         modifier = modifier
             .then(if (width != null) Modifier.width(width) else Modifier.fillMaxWidth())
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(EggflixColors.corner))
             .clickable(onClick = onClick),
     ) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(2f / 3f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(EggflixColors.corner))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         ) {
             WatchImage(jellyfin.posterUrl(item, 360))
@@ -138,14 +138,14 @@ fun WatchWideCard(item: JfItem, width: Dp, onClick: () -> Unit, modifier: Modifi
     Column(
         modifier = modifier
             .width(width)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(EggflixColors.corner))
             .clickable(onClick = onClick),
     ) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .aspectRatio(16f / 9f)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(EggflixColors.corner))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         ) {
             WatchImage(jellyfin.wideUrl(item, 520))
@@ -184,7 +184,7 @@ private fun CardBadges(item: JfItem, show3DKind: Boolean, modifier: Modifier = M
     val kind = item.threeDKind.takeIf { show3DKind }
     if (resolution == null && kind == null) return
     Row(modifier.padding(6.dp), horizontalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(4.dp)) {
-        if (kind != null) EggflixBadge("3D " + kind, EggflixColors.Oculus, filled = true)
+        if (kind != null) EggflixBadge("3D " + kind, EggflixColors.oculus, filled = true)
         if (resolution != null) EggflixBadge(resolution, resolutionColor(resolution))
     }
 }
@@ -249,7 +249,7 @@ fun ProgressLine(progress: Float?, modifier: Modifier = Modifier) {
             Modifier
                 .fillMaxHeight()
                 .fillMaxWidth(progress.coerceIn(0f, 1f))
-                .background(MaterialTheme.colorScheme.primary),
+                .background(Brush.horizontalGradient(listOf(EggflixColors.gradientStart, EggflixColors.accent))),
         )
     }
 }
