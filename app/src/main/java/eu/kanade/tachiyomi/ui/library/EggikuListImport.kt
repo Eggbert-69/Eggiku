@@ -125,7 +125,7 @@ private class ImportModel(initial: String, private val scope: CoroutineScope, pr
             missing == 0 -> null
             else -> ListProblem.MISSING
         }
-        val check = SeriesCheck(match?.manga?.id, reason, options.size, missing)
+        val check = SeriesCheck(match?.manga?.id, reason, options.size, missing, state.checks[title]?.scan)
         val next = state.copy(
             checks = state.checks + (title to check),
             overrides = overrides.mapKeys { it.key.first.toString() + ":" + it.key.second },
@@ -263,6 +263,7 @@ internal class EggikuListImport(private val initial: String = "", private val li
                 val titles = draft.lines.map { it.title }.distinct()
                 val requested = remember(draft) { draft.lines.groupBy { it.title }.mapValues { (_, lines) -> lines.map { it.range }.filter { it.isNotEmpty() } } }
                 Text(stringResource(KMR.strings.eggiku_rl_summary, titles.size, draft.lines.size))
+                if (run != null) ShareMatchReport(run)
                 if (model.busy) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                     Text(stringResource(KMR.strings.eggiku_rl_loading, model.step, titles.size))

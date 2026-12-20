@@ -105,6 +105,9 @@ internal object EggikuLists {
             }
         }
         var contacted = false
+        var tried = 0
+        var empty = 0
+        val failures = mutableListOf<String>()
         var selected = consider(library, fromLibrary = true)
         val query = if (year != null) title.substringBefore("($year").trim().ifBlank { title } else title
         for (batch in enabled.chunked(4)) {
@@ -115,6 +118,14 @@ internal object EggikuLists {
                     source to page
                 }
             }.awaitAll()
+            tried += pages.size
+            for ((source, page) in pages) {
+                if (page == null) {
+                    failures += reportLabel(source.name)
+                } else if (page.mangas.isEmpty()) {
+                    empty++
+                }
+            }
             if (pages.any { it.second != null }) contacted = true
             selected = consider(pages.flatMap { (source, page) -> page?.mangas.orEmpty().map { it.toDomainManga(source.id) } })
             if (selected != null) break
@@ -130,7 +141,12 @@ internal object EggikuLists {
             selected = consider(more)
         }
         val result = matcher.result(selected, found.values.sortedByDescending { it.second }.map { it.first }) { attempt { resolve(it) } }
-        if (!manual && !contacted && result.problem == ListProblem.TITLE) result.copy(problem = ListProblem.SOURCE) else result
+        if (manual) return@coroutineScope result
+        val problem = if (!contacted && result.problem == ListProblem.TITLE) ListProblem.SOURCE else result.problem
+        result.copy(
+            problem = problem,
+            scan = SearchEvidence(reportLabel(query), tried, failures.size, failures.take(8), empty, matcher.evidence(result, ::sourceName), problem),
+        )
     }
 
     suspend fun cached(id: Long): ListMatch? {

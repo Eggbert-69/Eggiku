@@ -11,6 +11,7 @@ internal data class ListSearch(
     val alternatives: List<Manga>,
     val coverage: Map<Pair<Long, String>, Int>,
     val problem: ListProblem? = null,
+    val scan: SearchEvidence? = null,
 )
 
 // A series can occur many times in a list. Verify its entire requested run before accepting a source.
@@ -24,6 +25,9 @@ internal class EggikuListMatcher(private val title: String, lines: List<ListLine
     private var unavailable = false
     private var ambiguous: ListMatch? = null
     private val checked = mutableMapOf<Pair<Long, String>, Int>()
+
+    private val samples = mutableMapOf<Pair<Long, String>, IssueEvidence>()
+    private val failed = mutableSetOf<Pair<Long, String>>()
 
     private fun sameTitle(other: String): Boolean {
         if (name.isEmpty() || name != identity(other)) return false
@@ -57,6 +61,7 @@ internal class EggikuListMatcher(private val title: String, lines: List<ListLine
             val match = resolve(candidate, false)
             if (match == null || match.chapters.isEmpty()) {
                 unavailable = true
+                failed += key
                 continue
             }
             if (!compatible(match.manga.title)) continue
@@ -85,7 +90,36 @@ internal class EggikuListMatcher(private val title: String, lines: List<ListLine
         return true
     }
 
-    private fun coverage(match: ListMatch) = EggikuListFormat.options(combined, match.chapters).count { it.second.isNotEmpty() }
+    private fun coverage(match: ListMatch): Int {
+        val options = EggikuListFormat.options(combined, match.chapters)
+        val count = options.count { it.second.isNotEmpty() }
+        val key = match.manga.source to match.manga.url
+        samples[key] = IssueEvidence(
+            match.chapters.size,
+            count,
+            options.filter { it.second.isEmpty() }.take(12).map { reportLabel(it.first) },
+            options.filter { it.second.size > 1 }.take(12).map { reportLabel(it.first) },
+            match.chapters.asSequence().filter { EggikuListFormat.excluded(title, it.name) }.take(3).map { reportLabel(it.name) }.toList(),
+        )
+        return count
+    }
+
+    fun evidence(result: ListSearch, sourceName: (Manga) -> String): List<CandidateEvidence> {
+        val selected = result.selected?.manga
+        val picks = listOfNotNull(selected) + result.alternatives.filter { !it.favorite || sameTitle(it.title) }
+        return picks.distinctBy { it.source to it.url }.take(6).map { item ->
+            val key = item.source to item.url
+            val comparison = when {
+                key in failed -> "CHAPTERS_UNAVAILABLE"
+                name != identity(item.title) -> "TITLE_MISMATCH"
+                !sameTitle(item.title) -> "VOLUME_MISMATCH"
+                year != null && EggikuListFormat.yearOf(item.title) == null -> "YEAR_ABSENT"
+                !compatible(item.title) -> "YEAR_MISMATCH"
+                else -> "COMPATIBLE"
+            }
+            CandidateEvidence(reportLabel(item.title), reportLabel(sourceName(item)), comparison, item == selected, samples[key])
+        }
+    }
 
     suspend fun result(
         selected: ListMatch?,

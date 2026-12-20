@@ -257,6 +257,7 @@ private fun ImportActivity(run: ImportRun) {
                 }
                 else -> TextButton(onClick = { EggikuImports.resume(context, run) }) { Text(stringResource(KMR.strings.hub_resume)) }
             }
+            if (run.ready) ShareMatchReport(run)
             if (!run.running && !run.muted) {
                 TextButton(onClick = { EggikuImports.put(context, run.copy(muted = true)) }) { Text(stringResource(KMR.strings.hub_later)) }
             }

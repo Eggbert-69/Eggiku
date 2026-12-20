@@ -2941,4 +2941,10 @@
     <string name="hub_details">Show issues</string>
     <string name="hub_hide_details">Hide issues</string>
     <!-- KMK end -->
+    <!-- KMK -->
+    <string name="rl_share_report">Share match report</string>
+    <string name="rl_report_info">Share a text file with requested titles and ranges, source names, top matches, issue gaps and excluded chapter labels. The scan reflects the automatic search before manual edits. Choose where to send it next.</string>
+    <string name="rl_report_older">Some results lack search details. For older scans, use Retry problems in Background activity first, or import the list again.</string>
+    <string name="rl_report_failed">Could not share the match report. Try again.</string>
+    <!-- KMK end -->
 </resources>
