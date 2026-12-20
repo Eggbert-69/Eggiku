@@ -54,8 +54,18 @@ internal object EggikuListFormat {
         )
     }
 
+    private val collection = Regex("""(?i)\b(?:tpb|trade paperback|omnibus|compilation|complete collection|collected edition|collected issues|hardcover|box set|tbd|to be determined)\b|(?:#|\b(?:issues?|chapters?)\s*#?|^\s*)\d+\s*[-–—]\s*#?\d+\b""")
+    private val special = Regex("""(?i)\b(?:annuals?|specials?|one[- ]shot|tbd|to be determined)\b""")
+    private val dates = Regex("""\b(?:19|20)\d{2}[-–—](?:(?:19|20)\d{2}|\d{1,2}-\d{1,2})\b""")
+
+    fun excluded(title: String, label: String): Boolean {
+        val cleaned = label.replace(title, "", ignoreCase = true).replace(dates, "").trim()
+        if (collection.containsMatchIn(cleaned)) return true
+        return special.findAll(cleaned).any { !title.contains(it.value, ignoreCase = true) }
+    }
+
     fun options(line: ListLine, chapters: List<Chapter>): List<Pair<String, List<Chapter>>> {
-        val byNumber = chapters.groupBy {
+        val byNumber = chapters.filterNot { excluded(line.title, it.name) }.groupBy {
             it.chapterNumber.takeIf { n -> n >= 0 } ?: explicit.find(it.name)?.groupValues?.get(1)?.toDoubleOrNull()
         }
         if (line.numbers.isNotEmpty()) return line.numbers.map { it to byNumber[it.toDouble()].orEmpty() }

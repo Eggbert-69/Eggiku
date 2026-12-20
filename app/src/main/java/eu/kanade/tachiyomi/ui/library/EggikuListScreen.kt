@@ -80,6 +80,7 @@ internal class EggikuListScreen(private val id: Long = 0) : Screen() {
                 val starters = listOf(stringResource(KMR.strings.eggiku_rl_secret) to "1-9", stringResource(KMR.strings.eggiku_rl_war) to "1-7", stringResource(KMR.strings.eggiku_rl_war_two) to "0-8")
                 LazyColumn(Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     item { Button(onClick = { nav.push(EggikuListImport()) }, modifier = Modifier.fillMaxWidth()) { Text(stringResource(KMR.strings.eggiku_rl_import_list)) } }
+                    item { TextButton(onClick = { EggikuImports.panel.value = "" }) { Text(stringResource(KMR.strings.hub_title)) } }
                     items(visible, key = { it.id }) { list ->
                         Surface(onClick = { nav.push(EggikuListScreen(list.id)) }, shape = MaterialTheme.shapes.large, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.fillMaxWidth()) {
                             Text(list.name, Modifier.padding(20.dp), style = MaterialTheme.typography.titleMedium)

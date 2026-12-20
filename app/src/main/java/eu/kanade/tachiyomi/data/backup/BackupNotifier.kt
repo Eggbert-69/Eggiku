@@ -136,7 +136,8 @@ class BackupNotifier(private val context: Context) {
             setProgress(maxAmount, progress, false)
             setOnlyAlertOnce(true)
             // KMK -->
-            backupRestoreStatus.updateProgress(progress.toFloat() / maxAmount)
+            eu.kanade.tachiyomi.ui.library.restoreDetail.value = if (preferences.hideNotificationContent().get()) "" else content
+            backupRestoreStatus.updateProgress(progress.toFloat() / maxAmount.coerceAtLeast(1))
             // KMK <--
 
             clearActions()

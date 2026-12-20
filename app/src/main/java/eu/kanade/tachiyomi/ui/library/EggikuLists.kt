@@ -104,6 +104,7 @@ internal object EggikuLists {
                 attempt { resolve(candidate, refresh) }
             }
         }
+        var contacted = false
         var selected = consider(library, fromLibrary = true)
         val query = if (year != null) title.substringBefore("($year").trim().ifBlank { title } else title
         for (batch in enabled.chunked(4)) {
@@ -114,6 +115,7 @@ internal object EggikuLists {
                     source to page
                 }
             }.awaitAll()
+            if (pages.any { it.second != null }) contacted = true
             selected = consider(pages.flatMap { (source, page) -> page?.mangas.orEmpty().map { it.toDomainManga(source.id) } })
             if (selected != null) break
             // Broad searches like "Avengers" often put the requested run beyond the first page.
@@ -127,7 +129,26 @@ internal object EggikuLists {
             }.awaitAll().flatten()
             selected = consider(more)
         }
-        matcher.result(selected, found.values.sortedByDescending { it.second }.map { it.first }) { attempt { resolve(it) } }
+        val result = matcher.result(selected, found.values.sortedByDescending { it.second }.map { it.first }) { attempt { resolve(it) } }
+        if (!manual && !contacted && result.problem == ListProblem.TITLE) result.copy(problem = ListProblem.SOURCE) else result
+    }
+
+    suspend fun cached(id: Long): ListMatch? {
+        val manga = mangas.getMangaById(id)
+        val locked = EggikuCategoryLock.lockedCategories().get()
+        if (locked.isNotEmpty() && !EggikuCategoryLock.isUnlocked() &&
+            mangas.getLibraryManga().any { it.manga.id == id && it.categories.any { category -> category.toString() in locked } }
+        ) {
+            return null
+        }
+        if (Injekt.get<SourcePreferences>().eggikuHideNsfw().get() &&
+            Injekt.get<ExtensionManager>().installedExtensionsFlow.value.any { ext ->
+                EggikuNsfwOverride.isNsfw(ext) && ext.sources.any { it.id == manga.source }
+            }
+        ) {
+            return null
+        }
+        return ListMatch(manga, chapters.getChapterByMangaId(id))
     }
 
     suspend fun resolve(candidate: Manga, refresh: Boolean = false): ListMatch {
