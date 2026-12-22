@@ -29,6 +29,30 @@ class EggikuListFormatTest {
     }
 
     @Test
+    fun readsWhatChatbotsActuallySend() {
+        val fence = "\u0060\u0060\u0060"
+        val order = EggikuListFormat.parse(
+            """
+            Sure! Here's your reading order:
+            $fence
+            **List: Infinity (2013)**
+            | Series | Issues | Total |
+            |---|---|---|
+            | Avengers (2012) | #14–17 | 44 |
+            2. New Avengers (2013) | issues 7 and 8 | 33 issues
+            - Infinity (2013) | 1
+            Thanos Rising (2013)
+            $fence
+            Let me know if you'd like the epilogue too!
+            """.trimIndent(),
+        )
+        order.name shouldBe "Infinity (2013)"
+        order.lines.map { it.title } shouldBe listOf("Avengers (2012)", "New Avengers (2013)", "Infinity (2013)", "Thanos Rising (2013)")
+        order.lines.map { it.numbers } shouldBe listOf(listOf("14", "15", "16", "17"), listOf("7", "8"), listOf("1"), emptyList())
+        order.lines.map { it.total } shouldBe listOf(44, 33, null, null)
+    }
+
+    @Test
     fun ambiguityAndGapsStayVisible() {
         val line = EggikuListFormat.parse("List: Test\nA | #0–2,3.1").lines.single()
         val chapters = listOf(0.0, 1.0, 1.0, 3.1).map { Chapter.create().copy(chapterNumber = it) }

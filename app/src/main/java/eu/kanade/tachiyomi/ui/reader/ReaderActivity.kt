@@ -110,6 +110,7 @@ import eu.kanade.tachiyomi.databinding.ReaderActivityBinding
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
+import eu.kanade.tachiyomi.ui.library.EggikuLists
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel.SetAsCoverResult.AddToLibraryFirst
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel.SetAsCoverResult.Error
@@ -186,6 +187,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.material.AlertDialog
+import tachiyomi.presentation.core.components.material.EggikuMotionLevel
 import tachiyomi.presentation.core.util.collectAsState
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -356,11 +358,6 @@ class ReaderActivity : BaseActivity() {
             .launchIn(lifecycleScope)
         // KMK <--
 
-        // KMK -->
-        if (!viewModel.needsInit() && intent.hasExtra(eu.kanade.tachiyomi.ui.library.EggikuLists.ISSUE)) {
-            lifecycleScope.launch { if (!listReader.attach()) finish() }
-        }
-        // KMK <--
         if (viewModel.needsInit()) {
             val manga = intent.extras?.getLong("manga", -1) ?: -1L
             val chapter = intent.extras?.getLong("chapter", -1) ?: -1L
@@ -375,12 +372,14 @@ class ReaderActivity : BaseActivity() {
 
             lifecycleScope.launchNonCancellable {
                 // KMK -->
-                if (!listReader.attach()) {
+                // Coming back after the app was closed, a list may have moved on from what it was opened with
+                val issue = if (listReader.requested) listReader.open() else null
+                if (listReader.requested && issue == null) {
                     withUIContext { finish() }
                     return@launchNonCancellable
                 }
+                val initResult = viewModel.init(issue?.manga_id ?: manga, issue?.chapter_id ?: chapter/* SY --> */, page/* SY <-- */)
                 // KMK <--
-                val initResult = viewModel.init(manga, chapter/* SY --> */, page/* SY <-- */)
                 if (!initResult.getOrDefault(false)) {
                     val exception = initResult.exceptionOrNull() ?: IllegalStateException("Unknown err")
                     withUIContext {
@@ -512,7 +511,7 @@ class ReaderActivity : BaseActivity() {
 
                 AppBars(state = state)
                 // KMK -->
-                if (viewModel.listIssue != null) listReader.Overlay(state, Modifier.align(Alignment.BottomEnd).navigationBarsPadding().padding(18.dp))
+                listReader.Overlay(state, Modifier.align(Alignment.BottomCenter))
                 // KMK <--
 
                 // KMK -->
@@ -1027,11 +1026,11 @@ class ReaderActivity : BaseActivity() {
             viewer = state.viewer,
             onNextChapter = ::loadNextChapter,
             // KMK -->
-            enabledNext = state.viewerChapters?.nextChapter != null || listReader.next,
+            enabledNext = state.viewerChapters?.nextChapter != null,
             // KMK <--
             onPreviousChapter = ::loadPreviousChapter,
             // KMK -->
-            enabledPrevious = state.viewerChapters?.prevChapter != null || listReader.previous,
+            enabledPrevious = state.viewerChapters?.prevChapter != null,
             // KMK <--
             currentPage = state.currentPage,
             totalPages = state.totalPages,
@@ -1355,8 +1354,19 @@ class ReaderActivity : BaseActivity() {
      */
     private fun updateViewer() {
         val prevViewer = viewModel.state.value.viewer
+        // KMK -->
+        val readingMode = viewModel.getMangaReadingMode()
+        val inList = viewModel.listRun != null
+        if (inList && prevViewer != null && readingMode == eggikuViewerMode) {
+            // A new series read the same way carries straight on in the same pages
+            setOrientation(viewModel.getMangaOrientation())
+            return
+        }
+        val swapping = inList && eggikuViewerMode != null
+        eggikuViewerMode = readingMode
+        // KMK <--
         val newViewer = ReadingMode.toViewer(
-            viewModel.getMangaReadingMode(),
+            /* KMK --> */ readingMode /* KMK <-- */,
             this,
             // KMK -->
             seedColor = seedColorStatic()?.toArgb(),
@@ -1415,7 +1425,24 @@ class ReaderActivity : BaseActivity() {
         binding.readerContainer.addView(loadingIndicator)
 
         startPostponedEnterTransition()
+        // KMK -->
+        if (swapping) {
+            // The next series is read a different way, so fade the new pages in
+            val moves = Injekt.get<UiPreferences>().eggikuMotionLevel().get() == EggikuMotionLevel.FULL
+            if (moves && EggikuLists.canPrefetch()) {
+                newViewer.getView().apply {
+                    alpha = 0f
+                    animate().alpha(1f).setDuration(180).start()
+                }
+            }
+            viewModel.state.value.viewerChapters?.let(::setChapters)
+        }
+        // KMK <--
     }
+
+    // KMK -->
+    private var eggikuViewerMode: Int? = null
+    // KMK <--
 
     private fun openMangaScreen() {
         viewModel.manga?.id?.let { id ->
@@ -1546,10 +1573,11 @@ class ReaderActivity : BaseActivity() {
      * Tells the presenter to load the next chapter and mark it as active. The progress dialog
      * should be automatically shown.
      */
+    // KMK -->
+    internal fun eggikuNextIssue() = loadNextChapter()
+    // KMK <--
+
     private fun loadNextChapter() {
-        // KMK -->
-        if (listReader.step(true)) return
-        // KMK <--
         lifecycleScope.launch {
             viewModel.loadNextChapter()
             moveToPageIndex(0)
@@ -1561,9 +1589,6 @@ class ReaderActivity : BaseActivity() {
      * should be automatically shown.
      */
     private fun loadPreviousChapter() {
-        // KMK -->
-        if (listReader.step(false)) return
-        // KMK <--
         lifecycleScope.launch {
             viewModel.loadPreviousChapter()
             moveToPageIndex(0)

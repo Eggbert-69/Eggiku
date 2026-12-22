@@ -45,8 +45,12 @@ class WebtoonAdapter(
         val newItems = mutableListOf<Any>()
 
         // Forces chapter transition if there is missing chapters
-        val prevHasMissingChapters = calculateChapterGap(chapters.currChapter, chapters.prevChapter) > 0
-        val nextHasMissingChapters = calculateChapterGap(chapters.nextChapter, chapters.currChapter) > 0
+        // KMK -->
+        // A reading list jumps between numbers on purpose
+        val inList = viewer.activity.viewModel.listRun != null
+        val prevHasMissingChapters = !inList && calculateChapterGap(chapters.currChapter, chapters.prevChapter) > 0
+        val nextHasMissingChapters = !inList && calculateChapterGap(chapters.nextChapter, chapters.currChapter) > 0
+        // KMK <--
 
         // Add previous chapter pages and transition.
         chapters.prevChapter?.pages?.let(newItems::addAll)

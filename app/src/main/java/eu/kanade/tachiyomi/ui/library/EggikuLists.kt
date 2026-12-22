@@ -39,7 +39,6 @@ internal data class ListPick(val line: ListLine, val manga: Manga?, val issues: 
 internal object EggikuLists {
     const val LIST = "eggiku_list"
     const val ISSUE = "eggiku_issue"
-    val repair = kotlinx.coroutines.flow.MutableStateFlow<Pair<Long, Long>?>(null)
     val db by lazy { Injekt.get<DatabaseHandler>() }
     val mangas by lazy { Injekt.get<MangaRepository>() }
     private val chapters by lazy { Injekt.get<ChapterRepository>() }

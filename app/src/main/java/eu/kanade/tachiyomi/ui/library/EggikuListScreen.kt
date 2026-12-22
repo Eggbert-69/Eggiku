@@ -110,18 +110,8 @@ internal fun ReadingOrder(list: Reading_list, padding: PaddingValues, onDeleted:
     val scope = rememberCoroutineScope()
     val rows by remember(list.id) { EggikuLists.queue(list.id) }.collectAsState(emptyList())
     val groups = remember(rows) { rows.groupBy { it.entryId }.values.toList() }
-    val current = rows.firstOrNull { it.finished == 0L }
-    // KMK -->
-    val repair by EggikuLists.repair.collectAsState()
-    LaunchedEffect(repair, rows) {
-        val request = repair
-        if (request != null && request.first == list.id) {
-            rows.find { it.issueId == request.second }?.let { row ->
-                if (EggikuLists.repair.compareAndSet(request, null)) nav.push(editListEntry(list, row))
-            }
-        }
-    }
-    // KMK <--
+    // An issue no source has shouldn't hold up the rest of the list
+    val current = rows.firstOrNull { it.finished == 0L && it.chapter_id != null } ?: rows.firstOrNull { it.finished == 0L }
     var missing by remember(list.id) { mutableStateOf<Queue?>(null) }
     var deleting by remember { mutableStateOf(false) }
     var settings by remember { mutableStateOf(false) }

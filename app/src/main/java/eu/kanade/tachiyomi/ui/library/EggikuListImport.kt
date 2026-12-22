@@ -130,7 +130,7 @@ private class ImportModel(initial: String, private val scope: CoroutineScope, pr
             val match = suggestions[title] ?: continue
             val check = checks.getValue(title)
             val options = draft!!.lines.filter { it.title == title }.flatMap { EggikuListFormat.options(it, match.chapters) }
-            val missing = options.count { it.second.size != 1 }
+            val missing = options.count { it.second.isEmpty() }
             if (titles.size > 1 && (missing != 0 || check.confidence?.bulk != true)) continue
             suggestions.remove(title)
             matches[title] = match
@@ -153,7 +153,7 @@ private class ImportModel(initial: String, private val scope: CoroutineScope, pr
         val options = draft!!.lines.mapIndexedNotNull { index, line ->
             if (line.title != title) return@mapIndexedNotNull null
             EggikuListFormat.options(line, match?.chapters.orEmpty()).ifEmpty { listOf("" to emptyList()) }
-                .mapIndexed { j, pair -> pair.second.size == 1 || (index to j) in overrides }
+                .mapIndexed { j, pair -> pair.second.isNotEmpty() || (index to j) in overrides }
         }.flatten()
         val missing = options.count { !it }
         val reason = when {
@@ -318,7 +318,7 @@ internal class EggikuListImport(private val initial: String = "", private val li
                         line,
                         model.matches[line.title]?.manga,
                         choices[index].mapIndexed { pos, (label, options) ->
-                            label to (model.overrides[index to pos] ?: options.singleOrNull()?.id)
+                            label to (model.overrides[index to pos] ?: EggikuListFormat.pick(options, model.matches[line.title]?.chapters.orEmpty())?.id)
                         },
                     )
                 }

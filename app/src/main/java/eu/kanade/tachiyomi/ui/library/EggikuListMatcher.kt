@@ -26,6 +26,8 @@ internal data class ListSearch(
     val scan: SearchEvidence? = null,
     val suggestion: ListMatch? = null,
     val confidence: MatchConfidence? = null,
+    /** Picked without anything to confirm it's the right run */
+    val guess: Boolean = false,
 )
 
 // A series can occur many times in a list. Verify its entire requested run before accepting a source.
@@ -36,6 +38,7 @@ internal class EggikuListMatcher(private val title: String, lines: List<ListLine
     private val name = identity(title)
     private val year = EggikuListFormat.yearOf(title)
     private val volume = volumeOf(title)
+    private val total = lines.mapNotNull { it.total }.maxOrNull()
     private var blocked = false
     private var unavailable = false
     private var ambiguous: ListMatch? = null
@@ -172,7 +175,7 @@ internal class EggikuListMatcher(private val title: String, lines: List<ListLine
             else -> ListProblem.TITLE
         }
         // A fully dated match with duplicate issues is safer than a different run.
-        val best = if (selected == null && ambiguous == null) complete.firstOrNull() ?: duplicate else null
+        val best = if (selected == null && ambiguous == null) choose(complete) ?: duplicate else null
         val confidence = when {
             best == null -> null
             complete.isEmpty() -> MatchConfidence.DUPLICATES
@@ -185,7 +188,41 @@ internal class EggikuListMatcher(private val title: String, lines: List<ListLine
             } -> MatchConfidence.AGREEMENT
             else -> MatchConfidence.UNDATED
         }
-        return ListSearch(selected ?: ambiguous, ranked, checked.toMap(), reason, suggestion = best, confidence = confidence)
+        // The list was pasted in, so nobody can be expected to know which run is right. Settle it here
+        // unless the length says it's a different series.
+        val settled = best?.takeIf(::rightLength)
+        return ListSearch(
+            selected = selected ?: ambiguous ?: settled,
+            alternatives = ranked,
+            coverage = checked.toMap(),
+            problem = reason.takeIf { selected == null && ambiguous == null && settled == null },
+            suggestion = best.takeIf { settled == null },
+            confidence = confidence,
+            guess = settled != null && !confirmed(settled, confidence),
+        )
+    }
+
+    /** How many different issues a series has, leaving out repeats and collections */
+    private fun length(match: ListMatch): Int = match.chapters.filterNot { EggikuListFormat.excluded(title, it.name) }
+        .distinctBy { if (it.chapterNumber >= 0) it.chapterNumber else it.name }.size
+
+    private fun choose(matches: List<ListMatch>): ListMatch? {
+        if (total != null) return matches.minByOrNull { kotlin.math.abs(length(it) - total) }
+        // With nothing to go on, take the length most sources agree on
+        val votes = matches.groupingBy(::length).eachCount()
+        return matches.maxByOrNull { votes.getValue(length(it)) }
+    }
+
+    private fun rightLength(match: ListMatch): Boolean {
+        val length = length(match)
+        if (total != null) return length <= total + maxOf(3, total / 2)
+        return length <= (requested.maxOfOrNull { it.toDouble() } ?: 0.0) + 40
+    }
+
+    private fun confirmed(match: ListMatch, confidence: MatchConfidence?): Boolean = when {
+        total != null -> length(match) == total
+        length(match) == requested.size -> confidence != MatchConfidence.CONFLICT
+        else -> confidence == MatchConfidence.AGREEMENT || confidence == MatchConfidence.SINGLE
     }
 
     private companion object {

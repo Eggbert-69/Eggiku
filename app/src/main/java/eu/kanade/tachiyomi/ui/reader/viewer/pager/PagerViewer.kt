@@ -299,9 +299,6 @@ abstract class PagerViewer(
      * preload of the destination chapter of the transition.
      */
     private fun onTransitionSelected(transition: ChapterTransition) {
-        // KMK -->
-        if (activity.viewModel.listIssue != null && activity.viewModel.state.value.currentPage > 0 && activity.listReader.step(transition is ChapterTransition.Next)) return
-        // KMK <--
         logcat { "onTransitionSelected: $transition" }
         val toChapter = transition.to
         if (toChapter != null) {
@@ -334,7 +331,10 @@ abstract class PagerViewer(
         // If we don't the size change could put us on a new chapter
         pager.removeOnPageChangeListener(pagerListener)
 
-        val forceTransition = config.alwaysShowChapterTransition ||
+        // KMK -->
+        // In a reading list the Up next card already says what's coming
+        val forceTransition = (config.alwaysShowChapterTransition && activity.viewModel.listRun == null) ||
+            // KMK <--
             adapter.joinedItems.getOrNull(pager.currentItem)?.first is ChapterTransition
         adapter.setChapters(chapters, forceTransition)
 

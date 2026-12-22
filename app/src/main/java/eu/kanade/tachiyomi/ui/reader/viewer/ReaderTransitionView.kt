@@ -18,7 +18,10 @@ import eu.kanade.presentation.reader.ChapterTransition
 import eu.kanade.presentation.theme.TachiyomiTheme
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
+import tachiyomi.data.Queue
 import tachiyomi.domain.manga.model.Manga
+import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.source.local.isLocal
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -38,7 +41,15 @@ class ReaderTransitionView @JvmOverloads constructor(
         layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
     }
 
-    fun bind(transition: ChapterTransition, downloadManager: DownloadManager, manga: Manga?) {
+    fun bind(
+        transition: ChapterTransition,
+        downloadManager: DownloadManager,
+        manga: Manga?,
+        // KMK -->
+        fromIssue: Queue? = null,
+        toIssue: Queue? = null,
+        // KMK <--
+    ) {
         data = if (manga != null) {
             Data(
                 transition = transition,
@@ -54,6 +65,10 @@ class ReaderTransitionView @JvmOverloads constructor(
                             skipCache = true,
                         )
                     } ?: false,
+                // KMK -->
+                fromIssue = fromIssue,
+                toIssue = toIssue,
+                // KMK <--
             )
         } else {
             null
@@ -80,6 +95,10 @@ class ReaderTransitionView @JvmOverloads constructor(
                         transition = it.transition,
                         currChapterDownloaded = it.currChapterDownloaded,
                         goingToChapterDownloaded = it.goingToChapterDownloaded,
+                        // KMK -->
+                        fromIssue = it.fromIssue?.let { row -> stringResource(KMR.strings.eggiku_rl_issue, row.title, row.label) },
+                        toIssue = it.toIssue?.let { row -> stringResource(KMR.strings.eggiku_rl_issue, row.title, row.label) },
+                        // KMK <--
                     )
                 }
             }
@@ -90,5 +109,9 @@ class ReaderTransitionView @JvmOverloads constructor(
         val transition: ChapterTransition,
         val currChapterDownloaded: Boolean,
         val goingToChapterDownloaded: Boolean,
+        // KMK -->
+        val fromIssue: Queue?,
+        val toIssue: Queue?,
+        // KMK <--
     )
 }

@@ -79,29 +79,65 @@ class EggikuListMatcherTest {
     }
 
     @Test
-    fun undatedRecommendationsRequireCompleteCoverageAndAnExactName() = runBlocking<Unit> {
+    fun undatedSeriesAreSettledOnlyWithCompleteCoverageAndAnExactName() = runBlocking<Unit> {
         val candidates = listOf(book("Avengers"), book("The Avengers Comic", 2))
         val result = EggikuListMatcher(avengers, lines).result(null, candidates) { issues(it, (35..44).toList()) }
-        result.selected shouldBe null
-        result.suggestion?.manga shouldBe candidates.first()
+        result.selected?.manga shouldBe candidates.first()
+        result.problem shouldBe null
         result.confidence shouldBe MatchConfidence.AGREEMENT
+        result.guess shouldBe false
         val wrong = listOf(book("Avengers Assemble"), book("Avengers (2018)", 2))
-        EggikuListMatcher(avengers, lines).result(null, wrong) { issues(it, (35..44).toList()) }.suggestion shouldBe null
-        EggikuListMatcher(avengers, lines).result(null, candidates) { issues(it, (35..43).toList()) }.suggestion shouldBe null
+        EggikuListMatcher(avengers, lines).result(null, wrong) { issues(it, (35..44).toList()) }.selected shouldBe null
+        EggikuListMatcher(avengers, lines).result(null, candidates) { issues(it, (35..43).toList()) }.selected shouldBe null
     }
 
     @Test
-    fun conflictingAndDuplicateEditionsNeedIndividualReview() = runBlocking<Unit> {
+    fun conflictingAndDuplicateEditionsAreSettledAndMarked() = runBlocking<Unit> {
         val candidates = listOf(book("Avengers (2013)"), book("Avengers (2013)", 2))
         val conflict = EggikuListMatcher(avengers, lines).result(null, candidates) { issues(it, (35..(43 + it.source.toInt())).toList()) }
         conflict.confidence shouldBe MatchConfidence.CONFLICT
-        conflict.confidence?.bulk shouldBe false
+        conflict.selected?.manga shouldBe candidates.first()
+        conflict.guess shouldBe true
         val duplicate = EggikuListMatcher(avengers, lines).result(null, candidates) { issues(it, (35..44).toList() + 36) }
         duplicate.confidence shouldBe MatchConfidence.DUPLICATES
-        duplicate.confidence?.bulk shouldBe false
+        duplicate.selected?.manga shouldBe candidates.first()
         val adjacent = EggikuListMatcher(avengers, lines).result(null, candidates) { issues(it, (35..44).toList()) }
         adjacent.confidence shouldBe MatchConfidence.ADJACENT
-        adjacent.selected shouldBe null
+        adjacent.selected?.manga shouldBe candidates.first()
+    }
+
+    @Test
+    fun seriesLengthTellsSameNamedRunsApart() = runBlocking<Unit> {
+        val title = "Spider-Woman (2014)"
+        val books = listOf(book("Spider-Woman (2015-)"), book("Spider-Woman (2015)", 2), book("Spider-Woman (2015)", 3))
+        fun run(line: String) = EggikuListFormat.parse("List: Test\n$title | $line").lines
+        suspend fun pick(line: String) = EggikuListMatcher(title, run(line)).result(null, books) { issues(it, (1..(if (it.source == 1L) 17 else 10)).toList()) }
+        pick("10 | 10").let {
+            it.selected?.manga shouldBe books[1]
+            it.guess shouldBe false
+        }
+        pick("10 | 17").selected?.manga shouldBe books[0]
+        // No length given: most sources say ten
+        pick("10").let {
+            it.selected?.manga shouldBe books[1]
+            it.guess shouldBe true
+        }
+    }
+
+    @Test
+    fun farLongerSeriesAreNeverSettled() = runBlocking<Unit> {
+        val long = listOf(book("Avengers"))
+        val result = EggikuListMatcher(avengers, lines).result(null, long) { issues(it, (1..402).toList()) }
+        result.selected shouldBe null
+        result.suggestion?.manga shouldBe long.single()
+    }
+
+    @Test
+    fun repeatedIssuesPickTheOneNamedLikeTheRest() {
+        fun chapter(name: String, n: Int) = Chapter.create().copy(name = name, chapterNumber = n.toDouble())
+        val run = listOf(chapter("Issue #1", 1), chapter("Issue #1 Director's Cut", 1), chapter("Issue #2", 2), chapter("Secret Wars 1", 1))
+        EggikuListFormat.pick(run.filter { it.chapterNumber == 1.0 }, run) shouldBe run.first()
+        EggikuListFormat.pick(emptyList(), run) shouldBe null
     }
 
     @Test
@@ -153,12 +189,12 @@ class EggikuListMatcherTest {
     }
 
     @Test
-    fun uncertainEditionsRequireConfirmationEvenIfAllNumbersExist() = runBlocking<Unit> {
+    fun completeNeighbouringEditionBeatsAnIncompleteExactOne() = runBlocking<Unit> {
         val matcher = EggikuListMatcher(avengers, lines)
         val choices = listOf(book(avengers), book("Avengers (2013)", 2))
         val selected = matcher.select(choices) { item, _ -> issues(item, (1..20).toList()) }
         val result = matcher.result(selected, choices) { issues(it, (35..44).toList()) }
-        result.selected shouldBe null
+        result.selected?.manga shouldBe choices.last()
         result.alternatives.first() shouldBe choices.last()
         result.coverage[2L to "/series"] shouldBe 10
     }

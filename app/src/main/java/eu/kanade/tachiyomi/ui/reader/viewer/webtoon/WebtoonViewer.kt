@@ -12,6 +12,7 @@ import androidx.core.app.ActivityCompat
 import androidx.core.view.doOnLayout
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
+import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.WebtoonLayoutManager
 import eu.kanade.tachiyomi.data.download.DownloadManager
@@ -121,13 +122,6 @@ class WebtoonViewer(
                 // KMK <--
 
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
-                    // KMK -->
-                    if (activity.viewModel.listIssue != null && dy != 0 && !recyclerView.canScrollVertically(dy) &&
-                        activity.viewModel.state.value.currentPage > 0 && activity.listReader.step(dy > 0)
-                    ) {
-                        return
-                    }
-                    // KMK <--
                     onScrolled()
                     // KMK -->
                     // Only movement that started with a finger counts as swiping (flings included)
@@ -327,7 +321,10 @@ class WebtoonViewer(
      * Tells this viewer to set the given [chapters] as active.
      */
     override fun setChapters(chapters: ViewerChapters) {
-        val forceTransition = config.alwaysShowChapterTransition || currentPage is ChapterTransition
+        // KMK -->
+        // In a reading list the Up next card already says what's coming
+        val forceTransition = (config.alwaysShowChapterTransition && activity.viewModel.listRun == null) || currentPage is ChapterTransition
+        // KMK <--
         adapter.setChapters(chapters, forceTransition)
 
         if (recycler.isGone) {
@@ -352,6 +349,19 @@ class WebtoonViewer(
             logcat { "Page $page not found in adapter" }
         }
     }
+
+    // KMK -->
+    /** Scrolls smoothly until [page] sits at the top of the screen */
+    fun eggikuGlideTo(page: ReaderPage) {
+        val position = adapter.items.indexOf(page)
+        if (position == -1) return
+        val scroller = object : LinearSmoothScroller(activity) {
+            override fun getVerticalSnapPreference() = SNAP_TO_START
+        }
+        scroller.targetPosition = position
+        layoutManager.startSmoothScroll(scroller)
+    }
+    // KMK <--
 
     fun onScrolled(pos: Int? = null) {
         val position = pos ?: layoutManager.findLastEndVisibleItemPosition()

@@ -50,9 +50,17 @@ fun ChapterTransition(
     transition: ChapterTransition,
     currChapterDownloaded: Boolean,
     goingToChapterDownloaded: Boolean,
+    // KMK -->
+    /** "Series · #5" for each side when reading a list, where the chapter's own name isn't enough */
+    fromIssue: String? = null,
+    toIssue: String? = null,
+    // KMK <--
 ) {
-    val currChapter = transition.from.chapter.toDomainChapter()
-    val goingToChapter = transition.to?.chapter?.toDomainChapter()
+    // KMK -->
+    val currChapter = transition.from.chapter.toDomainChapter()?.let { it.copy(name = fromIssue ?: it.name) }
+    val goingToChapter = transition.to?.chapter?.toDomainChapter()?.let { it.copy(name = toIssue ?: it.name) }
+    fun gap(higher: Chapter?, lower: Chapter?) = if (fromIssue != null) 0 else calculateChapterGap(higher, lower)
+    // KMK <--
 
     ProvideTextStyle(MaterialTheme.typography.bodyMedium) {
         when (transition) {
@@ -65,7 +73,7 @@ fun ChapterTransition(
                     bottomChapter = currChapter,
                     bottomChapterDownloaded = currChapterDownloaded,
                     fallbackLabel = stringResource(MR.strings.transition_no_previous),
-                    chapterGap = calculateChapterGap(currChapter, goingToChapter),
+                    chapterGap = /* KMK --> */ gap(currChapter, goingToChapter) /* KMK <-- */,
                 )
             }
             is ChapterTransition.Next -> {
@@ -80,7 +88,7 @@ fun ChapterTransition(
                         bottomChapter = goingToChapter,
                         bottomChapterDownloaded = goingToChapterDownloaded,
                         fallbackLabel = stringResource(MR.strings.transition_no_next),
-                        chapterGap = calculateChapterGap(goingToChapter, currChapter),
+                        chapterGap = /* KMK --> */ gap(goingToChapter, currChapter) /* KMK <-- */,
                     )
                     // KMK -->
                     EggikuChapterEndCard(finished = currChapter)

@@ -2807,10 +2807,10 @@
     <string name="eggiku_rl_secret">Secret Wars (2015)</string>
     <string name="eggiku_rl_war">Civil War (2006)</string>
     <string name="eggiku_rl_war_two">Civil War II (2016)</string>
-    <string name="eggiku_rl_prompt">Create a comic reading order for [event] including tie-ins. Output only plain text. First line: List: Event Name (Year). Then one entry per line: Series Title (Publication Year) | 1-3. Use a single number for one issue. Omit the separator and range for the whole series. Repeat titles when the order returns to a series. Use issue zero where applicable. No bullets, commentary or invented issues.</string>
+    <string name="eggiku_rl_prompt">Create a comic reading order for [event], tie-ins included. Check the issue numbers and start years against a comics database before you answer. Output only plain text, no table, bullets or commentary. First line: List: Event Name (Year). Then one entry per line in this exact form: Series Title (Start Year) | 1-3 | 10. The parts are the series as titled on its first issue with the year that volume began, the issues to read at that point, and how many issues that whole volume ran for. Use a single number for one issue and commas for gaps, such as 1-3,5. A one-shot is issue 1 of 1. Start a new line every time the order moves to another series, and repeat a series when the order returns to it. List annuals and specials as their own series. Never use collected editions, and never invent issues.</string>
     <string name="eggiku_rl_copy">Copy prompt</string>
     <string name="eggiku_rl_paste">Paste</string>
-    <string name="eggiku_rl_example">List: Event name\nSeries (Year) | 1-3</string>
+    <string name="eggiku_rl_example">List: Event name\nSeries (Year) | 1-3 | 10</string>
     <string name="eggiku_rl_find">Find matches</string>
     <string name="eggiku_rl_review">Review matches</string>
     <string name="eggiku_rl_invalid">Check the list name and issue ranges. Use up to 500 entries and 5,000 issues.</string>
@@ -2841,7 +2841,7 @@
     <string name="eggiku_rl_download">Download entire list</string>
     <string name="eggiku_rl_ahead">Download ahead · %1$d</string>
     <string name="eggiku_rl_all">Whole series</string>
-    <string name="eggiku_rl_up_next">Up next · %1$s</string>
+    <string name="eggiku_rl_next_label">Up next · %1$d of %2$d</string>
     <string name="eggiku_rl_repair">Find another source</string>
     <string name="eggiku_rl_note">Automatic downloads pause during Cool egg mode and Super battery saver.</string>
     <string name="eggiku_rl_queued">Sent %1$d issues to downloads</string>
@@ -2928,6 +2928,9 @@
     <string name="hub_empty">No background activity</string>
     <string name="hub_later">Hide</string>
     <string name="hub_ready">%1$s is ready to review</string>
+    <string name="hub_created">%1$s is ready to read. Found %2$d of %3$d series.</string>
+    <string name="hub_guesses">Best guess: %1$s</string>
+    <string name="hub_absent">Not found: %1$s</string>
     <string name="hub_count">%1$d of %2$d</string>
     <string name="hub_problems">%1$d series need review</string>
     <string name="hub_paused">Paused</string>

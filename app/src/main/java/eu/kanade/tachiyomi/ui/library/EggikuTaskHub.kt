@@ -156,7 +156,7 @@ internal fun EggikuTaskHub(restore: Float?, sync: Float?, update: Float?, indexi
     }
     val report = !migration.running && !migration.cardDismissed && (migration.needsLook || migration.failed.isNotEmpty())
     val count = active.size + rows.size + listOf(report, summary != null).count { it }
-    val prompt = runs.find { it.key == notice && !it.saved && it.ready }
+    val prompt = runs.find { it.key == notice && it.ready }
     LaunchedEffect(notice) {
         if (notice != null) {
             delay(5500)
@@ -171,8 +171,12 @@ internal fun EggikuTaskHub(restore: Float?, sync: Float?, update: Float?, indexi
         }
         if (prompt != null) {
             Box(Modifier.fillMaxWidth().safeDrawingPadding().padding(16.dp), contentAlignment = Alignment.TopCenter) {
-                Surface(onClick = { EggikuImports.panel.value = prompt.key }, shape = MaterialTheme.shapes.large, tonalElevation = 8.dp, shadowElevation = 4.dp) {
-                    Text(stringResource(KMR.strings.hub_ready, prompt.name), Modifier.padding(16.dp))
+                Surface(onClick = { EggikuImports.panel.value = if (prompt.saved) "" else prompt.key }, shape = MaterialTheme.shapes.large, tonalElevation = 8.dp, shadowElevation = 4.dp) {
+                    val found = prompt.checks.values.count { it.id != null }
+                    Text(
+                        if (prompt.saved) stringResource(KMR.strings.hub_created, prompt.name, found, prompt.total) else stringResource(KMR.strings.hub_ready, prompt.name),
+                        Modifier.padding(16.dp),
+                    )
                 }
             }
         }
@@ -246,6 +250,10 @@ private fun ImportActivity(run: ImportRun) {
         run.checks.values.mapNotNull { if (it.suggestedId != null) ListProblem.RECOMMENDED else it.problem }.groupingBy { it }.eachCount().forEach { (reason, number) ->
             Text(reason.label() + "  ·  " + number, color = if (reason == ListProblem.RECOMMENDED) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.error)
         }
+        val guesses = run.checks.filterValues { it.guess }.keys
+        if (guesses.isNotEmpty()) Text(stringResource(KMR.strings.hub_guesses, guesses.joinToString(", ")))
+        val absent = run.checks.filterValues { it.id == null }.keys
+        if (run.saved && absent.isNotEmpty()) Text(stringResource(KMR.strings.hub_absent, absent.joinToString(", ")))
         FlowRow {
             when {
                 run.saved -> Unit

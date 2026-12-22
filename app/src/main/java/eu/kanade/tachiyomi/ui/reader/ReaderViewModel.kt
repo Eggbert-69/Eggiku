@@ -37,6 +37,7 @@ import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.online.MetadataSource
 import eu.kanade.tachiyomi.source.online.all.MergedSource
 import eu.kanade.tachiyomi.ui.library.EggikuCategoryLock
+import eu.kanade.tachiyomi.ui.library.EggikuLists
 import eu.kanade.tachiyomi.ui.reader.chapter.ReaderChapterItem
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuReadClock
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuReadingSpeed
@@ -86,6 +87,7 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeoutOrNull
 import logcat.LogPriority
 import tachiyomi.core.common.preference.toggle
 import tachiyomi.core.common.storage.UniFileTempFileManager
@@ -95,8 +97,10 @@ import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.ImageUtil
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.data.Queue
 import tachiyomi.decoder.ImageDecoder
 import tachiyomi.domain.category.interactor.GetCategories
+import tachiyomi.domain.chapter.interactor.GetChapter
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.GetMergedChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.UpdateChapter
@@ -274,15 +278,10 @@ class ReaderViewModel @JvmOverloads constructor(
      * time in a background thread to avoid blocking the UI.
      */
     // KMK -->
-    internal var listIssue: Long? = null
-    // KMK <--
-    private val chapterList by lazy {
-        // KMK -->
-        if (listIssue != null) {
-            val chosen = unfilteredChapterList.filter { it.id == chapterId }
-            val available = if (basePreferences.downloadedOnly().get()) chosen.filterDownloaded(manga!!, state.value.mergedManga) else chosen
-            return@lazy available.map { ReaderChapter(it.toDbChapter()) }
-        }
+    private val chapterList: List<ReaderChapter>
+        get() = listRun?.chapters ?: seriesChapterList
+
+    private val seriesChapterList by lazy {
         // KMK <--
         val manga = manga!!
         // SY -->
@@ -363,7 +362,108 @@ class ReaderViewModel @JvmOverloads constructor(
             .map(::ReaderChapter)
     }
 
-    val incognitoMode: Boolean by lazy { getIncognitoState.await(manga?.source) }
+    // KMK -->
+    private val seriesIncognito: Boolean by lazy { getIncognitoState.await(manga?.source) }
+    val incognitoMode: Boolean
+        get() = listRun?.current?.series?.incognito ?: seriesIncognito
+
+    /** Set while reading a reading list, where the series changes as you go */
+    @Volatile
+    internal var listRun: EggikuListRun? = null
+        private set
+
+    /** Opens reading list [listId] at [issueId], or where it was before the app was closed. Null if it can't be. */
+    internal suspend fun eggikuOpenList(listId: Long, issueId: Long): Queue? = withIOContext {
+        listRun?.let { return@withIOContext it.rows[it.index] }
+        val record = EggikuLists.lists.first().find { it.id == listId } ?: return@withIOContext null
+        if (record.category_id?.let { EggikuCategoryLock.isHidden(it) } == true) return@withIOContext null
+        val rows = EggikuLists.queue(listId).first()
+        val saved = savedState.get<Long>("list_issue")
+        val start = rows.indexOfFirst { it.issueId == (saved ?: issueId) }
+        val row = rows.getOrNull(start)?.takeIf { it.chapter_id != null && it.manga_id != null } ?: return@withIOContext null
+        if (chapterId != -1L && chapterId != row.chapter_id) chapterPageIndex = -1
+        chapterId = row.chapter_id!!
+        listRun = EggikuListRun(listId, record.ahead.toInt(), rows, start)
+        row
+    }
+
+    private suspend fun listEntry(run: EggikuListRun, at: Int): EggikuListRun.Entry? = run.entry(
+        at,
+        build = { row, series ->
+            val chapter = Injekt.get<GetChapter>().await(row.chapter_id!!)?.let(::listOf).orEmpty()
+            val available = if (basePreferences.downloadedOnly().get()) chapter.filterDownloaded(series.manga, series.merged) else chapter
+            available.firstOrNull()?.let { ReaderChapter(it.toDbChapter()) }
+        },
+        open = { id -> getManga.await(id)?.let { listSeries(it) } },
+    )
+
+    private suspend fun listSeries(manga: Manga): EggikuListRun.Series {
+        val source = sourceManager.getOrStub(manga.source)
+        val merged = source is MergedSource
+        val mergedManga = if (merged) getMergedMangaById.await(manga.id).associateBy { it.id } else null
+        return EggikuListRun.Series(
+            manga = manga,
+            merged = mergedManga,
+            meta = source.getMainSource<MetadataSource<*, *>>()?.let { getFlatMetadataById.await(manga.id)?.raise(it.metaClass) },
+            incognito = getIncognitoState.await(manga.source),
+            loader = ChapterLoader(
+                context = Injekt.get<Application>(),
+                downloadManager = downloadManager,
+                downloadProvider = downloadProvider,
+                manga = manga,
+                source = source,
+                sourceManager = sourceManager,
+                readerPrefs = readerPreferences,
+                mergedReferences = if (merged) getMergedReferencesById.await(manga.id) else emptyList(),
+                mergedManga = mergedManga,
+            ),
+        )
+    }
+
+    /** The nearest readable issue before or after [from]. Issues no source had are passed over. */
+    private suspend fun listNeighbor(run: EggikuListRun, from: Int, step: Int): ReaderChapter? {
+        var at = from + step
+        while (at in run.rows.indices) {
+            listEntry(run, at)?.let { return it.chapter }
+            at += step
+        }
+        return null
+    }
+
+    /** The series [chapter] is being read from, which in a reading list may not be the open one */
+    internal fun eggikuSeriesOf(chapter: ReaderChapter): Manga? = listRun?.entryOf(chapter)?.series?.manga ?: manga
+
+    /** Like [eggikuSeriesOf], but looks inside merged series for the one that owns [chapter] */
+    internal fun eggikuOwnerOf(chapter: ReaderChapter): Manga? {
+        val merged = listRun?.entryOf(chapter)?.series?.merged ?: state.value.mergedManga
+        return merged?.get(chapter.chapter.manga_id) ?: eggikuSeriesOf(chapter)
+    }
+
+    /** "Series · #5" for an issue in a reading list */
+    internal fun eggikuListRow(chapter: ReaderChapter?): Queue? = chapter?.let { listRun?.entryOf(it)?.row }
+
+    private fun loaderOf(chapter: ReaderChapter): ChapterLoader? = listRun?.entryOf(chapter)?.series?.loader ?: loader
+
+    private suspend fun everyChapterOf(chapter: ReaderChapter): List<Chapter> {
+        val series = listRun?.entryOf(chapter)?.series ?: return unfilteredChapterList
+        return if (series.manga.source == MERGED_SOURCE_ID) {
+            getMergedChaptersByMangaId.await(series.manga.id, dedupe = false, applyFilter = false)
+        } else {
+            getChaptersByMangaId.await(series.manga.id, applyFilter = false)
+        }
+    }
+
+    /** Gets the first pages of the next issue ready, so a new series doesn't open on a spinner */
+    private fun warmUp(chapter: ReaderChapter) {
+        if (listRun == null || !EggikuLists.canPrefetch()) return
+        val page = chapter.pages?.firstOrNull() ?: return
+        val pageLoader = chapter.pageLoader?.takeIf { !it.isLocal } ?: return
+        viewModelScope.launchIO {
+            // loadPage never returns by itself. Once the page has settled there's nothing left to wait for.
+            withTimeoutOrNull(WARM_UP_LIMIT) { pageLoader.loadPage(page) }
+        }
+    }
+    // KMK <--
     private val downloadAheadAmount = downloadPreferences.autoDownloadWhileReading().get()
 
     init {
@@ -382,6 +482,9 @@ class ReaderViewModel @JvmOverloads constructor(
                     currentChapter.requestedPage = currentChapter.chapter.last_page_read
                 }
                 chapterId = currentChapter.chapter.id!!
+                // KMK -->
+                listRun?.entryOf(currentChapter)?.let { savedState["list_issue"] = it.row.issueId }
+                // KMK <--
             }
             .launchIn(viewModelScope)
 
@@ -501,7 +604,10 @@ class ReaderViewModel @JvmOverloads constructor(
 
                     loadChapter(
                         loader!!,
-                        chapterList.first { chapterId == it.chapter.id },
+                        // KMK -->
+                        listRun?.let { run -> listEntry(run, run.index)?.chapter ?: error("Reading list issue unavailable") }
+                            // KMK <--
+                            ?: chapterList.first { chapterId == it.chapter.id },
                         // SY -->
                         page,
                         // SY <--
@@ -529,7 +635,10 @@ class ReaderViewModel @JvmOverloads constructor(
 
         val currentChapter = getCurrentChapter()
 
-        return chapterList.map {
+        // KMK -->
+        val shown = if (listRun != null) listOfNotNull(currentChapter) else chapterList
+        return shown.map {
+            // KMK <--
             ReaderChapterItem(
                 chapter = it.chapter.toDomainChapter()!!,
                 // KMK -->
@@ -556,19 +665,35 @@ class ReaderViewModel @JvmOverloads constructor(
         loader.loadChapter(chapter /* SY --> */, page/* SY <-- */)
 
         // KMK -->
-        if (listIssue != null) {
+        val run = listRun
+        val entry = run?.entryOf(chapter)
+        if (run != null && state.value.viewerChapters == null) {
             val end = chapter.pages?.lastIndex ?: 0
             chapter.requestedPage = (chapterPageIndex.takeIf { it >= 0 } ?: chapter.requestedPage).coerceIn(0, end.coerceAtLeast(0))
         }
         // KMK <--
-        val chapterPos = chapterList.indexOf(chapter)
-        val newChapters = ViewerChapters(
-            chapter,
-            chapterList.getOrNull(chapterPos - 1),
-            chapterList.getOrNull(chapterPos + 1),
-        )
+        // KMK -->
+        val newChapters = if (run != null && entry != null) {
+            ViewerChapters(chapter, listNeighbor(run, entry.index, -1), listNeighbor(run, entry.index, 1))
+        } else {
+            // KMK <--
+            val chapterPos = chapterList.indexOf(chapter)
+            ViewerChapters(
+                chapter,
+                chapterList.getOrNull(chapterPos - 1),
+                chapterList.getOrNull(chapterPos + 1),
+            )
+        }
+        // KMK -->
+        // Read again rather than reused, so a reading mode picked earlier isn't undone
+        val series = entry?.series?.takeIf { it.manga.id != manga?.id }
+        val seriesManga = series?.let { getManga.await(it.manga.id) ?: it.manga }
+        // KMK <--
 
         withUIContext {
+            // KMK -->
+            if (run != null && entry != null) run.activate(entry)
+            // KMK <--
             mutableState.update {
                 // Add new references first to avoid unnecessary recycling
                 newChapters.ref()
@@ -578,11 +703,17 @@ class ReaderViewModel @JvmOverloads constructor(
                 it.copy(
                     viewerChapters = newChapters,
                     bookmarked = newChapters.currChapter.chapter.bookmark,
+                    // KMK -->
+                    manga = seriesManga ?: it.manga,
+                    meta = if (series != null) series.meta else it.meta,
+                    mergedManga = if (series != null) series.merged else it.mergedManga,
+                    // KMK <--
                 )
             }
         }
         // KMK -->
         eggikuCheckSkipped(newChapters.currChapter)
+        if (run != null) viewModelScope.launchIO { run.downloadAhead() }
         // KMK <--
         return newChapters
     }
@@ -596,9 +727,7 @@ class ReaderViewModel @JvmOverloads constructor(
      * series has been read in order before (so starting a series midway doesn't trigger it).
      */
     private fun eggikuCheckSkipped(current: ReaderChapter) {
-        // KMK -->
-        if (listIssue != null) return
-        // KMK <--
+        if (listRun != null) return
         if (!readerPreferences.eggikuSkipWarning().get()) return
         val manga = manga ?: return
         val currentChapter = current.chapter.toDomainChapter() ?: return
@@ -674,7 +803,7 @@ class ReaderViewModel @JvmOverloads constructor(
      * It's used only to set this chapter as active.
      */
     private fun loadNewChapter(chapter: ReaderChapter) {
-        val loader = loader ?: return
+        val loader = /* KMK --> */ loaderOf(chapter) /* KMK <-- */ ?: return
 
         // KMK -->
         eggikuSwitchReadTimer(chapter)
@@ -704,7 +833,7 @@ class ReaderViewModel @JvmOverloads constructor(
      * Called when the user is going to load the prev/next chapter through the toolbar buttons.
      */
     private suspend fun loadAdjacent(chapter: ReaderChapter) {
-        val loader = loader ?: return
+        val loader = /* KMK --> */ loaderOf(chapter) /* KMK <-- */ ?: return
 
         logcat { "Loading adjacent ${chapter.chapter.url}" }
 
@@ -744,7 +873,7 @@ class ReaderViewModel @JvmOverloads constructor(
          * it would set `chapter.state` to `Loading` or `Loaded` and return early already.
          */
         if (chapter.pageLoader?.isLocal == false) {
-            val manga = state.value.mergedManga?.get(chapter.chapter.manga_id) ?: manga ?: return
+            val manga = /* KMK --> */ eggikuOwnerOf(chapter) /* KMK <-- */ ?: return
             val dbChapter = chapter.chapter
             val isDownloaded = downloadManager.isChapterDownloaded(
                 dbChapter.name,
@@ -765,7 +894,7 @@ class ReaderViewModel @JvmOverloads constructor(
             return
         }
 
-        val loader = loader ?: return
+        val loader = /* KMK --> */ loaderOf(chapter) /* KMK <-- */ ?: return
         try {
             logcat { "Preloading ${chapter.chapter.url}" }
             loader.loadChapter(chapter)
@@ -775,6 +904,9 @@ class ReaderViewModel @JvmOverloads constructor(
             }
             return
         }
+        // KMK -->
+        warmUp(chapter)
+        // KMK <--
         eventChannel.trySend(Event.ReloadViewerChapters)
     }
 
@@ -806,6 +938,9 @@ class ReaderViewModel @JvmOverloads constructor(
         val pages = selectedChapter.pages ?: return
         // KMK -->
         EggikuReadingSpeed.onPage()
+        listRun?.let { run ->
+            run.entryOf(selectedChapter)?.let { run.onPage(it, page.index + (if (hasExtraPage) 1 else 0) >= pages.lastIndex) }
+        }
         // KMK <--
 
         // Save last page read and mark as read if needed
@@ -813,7 +948,10 @@ class ReaderViewModel @JvmOverloads constructor(
             updateChapterProgress(selectedChapter, page/* SY --> */, hasExtraPage/* SY <-- */)
         }
 
-        if (selectedChapter != getCurrentChapter()) {
+        // KMK -->
+        val changed = if (listRun != null) selectedChapter !== getCurrentChapter() else selectedChapter != getCurrentChapter()
+        if (changed) {
+            // KMK <--
             logcat { "Setting ${selectedChapter.chapter.url} as active" }
             loadNewChapter(selectedChapter)
         }
@@ -828,7 +966,7 @@ class ReaderViewModel @JvmOverloads constructor(
 
     private fun downloadNextChapters() {
         // KMK -->
-        if (listIssue != null) return
+        if (listRun != null) return
         // KMK <--
         if (downloadAheadAmount == 0) return
         // KMK -->
@@ -902,7 +1040,11 @@ class ReaderViewModel @JvmOverloads constructor(
 
         // Determine which chapter should be deleted and enqueue
         val currentChapterPosition = chapterList.indexOf(currentChapter)
-        val chapterToDelete = chapterList.getOrNull(currentChapterPosition - removeAfterReadSlots)
+        val chapterToDelete = /* KMK --> */ if (listRun != null) {
+            currentChapter.takeIf { removeAfterReadSlots == 0 }
+        } else /* KMK <-- */ {
+            chapterList.getOrNull(currentChapterPosition - removeAfterReadSlots)
+        }
 
         // If chapter is completely read, no need to download it
         chapterToDownload = null
@@ -922,10 +1064,10 @@ class ReaderViewModel @JvmOverloads constructor(
      * For the case where `skipDupe` = false, chapters at should be deleted normally by [deleteChapterIfNeeded]
      * based on the `removeAfterReadSlots` offset while the user is reading sequentially.
      */
-    private fun deleteDupChapterIfNeeded(chapterToDelete: ReaderChapter) {
+    private fun deleteDupChapterIfNeeded(chapterToDelete: ReaderChapter, series: Manga?) {
         val removeAfterReadSlots = downloadPreferences.removeAfterReadSlots().get()
         if (removeAfterReadSlots != 0) return
-        enqueueDeleteReadChapters(chapterToDelete)
+        enqueueDeleteReadChapters(chapterToDelete, series)
     }
     // KMK <--
 
@@ -950,11 +1092,17 @@ class ReaderViewModel @JvmOverloads constructor(
         readerChapter.requestedPage = pageIndex
         chapterPageIndex = pageIndex
 
+        // KMK -->
+        val entry = listRun?.entryOf(readerChapter)
+        if (entry != null && listRun?.onlyPeeked(entry) == true) return
+        val incognitoMode = entry?.series?.incognito ?: incognitoMode
+        // KMK <--
+
         if (!incognitoMode && page.status !is Page.State.Error) {
             // KMK -->
-            listIssue?.let { issue ->
+            entry?.row?.issueId?.let { issue ->
                 val completed = pageIndex + (if (hasExtraPage) 1 else 0) >= (readerChapter.pages?.lastIndex ?: Int.MAX_VALUE)
-                eu.kanade.tachiyomi.ui.library.EggikuLists.db.await {
+                EggikuLists.db.await {
                     readingQueries.savePage(pageIndex.toLong(), if (completed) 1L else 0L, issue, readerChapter.chapter.id)
                 }
             }
@@ -995,6 +1143,7 @@ class ReaderViewModel @JvmOverloads constructor(
 
     private suspend fun updateChapterProgressOnComplete(readerChapter: ReaderChapter) {
         // KMK -->
+        val manga = eggikuSeriesOf(readerChapter)
         // Eggiku reading log: count each chapter once per reading session
         val loggedChapterId = readerChapter.chapter.id
         if (loggedChapterId != null && eggikuLoggedChapters.add(loggedChapterId)) {
@@ -1014,7 +1163,7 @@ class ReaderViewModel @JvmOverloads constructor(
         // SY -->
         if (manga?.isEhBasedManga() == true) {
             viewModelScope.launchNonCancellable {
-                val chapterUpdates = unfilteredChapterList
+                val chapterUpdates = everyChapterOf(readerChapter)
                     .filter { it.sourceOrder > readerChapter.chapter.source_order }
                     .map { chapter ->
                         ChapterUpdate(id = chapter.id, read = true)
@@ -1031,7 +1180,7 @@ class ReaderViewModel @JvmOverloads constructor(
             .contains(LibraryPreferences.MARK_DUPLICATE_CHAPTER_READ_EXISTING)
         if (!markDuplicateAsRead) return
 
-        val duplicateUnreadChapters = unfilteredChapterList
+        val duplicateUnreadChapters = everyChapterOf(readerChapter)
             .mapNotNull { chapter ->
                 if (
                     !chapter.read &&
@@ -1040,7 +1189,7 @@ class ReaderViewModel @JvmOverloads constructor(
                 ) {
                     ChapterUpdate(id = chapter.id, read = true)
                         // KMK -->
-                        .also { deleteDupChapterIfNeeded(ReaderChapter(chapter.copy(read = true))) }
+                        .also { deleteDupChapterIfNeeded(ReaderChapter(chapter.copy(read = true)), manga) }
                     // KMK <--
                 } else {
                     null
@@ -1080,15 +1229,15 @@ class ReaderViewModel @JvmOverloads constructor(
     /** Saves the time on the chapter being left and starts timing [next] */
     private fun eggikuSwitchReadTimer(next: ReaderChapter) {
         val finished = eggikuStopReadTimer()
-        restartReadTimer(next.chapter.id)
+        restartReadTimer(next.chapter.id, eggikuSeriesOf(next)?.id)
         viewModelScope.launchNonCancellable { updateHistory(finished) }
     }
     // KMK <--
 
     /** Starts timing [chapterId], or whichever chapter is open when the timer stops */
-    fun restartReadTimer(chapterId: Long? = null) {
+    fun restartReadTimer(chapterId: Long? = null, /* KMK --> */ seriesId: Long? = manga?.id /* KMK <-- */) {
         // KMK -->
-        manga?.id?.let { mangaId ->
+        seriesId?.let { mangaId ->
             EggikuCookTimer.served(mangaId)
             EggikuReadingLog.readerMangaId = mangaId
             viewModelScope.launchIO { EggikuReadingLog.readerMangaPrivate = eggikuIsPrivate(mangaId) }
@@ -1402,7 +1551,7 @@ class ReaderViewModel @JvmOverloads constructor(
         }
         // SY <--
         if (page?.status != Page.State.Ready) return
-        val manga = manga ?: return
+        val manga = /* KMK --> */ eggikuSeriesOf(page.chapter) /* KMK <-- */ ?: return
 
         val context = Injekt.get<Application>()
         val notifier = SaveImageNotifier(context)
@@ -1528,7 +1677,7 @@ class ReaderViewModel @JvmOverloads constructor(
         }
         // SY <--
         if (page?.status != Page.State.Ready) return
-        val manga = manga ?: return
+        val manga = /* KMK --> */ eggikuSeriesOf(page.chapter) /* KMK <-- */ ?: return
 
         val context = Injekt.get<Application>()
         val destDir = context.cacheImageDir
@@ -1597,7 +1746,7 @@ class ReaderViewModel @JvmOverloads constructor(
         }
         // SY <--
         if (page?.status != Page.State.Ready) return
-        val manga = manga ?: return
+        val manga = /* KMK --> */ eggikuSeriesOf(page.chapter) /* KMK <-- */ ?: return
         val stream = page.stream ?: return
 
         viewModelScope.launchNonCancellable {
@@ -1631,10 +1780,12 @@ class ReaderViewModel @JvmOverloads constructor(
      * will run in a background thread and errors are ignored.
      */
     private fun updateTrackChapterRead(readerChapter: ReaderChapter) {
-        if (incognitoMode) return
+        // KMK -->
+        if (listRun?.entryOf(readerChapter)?.series?.incognito ?: incognitoMode) return
+        // KMK <--
         if (!trackPreferences.autoUpdateTrack().get()) return
 
-        val manga = manga ?: return
+        val manga = /* KMK --> */ eggikuSeriesOf(readerChapter) /* KMK <-- */ ?: return
         val context = Injekt.get<Application>()
 
         viewModelScope.launchNonCancellable {
@@ -1646,12 +1797,18 @@ class ReaderViewModel @JvmOverloads constructor(
      * Enqueues this [chapter] to be deleted when [deletePendingChapters] is called. The download
      * manager handles persisting it across process deaths.
      */
-    private fun enqueueDeleteReadChapters(chapter: ReaderChapter) {
+    private fun enqueueDeleteReadChapters(chapter: ReaderChapter, /* KMK --> */ series: Manga? = eggikuSeriesOf(chapter) /* KMK <-- */) {
         if (!chapter.chapter.read) return
-        val mergedManga = state.value.mergedManga
+        // KMK -->
+        val mergedManga = if (series?.id == manga?.id) {
+            state.value.mergedManga
+        } else {
+            listRun?.entryOf(chapter)?.series?.merged
+        }
+        // KMK <--
         // SY -->
         val manga = if (mergedManga.isNullOrEmpty()) {
-            manga
+            /* KMK --> */ series /* KMK <-- */
         } else {
             mergedManga[chapter.chapter.manga_id]
         } ?: return
@@ -1764,4 +1921,5 @@ class ReaderViewModel @JvmOverloads constructor(
 
 // KMK -->
 private const val EGGIKU_SKIP_DIALOG_DELAY = 700L
+private const val WARM_UP_LIMIT = 30_000L
 // KMK <--

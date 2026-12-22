@@ -73,7 +73,16 @@ class WebtoonTransitionHolder(
      * Binds the given [transition] with this view holder, subscribing to its state.
      */
     fun bind(transition: ChapterTransition) {
-        transitionView.bind(transition, viewer.downloadManager, viewer.activity.viewModel.manga)
+        // KMK -->
+        val model = viewer.activity.viewModel
+        transitionView.bind(
+            transition,
+            viewer.downloadManager,
+            transition.to?.let(model::eggikuOwnerOf) ?: model.manga,
+            fromIssue = model.eggikuListRow(transition.from),
+            toIssue = model.eggikuListRow(transition.to),
+        )
+        // KMK <--
 
         transition.to?.let { observeStatus(it, transition) }
     }

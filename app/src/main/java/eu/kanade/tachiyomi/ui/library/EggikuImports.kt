@@ -21,6 +21,7 @@ import eu.kanade.tachiyomi.util.system.setForegroundSafely
 import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,7 +29,9 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.util.system.logcat
 import tachiyomi.i18n.kmk.KMR
 import java.util.UUID
 
@@ -41,6 +44,7 @@ internal data class SeriesCheck(
     val scan: SearchEvidence? = null,
     val suggestedId: Long? = null,
     val confidence: MatchConfidence? = null,
+    val guess: Boolean = false,
 )
 
 @Serializable
@@ -128,6 +132,35 @@ internal object EggikuImports {
 
     fun preferred(context: Context, title: String) = data(context).getLong("pick-" + title, -1L).takeIf { it > 0 }
 
+    /** Turns a finished scan into a list with nothing to press. If that fails it waits for review instead. */
+    internal suspend fun create(context: Context, run: ImportRun, draft: ListDraft) {
+        try {
+            val matches = run.checks.mapValues { (_, check) -> check.id?.let { EggikuLists.cached(it) } }
+            if (matches.values.all { it == null }) return
+            val picks = draft.lines.mapIndexed { i, line ->
+                val match = matches[line.title]
+                val chapters = match?.chapters.orEmpty()
+                val issues = EggikuListFormat.options(line, chapters).ifEmpty { listOf("" to emptyList()) }
+                ListPick(
+                    line,
+                    match?.manga,
+                    issues.mapIndexed { j, (label, options) ->
+                        val chosen = run.overrides["$i:$j"]?.takeIf { id -> chapters.any { it.id == id } }
+                        label to (chosen ?: EggikuListFormat.pick(options, chapters)?.id)
+                    },
+                )
+            }
+            withContext(NonCancellable) {
+                EggikuLists.save(draft.name, picks, null, emptyList())
+                put(context, run.copy(saved = true, muted = true, current = ""))
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            logcat(LogPriority.ERROR, e) { "Couldn't create the reading list" }
+        }
+    }
+
     fun confirmed(context: Context, run: ImportRun, picks: List<ListPick>) {
         val editor = data(context).edit()
         picks.forEach { pick -> pick.manga?.let { editor.putLong("pick-" + pick.line.title, it.id) } }
@@ -164,7 +197,10 @@ class EggikuImportWorker(context: Context, params: WorkerParameters) : Coroutine
             setForegroundSafely()
             val draft = EggikuListFormat.parse(initial.raw)
             val library = EggikuLists.mangas.getFavorites()
-            for ((title, lines) in draft.lines.groupBy { it.title }) {
+            // A source that didn't answer gets one more try at the end
+            val series = draft.lines.groupBy { it.title }.toList()
+            val later = mutableSetOf<String>()
+            for ((title, lines) in series.asSequence() + series.asSequence().filter { it.first in later }) {
                 currentCoroutineContext().ensureActive()
                 val state = run ?: break
                 if (title in state.checks) continue
@@ -177,16 +213,21 @@ class EggikuImportWorker(context: Context, params: WorkerParameters) : Coroutine
                     val found = EggikuLists.search(title, library, lines, EggikuImports.preferred(context, title))
                     val match = found.selected
                     val options = lines.flatMap { EggikuListFormat.options(it, match?.chapters.orEmpty()).ifEmpty { listOf("" to emptyList()) } }
-                    SeriesCheck(match?.manga?.id, found.problem, options.size, options.count { it.second.size != 1 }, found.scan, found.suggestion?.manga?.id, found.confidence)
+                    SeriesCheck(match?.manga?.id, found.problem, options.size, options.count { it.second.isEmpty() }, found.scan, found.suggestion?.manga?.id, found.confidence, found.guess)
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
                     val count = lines.sumOf { it.numbers.size.coerceAtLeast(1) }
                     SeriesCheck(null, ListProblem.SOURCE, count, count)
                 }
+                if (check.problem == ListProblem.SOURCE && later.add(title)) {
+                    if (!EggikuImports.put(context, state.copy(current = ""), state.worker)) break
+                    continue
+                }
                 val next = state.copy(checks = state.checks + (title to check), current = "")
                 if (!EggikuImports.put(context, next, state.worker)) break
                 if (next.ready) {
+                    EggikuImports.create(context, next, draft)
                     EggikuImports.notice.value = next.key
                 } else {
                     runCatching { setForeground(getForegroundInfo()) }
