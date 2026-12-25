@@ -148,4 +148,12 @@
         <item quantity="one">Next episode in %d second</item>
         <item quantity="other">Next episode in %d seconds</item>
     </plurals>
+    <plurals name="tags_series">
+        <item quantity="one">%d series</item>
+        <item quantity="other">%d series</item>
+    </plurals>
+    <plurals name="groups_sources">
+        <item quantity="one">%d source</item>
+        <item quantity="other">%d sources</item>
+    </plurals>
 </resources>

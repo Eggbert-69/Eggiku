@@ -27,6 +27,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -42,16 +43,15 @@ import cafe.adriel.voyager.core.model.screenModelScope
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.Navigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import dev.icerock.moko.resources.StringResource
 import eu.kanade.domain.track.interactor.RefreshTracks
 import eu.kanade.domain.track.model.toDbTrack
 import eu.kanade.domain.track.service.TrackPreferences
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.presentation.track.TrackChapterSelector
 import eu.kanade.presentation.track.TrackDateSelector
+import eu.kanade.presentation.track.TrackDateSuggestion
 import eu.kanade.presentation.track.TrackInfoDialogHome
 import eu.kanade.presentation.track.TrackScoreSelector
-import eu.kanade.presentation.track.TrackStatusSelector
 import eu.kanade.presentation.track.TrackerSearch
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.track.DeletableTracker
@@ -70,19 +70,32 @@ import exh.metadata.metadata.base.TrackerIdMetadata
 import exh.source.MERGED_SOURCE_ID
 import exh.source.getMainSource
 import kotlinx.collections.immutable.ImmutableList
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 import logcat.LogPriority
 import tachiyomi.core.common.i18n.stringResource
+import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.util.QuerySanitizer.sanitize
 import tachiyomi.core.common.util.lang.launchNonCancellable
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.core.common.util.lang.withUIContext
 import tachiyomi.core.common.util.system.logcat
+import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
+import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.manga.interactor.GetFlatMetadataById
 import tachiyomi.domain.manga.interactor.GetManga
 import tachiyomi.domain.manga.interactor.GetMergedReferencesById
@@ -92,6 +105,7 @@ import tachiyomi.domain.track.interactor.DeleteTrack
 import tachiyomi.domain.track.interactor.GetTracks
 import tachiyomi.domain.track.model.Track
 import tachiyomi.i18n.MR
+import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.LabeledCheckbox
 import tachiyomi.presentation.core.components.material.AlertDialogContent
 import tachiyomi.presentation.core.components.material.padding
@@ -141,14 +155,13 @@ data class TrackInfoDialogHomeScreen(
                 TrackInfoDialogHome(
                     trackItems = state.trackItems,
                     dateFormat = dateFormat,
-                    onStatusClick = {
-                        navigator.push(
-                            TrackStatusSelectorScreen(
-                                track = it.track!!,
-                                serviceId = it.tracker.id,
-                            ),
-                        )
-                    },
+                    // KMK -->
+                    pendingChapters = state.pendingChapters,
+                    pendingStatus = state.pendingStatus,
+                    onStepChapter = screenModel::stepChapter,
+                    onStepAll = screenModel::stepAll,
+                    onStatusPick = screenModel::pickStatus,
+                    // KMK <--
                     onChapterClick = {
                         navigator.push(
                             TrackChapterSelectorScreen(
@@ -379,6 +392,50 @@ data class TrackInfoDialogHomeScreen(
                 }
         }
 
+        // KMK -->
+        /** One send at a time, so quick changes reach the tracker in the order you made them */
+        private val sending = Mutex()
+        private val chapterSends = mutableMapOf<Long, Job>()
+
+        private suspend fun trackNow(trackerId: Long) = getTracks.await(mangaId).firstOrNull { it.trackerId == trackerId }
+
+        /** Counts taps on the spot and tells the tracker once, after the last one */
+        fun stepChapter(item: TrackItem, by: Int) {
+            val track = item.track ?: return
+            val id = item.tracker.id
+            val now = state.value.pendingChapters[id]?.toDouble() ?: track.lastChapterRead
+            val next = steppedChapter(now, by, track.totalChapters)
+            if (next.toDouble() == now) return
+            mutableState.update { it.copy(pendingChapters = it.pendingChapters + (id to next)) }
+            chapterSends.remove(id)?.cancel()
+            // Outlives the sheet, so closing it right after a tap doesn't lose the tap
+            chapterSends[id] = trackerTaps.launch {
+                delay(TAP_REST_MS)
+                withContext(NonCancellable) {
+                    sending.withLock {
+                        trackNow(id)?.let { item.tracker.setRemoteLastChapterRead(it.toDbTrack(), next) }
+                    }
+                }
+                mutableState.update { if (it.pendingChapters[id] == next) it.copy(pendingChapters = it.pendingChapters - id) else it }
+            }
+        }
+
+        fun stepAll() {
+            state.value.trackItems.filter { it.track != null }.forEach { stepChapter(it, 1) }
+        }
+
+        fun pickStatus(item: TrackItem, status: Long) {
+            val id = item.tracker.id
+            mutableState.update { it.copy(pendingStatus = it.pendingStatus + (id to status)) }
+            trackerTaps.launch {
+                sending.withLock {
+                    trackNow(id)?.let { item.tracker.setRemoteStatus(it.toDbTrack(), status) }
+                }
+                mutableState.update { if (it.pendingStatus[id] == status) it.copy(pendingStatus = it.pendingStatus - id) else it }
+            }
+        }
+        // KMK <--
+
         fun togglePrivate(item: TrackItem) {
             screenModelScope.launchNonCancellable {
                 item.tracker.setRemotePrivate(item.track!!.toDbTrack(), !item.track.private)
@@ -410,61 +467,20 @@ data class TrackInfoDialogHomeScreen(
             // SY -->
             val isLoading: Boolean = false,
             // SY <--
-        )
-    }
-}
-
-private data class TrackStatusSelectorScreen(
-    private val track: Track,
-    private val serviceId: Long,
-) : Screen() {
-
-    @Composable
-    override fun Content() {
-        val navigator = LocalNavigator.currentOrThrow
-        val screenModel = rememberScreenModel {
-            Model(
-                track = track,
-                tracker = Injekt.get<TrackerManager>().get(serviceId)!!,
-            )
-        }
-        val state by screenModel.state.collectAsState()
-        TrackStatusSelector(
-            selection = state.selection,
-            onSelectionChange = screenModel::setSelection,
-            selections = remember { screenModel.getSelections() },
-            onConfirm = {
-                screenModel.setStatus()
-                navigator.pop()
-            },
-            onDismissRequest = navigator::pop,
+            // KMK -->
+            /** What you tapped to, by tracker, until the tracker has it */
+            val pendingChapters: Map<Long, Int> = emptyMap(),
+            val pendingStatus: Map<Long, Long> = emptyMap(),
+            // KMK <--
         )
     }
 
-    private class Model(
-        private val track: Track,
-        private val tracker: Tracker,
-    ) : StateScreenModel<Model.State>(State(track.status)) {
-
-        fun getSelections(): Map<Long, StringResource?> {
-            return tracker.getStatusList().associateWith { tracker.getStatus(it) }
-        }
-
-        fun setSelection(selection: Long) {
-            mutableState.update { it.copy(selection = selection) }
-        }
-
-        fun setStatus() {
-            screenModelScope.launchNonCancellable {
-                tracker.setRemoteStatus(track.toDbTrack(), state.value.selection)
-            }
-        }
-
-        @Immutable
-        data class State(
-            val selection: Long,
-        )
+    // KMK -->
+    private companion object {
+        val trackerTaps = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        const val TAP_REST_MS = 800L
     }
+    // KMK <--
 }
 
 private data class TrackChapterSelectorScreen(
@@ -551,13 +567,41 @@ private data class TrackScoreSelectorScreen(
                 navigator.pop()
             },
             onDismissRequest = navigator::pop,
+            // KMK -->
+            canScoreAll = state.others.isNotEmpty(),
+            scoreAll = state.scoreAll,
+            onScoreAllChange = screenModel::setScoreAll,
+            // KMK <--
         )
     }
 
     private class Model(
         private val track: Track,
         private val tracker: Tracker,
+        // KMK -->
+        private val getTracks: GetTracks = Injekt.get(),
+        private val trackerManager: TrackerManager = Injekt.get(),
+        preferenceStore: PreferenceStore = Injekt.get(),
+        // KMK <--
     ) : StateScreenModel<Model.State>(State(tracker.displayScore(track))) {
+
+        // KMK -->
+        private val scoreAllPref = preferenceStore.getBoolean("eggiku_track_score_all", false)
+
+        init {
+            screenModelScope.launch {
+                val others = getTracks.await(track.mangaId)
+                    .filter { it.trackerId != track.trackerId }
+                    .filter { other -> trackerManager.get(other.trackerId)?.let { it.isLoggedIn && it.getScoreList().isNotEmpty() } == true }
+                mutableState.update { it.copy(others = others, scoreAll = scoreAllPref.get()) }
+            }
+        }
+
+        fun setScoreAll(on: Boolean) {
+            scoreAllPref.set(on)
+            mutableState.update { it.copy(scoreAll = on) }
+        }
+        // KMK <--
 
         fun getSelections(): ImmutableList<String> {
             return tracker.getScoreList()
@@ -569,13 +613,29 @@ private data class TrackScoreSelectorScreen(
 
         fun setScore() {
             screenModelScope.launchNonCancellable {
-                tracker.setRemoteScore(track.toDbTrack(), state.value.selection)
+                // KMK -->
+                val chosen = state.value
+                tracker.setRemoteScore(track.toDbTrack(), chosen.selection)
+                if (chosen.scoreAll) {
+                    val index = tracker.getScoreList().indexOf(chosen.selection)
+                    val outOfTen = if (index <= 0) 0.0 else tracker.get10PointScore(track.copy(score = tracker.indexToScore(index)))
+                    chosen.others.forEach { other ->
+                        val service = trackerManager.get(other.trackerId) ?: return@forEach
+                        nearestScore(service, other, outOfTen)?.let { service.setRemoteScore(other.toDbTrack(), it) }
+                    }
+                }
+                // KMK <--
             }
         }
 
         @Immutable
         data class State(
             val selection: String,
+            // KMK -->
+            /** The same series on your other trackers */
+            val others: List<Track> = emptyList(),
+            val scoreAll: Boolean = false,
+            // KMK <--
         )
     }
 }
@@ -644,6 +704,17 @@ private data class TrackDateSelectorScreen(
             )
         }
 
+        // KMK -->
+        val suggestions by produceState(emptyList<TrackDateSuggestion>()) {
+            val read = Injekt.get<GetHistory>().await(track.mangaId).mapNotNull { it.readAt?.time }.filter { it > 0 }
+            fun day(millis: Long) = millis.toLocalDate().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+            value = listOfNotNull(
+                (if (start) read.minOrNull() else read.maxOrNull())
+                    ?.let { TrackDateSuggestion(if (start) KMR.strings.track_first_read else KMR.strings.track_last_read, day(it)) },
+                TrackDateSuggestion(KMR.strings.track_today, day(System.currentTimeMillis())),
+            ).filter { selectableDates.isSelectableDate(it.millis) }
+        }
+        // KMK <--
         val canRemove = if (start) {
             track.startDate > 0
         } else {
@@ -663,6 +734,9 @@ private data class TrackDateSelectorScreen(
             },
             onRemove = { screenModel.confirmRemoveDate(navigator) }.takeIf { canRemove },
             onDismissRequest = navigator::pop,
+            // KMK -->
+            suggestions = suggestions,
+            // KMK <--
         )
     }
 
@@ -821,6 +895,10 @@ data class TrackerSearchScreen(
             },
             onDismissRequest = navigator::pop,
             supportsPrivateTracking = screenModel.supportsPrivateTracking,
+            // KMK -->
+            trackerName = screenModel.trackerName,
+            best = state.best,
+            // KMK <--
         )
     }
 
@@ -833,6 +911,25 @@ data class TrackerSearchScreen(
 
         val supportsPrivateTracking = tracker.supportsPrivateTracking
 
+        // KMK -->
+        val trackerName = tracker.name
+
+        /** Which result is the series you're on, going by its title, author and number of chapters */
+        private suspend fun bestOf(results: List<TrackSearch>): TrackMatch? = try {
+            val manga = Injekt.get<GetManga>().await(mangaId)
+            val latest = Injekt.get<GetChaptersByMangaId>().await(mangaId).maxOfOrNull { it.chapterNumber } ?: 0.0
+            manga?.let {
+                TrackMatch.best(results, listOf(it.title, it.ogTitle), listOfNotNull(it.author, it.artist).joinToString(), latest)
+            }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Only a help; the results are there without it
+            logcat(LogPriority.WARN, e) { "Couldn't look for the best match" }
+            null
+        }
+        // KMK <--
+
         init {
             // Run search on first launch
             if (initialQuery.isNotBlank()) {
@@ -843,7 +940,7 @@ data class TrackerSearchScreen(
         fun trackingSearch(query: String) {
             screenModelScope.launch {
                 // To show loading state
-                mutableState.update { it.copy(queryResult = null, selected = null) }
+                mutableState.update { it.copy(queryResult = null, selected = null, /* KMK --> */ best = null /* KMK <-- */) }
 
                 val result = withIOContext {
                     try {
@@ -853,10 +950,17 @@ data class TrackerSearchScreen(
                         Result.failure(e)
                     }
                 }
+                // KMK -->
+                val best = result.getOrNull()?.let { withIOContext { bestOf(it) } }
+                // KMK <--
                 mutableState.update { oldState ->
                     oldState.copy(
                         queryResult = result,
-                        selected = result.getOrNull()?.find { it.tracking_url == currentUrl },
+                        selected = result.getOrNull()?.find { it.tracking_url == currentUrl }
+                            // KMK -->
+                            ?: best?.takeIf { it.sure && currentUrl == null }?.result,
+                        best = best,
+                        // KMK <--
                     )
                 }
             }
@@ -874,6 +978,9 @@ data class TrackerSearchScreen(
         data class State(
             val queryResult: Result<List<TrackSearch>>? = null,
             val selected: TrackSearch? = null,
+            // KMK -->
+            val best: TrackMatch? = null,
+            // KMK <--
         )
     }
 }
