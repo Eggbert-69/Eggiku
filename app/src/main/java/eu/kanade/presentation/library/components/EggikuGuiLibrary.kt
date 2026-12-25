@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -146,7 +147,9 @@ fun IslandsPickUpCard(
                 verticalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier
                     .weight(1f)
-                    .height(132.dp),
+                    // At least as tall as the cover, and taller when a long title or big text needs it: a fixed
+                    // height squashed the Resume button
+                    .heightIn(min = 132.dp),
             ) {
                 Column {
                     Text(
@@ -174,7 +177,7 @@ fun IslandsPickUpCard(
                         color = colors.onSurfaceVariant,
                     )
                 }
-                Column {
+                Column(modifier = Modifier.padding(top = 8.dp)) {
                     ProgressBar(manga.progress, colors.primary, colors.onSurface.copy(alpha = 0.12f))
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -467,7 +470,8 @@ private fun AuroraShelfCover(
     Column(
         modifier = Modifier
             .width(108.dp)
-            .clip(RoundedCornerShape(18.dp))
+            // Square at the bottom: the title sits right in that corner, and rounding it cut its first letter
+            .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
             .combinedClickable(onClick = onClick, onLongClick = onLongClick),
     ) {
         Box {

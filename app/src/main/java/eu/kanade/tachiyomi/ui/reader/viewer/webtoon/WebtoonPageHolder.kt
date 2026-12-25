@@ -77,6 +77,12 @@ class WebtoonPageHolder(
      */
     private var page: ReaderPage? = null
 
+    // KMK -->
+    /** The page itself is showing, not its loading ring or an error, so the holder has its real height */
+    val isImageShown: Boolean
+        get() = !progressContainer.isVisible && errorLayout == null
+    // KMK <--
+
     private val scope = MainScope()
 
     /**

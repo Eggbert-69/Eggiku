@@ -94,14 +94,15 @@ internal fun rememberPowerPaused(): Boolean {
         )
         val thermal = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             PowerManager.OnThermalStatusChangedListener { paused = power.isPowerSaveMode || hot() }
-                .also { power.addThermalStatusListener(ContextCompat.getMainExecutor(context), it) }
+                // The system can refuse this, and it runs behind every screen, so that mustn't crash the app
+                .also { runCatching { power.addThermalStatusListener(ContextCompat.getMainExecutor(context), it) } }
         } else {
             null
         }
         onDispose {
             context.unregisterReceiver(receiver)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && thermal != null) {
-                power.removeThermalStatusListener(thermal)
+                runCatching { power.removeThermalStatusListener(thermal) }
             }
         }
     }

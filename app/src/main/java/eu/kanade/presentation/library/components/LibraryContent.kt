@@ -80,12 +80,9 @@ fun LibraryContent(
     var showTopRows by remember { mutableStateOf(true) }
     val topRowsScroll = remember {
         object : NestedScrollConnection {
-            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y < -6f) showTopRows = false
-                return Offset.Zero
-            }
-
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                // Only once the covers really moved: a category that fits on the screen has nothing to make room for
+                if (consumed.y < -6f) showTopRows = false
                 if (available.y > 0f) showTopRows = true
                 return Offset.Zero
             }

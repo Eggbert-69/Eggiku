@@ -723,11 +723,16 @@ class ReaderActivity : BaseActivity() {
         // KMK -->
         // Folding or unfolding rebuilds the reader: keep the page's colors so the menus don't change
         if (!isChangingConfigurations) EggikuPageTint.reset()
-        EggikuEggTimer.onReaderClosed()
-        EggikuTilt.off()
-        EggikuAutoScroll.off()
-        EggikuChapterTranslator.cancelAll()
-        EggikuTranslate.release()
+        if (isChangingConfigurations) {
+            // Only folding, unfolding or turning the phone: auto-scroll, tilt and a chapter being translated carry on
+            EggikuAutoScroll.fingerDown = false
+        } else {
+            EggikuEggTimer.onReaderClosed()
+            EggikuTilt.off()
+            EggikuAutoScroll.off()
+            EggikuChapterTranslator.cancelAll()
+            EggikuTranslate.release()
+        }
         // AI enhance was removed: clear out anything it left on the phone
         if (!isChangingConfigurations) {
             val leftovers = listOf(
@@ -745,6 +750,11 @@ class ReaderActivity : BaseActivity() {
     }
 
     // KMK -->
+    override fun onSaveInstanceState(outState: Bundle) {
+        viewModel.eggikuSpot = (viewModel.state.value.viewer as? WebtoonViewer)?.currentSpot()
+        super.onSaveInstanceState(outState)
+    }
+
     override fun onStart() {
         super.onStart()
         EggikuReaderMusicSession.onReaderStart(this, lifecycleScope)
@@ -1361,6 +1371,12 @@ class ReaderActivity : BaseActivity() {
             // A new series read the same way carries straight on in the same pages
             setOrientation(viewModel.getMangaOrientation())
             return
+        }
+        // Changing how it's read keeps your exact place too, when both are long strips
+        if (prevViewer is WebtoonViewer && prevViewer.activity === this) {
+            viewModel.eggikuSpot = prevViewer.currentSpot()
+        } else if (prevViewer is PagerViewer) {
+            viewModel.eggikuSpot = null
         }
         val swapping = inList && eggikuViewerMode != null
         eggikuViewerMode = readingMode

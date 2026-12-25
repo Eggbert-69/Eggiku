@@ -191,6 +191,15 @@ class ReaderViewModel @JvmOverloads constructor(
         }
 
     // KMK -->
+    /** The exact place in a long strip, for when the reader is rebuilt by folding, unfolding or Android */
+    var eggikuSpot: WebtoonViewer.Spot?
+        get() = WebtoonViewer.Spot.parse(savedState["eggiku_spot"])
+        set(value) {
+            savedState["eggiku_spot"] = value?.toString()
+        }
+    // KMK <--
+
+    // KMK -->
     fun handleDownloadAction(chapter: Chapter, action: ChapterDownloadAction) {
         when (action) {
             ChapterDownloadAction.START -> downloadChapter(chapter)

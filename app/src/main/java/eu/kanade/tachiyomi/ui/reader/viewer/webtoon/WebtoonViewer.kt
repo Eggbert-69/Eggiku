@@ -17,6 +17,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.WebtoonLayoutManager
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.stats.EggikuReadingLog
+import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
@@ -32,6 +33,7 @@ import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.roundToInt
 import kotlin.time.Duration
 
 /**
@@ -92,6 +94,56 @@ class WebtoonViewer(
     /* [EXH] private */
     var currentPage: Any? = null
 
+    // KMK -->
+    /** A place inside a page: [fraction] of the way down it is at the middle of the screen */
+    data class Spot(val chapterId: Long, val pageIndex: Int, val fraction: Float) {
+        override fun toString() = "$chapterId:$pageIndex:$fraction"
+
+        companion object {
+            fun parse(text: String?): Spot? {
+                val (chapter, page, fraction) = text?.split(':')?.takeIf { it.size == 3 } ?: return null
+                return Spot(chapter.toLongOrNull() ?: return null, page.toIntOrNull() ?: return null, fraction.toFloatOrNull() ?: return null)
+            }
+
+            /** Where a page [height] tall has to start so the same place is back at the middle of a screen [screen] tall */
+            fun offset(fraction: Float, height: Int, screen: Int): Int = screen / 2 - (height * fraction).roundToInt()
+        }
+    }
+
+    /** The place to go back to once its page has loaded and its real height is known */
+    private var pendingSpot: Spot? = null
+
+    /**
+     * Exactly where you are, to come back to after folding or unfolding rebuilds the reader. A page number isn't
+     * enough here: one strip can be many screens tall, so going back to its top loses your place.
+     */
+    fun currentSpot(): Spot? {
+        pendingSpot?.let { return it }
+        val middle = recycler.height / 2f
+        val child = recycler.findChildViewUnder(recycler.width / 2f, middle) ?: return null
+        val page = adapter.items.getOrNull(recycler.getChildAdapterPosition(child)) as? ReaderPage ?: return null
+        if (child.height <= 0 || page.status != Page.State.Ready) return null
+        return Spot(page.chapter.chapter.id ?: return null, page.index, ((middle - child.top) / child.height).coerceIn(0f, 1f))
+    }
+
+    private fun settleOnSpot() {
+        val spot = pendingSpot ?: return
+        val position = adapter.items.indexOfFirst {
+            it is ReaderPage && it.index == spot.pageIndex && it.chapter.chapter.id == spot.chapterId
+        }
+        if (position == -1) {
+            pendingSpot = null
+            return
+        }
+        val holder = recycler.findViewHolderForAdapterPosition(position) as? WebtoonPageHolder ?: return
+        if (!holder.isImageShown || holder.itemView.height <= 0) return
+        pendingSpot = null
+        val offset = Spot.offset(spot.fraction, holder.itemView.height, recycler.height)
+        // Not from inside the layout that told us the height
+        recycler.post { layoutManager.scrollToPositionWithOffset(position, offset) }
+    }
+    // KMK <--
+
     private val threshold: Int =
         // KMK -->
         readerPreferences
@@ -108,12 +160,17 @@ class WebtoonViewer(
         recycler.itemAnimator = null
         recycler.layoutManager = layoutManager
         recycler.adapter = adapter
+        // KMK -->
+        recycler.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> settleOnSpot() }
+        // KMK <--
         recycler.addOnScrollListener(
             object : RecyclerView.OnScrollListener() {
                 // KMK -->
                 private var eggikuDragging = false
 
                 override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
+                    // You moved before the page was back: stay where you went
+                    if (newState != RecyclerView.SCROLL_STATE_IDLE) pendingSpot = null
                     when (newState) {
                         RecyclerView.SCROLL_STATE_DRAGGING -> eggikuDragging = true
                         RecyclerView.SCROLL_STATE_IDLE -> eggikuDragging = false
@@ -330,7 +387,13 @@ class WebtoonViewer(
         if (recycler.isGone) {
             logcat { "Recycler first layout" }
             val pages = chapters.currChapter.pages ?: return
-            moveToPage(pages[min(chapters.currChapter.requestedPage, pages.lastIndex)])
+            // KMK -->
+            val spot = activity.viewModel.eggikuSpot?.takeIf { it.chapterId == chapters.currChapter.chapter.id }
+            activity.viewModel.eggikuSpot = null
+            val spotPage = spot?.let { pages.getOrNull(it.pageIndex) }
+            moveToPage(spotPage ?: pages[min(chapters.currChapter.requestedPage, pages.lastIndex)])
+            if (spotPage != null) pendingSpot = spot
+            // KMK <--
             recycler.isVisible = true
         }
     }
@@ -339,6 +402,9 @@ class WebtoonViewer(
      * Tells this viewer to move to the given [page].
      */
     override fun moveToPage(page: ReaderPage) {
+        // KMK -->
+        pendingSpot = null
+        // KMK <--
         val position = adapter.items.indexOf(page)
         if (position != -1) {
             layoutManager.scrollToPositionWithOffset(position, 0)
