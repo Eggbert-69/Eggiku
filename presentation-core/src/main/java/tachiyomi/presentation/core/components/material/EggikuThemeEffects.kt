@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -119,7 +121,7 @@ enum class EggikuEffect {
 val LocalEggikuEffect = staticCompositionLocalOf<EggikuEffect?> { null }
 
 /** False while effects are paused (battery saver, phone hot, animations off): static touches stay, motion stops */
-val LocalEggikuEffectMotion = staticCompositionLocalOf { true }
+val LocalEggikuEffectMotion = compositionLocalOf { true }
 
 /** Things that happen elsewhere that effects react to */
 object EggikuEffectEvents {
@@ -145,16 +147,15 @@ object EggikuEffectEvents {
 private fun animating(): Boolean = LocalEggikuEffectMotion.current
 
 @Composable
-private fun loop(durationMs: Int, label: String): Float {
-    if (!animating()) return 0f
+private fun loop(durationMs: Int, label: String): State<Float>? {
+    if (!animating()) return null
     val transition = rememberInfiniteTransition(label = label)
-    val value by transition.animateFloat(
+    return transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
         animationSpec = infiniteRepeatable(tween(durationMs, easing = LinearEasing)),
         label = label,
     )
-    return value
 }
 
 // ---------- Behind empty and loading screens ----------
@@ -178,9 +179,10 @@ fun EggikuRefreshDecoration(refreshing: Boolean, modifier: Modifier = Modifier) 
     if (!refreshing || !animating()) return
     if (effect != EggikuEffect.AUTUMN_ORCHARD && effect != EggikuEffect.CHERRY_COLA) return
     val scheme = MaterialTheme.colorScheme
-    val t = loop(2_400, "refresh")
+    val clock = loop(2_400, "refresh")
     val seeds = remember { List(9) { Random(it * 31 + 7).let { r -> Triple(r.nextFloat(), r.nextFloat(), r.nextFloat()) } } }
     Canvas(modifier.fillMaxSize()) {
+        val t = clock?.value ?: 0f
         seeds.forEach { (sx, speed, phase) ->
             val p = (t * (0.6f + speed * 0.8f) + phase) % 1f
             if (effect == EggikuEffect.AUTUMN_ORCHARD) {
@@ -218,9 +220,12 @@ fun EggikuHeroDecoration(modifier: Modifier = Modifier) {
     val scheme = MaterialTheme.colorScheme
     when (effect) {
         EggikuEffect.PAPER_LANTERN -> {
-            val t = loop(4_200, "lanterns")
+            val clock = loop(4_200, "lanterns")
             Canvas(modifier.fillMaxSize()) {
-                listOf(0.12f to 0f, 0.88f to 0.5f).forEach { (fx, phase) ->
+                val t = clock?.value ?: 0f
+                repeat(2) { side ->
+                    val fx = if (side == 0) 0.12f else 0.88f
+                    val phase = if (side == 0) 0f else 0.5f
                     val top = Offset(size.width * fx, 0f)
                     val swing = sin((t + phase) * 2 * PI).toFloat() * 6f
                     rotate(swing, pivot = top) {
@@ -319,9 +324,10 @@ fun EggikuAmbientOverlay(modifier: Modifier = Modifier) {
 @Composable
 private fun Rain(modifier: Modifier) {
     val color = MaterialTheme.colorScheme.secondary
-    val t = loop(1_600, "rain")
+    val clock = loop(1_600, "rain")
     val drops = remember { List(16) { Random(it * 13 + 1).let { r -> Pair(r.nextFloat(), r.nextFloat()) } } }
     Canvas(modifier.fillMaxSize()) {
+        val t = clock?.value ?: 0f
         // Only over the top bar, like a rainy window
         val band = 120.dp.toPx()
         drops.forEach { (fx, phase) ->

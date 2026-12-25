@@ -667,11 +667,14 @@ class LibraryScreenModel(
         }
         // SY <--
 
+        // KMK -->
+        // Categories share titles. Normalize each compared title only once per sort.
+        val titles = mutableMapOf<Long, String>()
+        fun title(item: LibraryItem) = titles.getOrPut(item.id) { item.libraryManga.manga.title.lowercase() }
         val sortAlphabetically: (LibraryItem, LibraryItem) -> Int = { manga1, manga2 ->
-            val title1 = manga1.libraryManga.manga.title.lowercase()
-            val title2 = manga2.libraryManga.manga.title.lowercase()
-            title1.compareToWithCollator(title2)
+            title(manga1).compareToWithCollator(title(manga2))
         }
+        // KMK <--
 
         val defaultTrackerScoreSortValue = -1.0
         val trackerScores by lazy {
@@ -1290,6 +1293,20 @@ class LibraryScreenModel(
             }
             // AZ <--
             // KMK -->
+            // These exact lookups need no metadata, trackers or source initialization.
+            if (query.startsWith("id:", true)) {
+                val id = query.drop(3).toLongOrNull() ?: return emptyList()
+                return unfiltered.fastFilter { it.libraryManga.manga.id == id }
+            }
+            if (query.startsWith("src:", true)) {
+                val value = query.drop(4)
+                val source = if (value.equals(LOCAL_SOURCE_ID_ALIAS, ignoreCase = true)) {
+                    LocalSource.ID
+                } else {
+                    value.toLongOrNull() ?: return emptyList()
+                }
+                return unfiltered.fastFilter { it.libraryManga.manga.source == source }
+            }
             // Eggiku: "#tag" shows series carrying one of your own tags
             if (query.trim().startsWith("#") && query.trim().length > 1) {
                 val wanted = query.trim().removePrefix("#").trim()
@@ -1313,18 +1330,7 @@ class LibraryScreenModel(
                 .associateBy { it.id }
             unfiltered.asFlow().cancellable().filter { item ->
                 val mangaId = item.libraryManga.manga.id
-                if (query.startsWith("id:", true)) {
-                    return@filter mangaId == query.substringAfter("id:").toLongOrNull()
-                }
                 val sourceId = item.libraryManga.manga.source
-                if (query.startsWith("src:", true)) {
-                    val querySource = query.substringAfter("src:")
-                    return@filter if (querySource.equals(LOCAL_SOURCE_ID_ALIAS, ignoreCase = true)) {
-                        sourceId == LocalSource.ID
-                    } else {
-                        sourceId == querySource.toLongOrNull()
-                    }
-                }
                 if (isMetadataSource(sourceId) && mangaWithMetaIds.binarySearch(mangaId) >= 0) {
                     val tags = getSearchTags.await(mangaId)
                     val titles = getSearchTitles.await(mangaId)
@@ -1862,39 +1868,45 @@ class LibraryScreenModel(
         /** Recently read entries that still have unread chapters, newest first */
         val continueReading: List<LibraryItem> by lazy {
             val skipped = EggikuContinueReading.skippedIds()
-            val visible = libraryData.favorites
-                .filterNot { it.libraryManga.id in skipped }
-                // Eggiku: entries in locked categories never show up here
-                .filterNot { EggikuCategoryLock.isPrivate(it.libraryManga.categories) }
+            val locked = EggikuCategoryLock.lockedCategories().get()
+            val now = System.currentTimeMillis()
+            val visible = libraryData.favorites.filterNot {
+                it.libraryManga.id in skipped || EggikuCategoryLock.isPrivate(it.libraryManga.categories, locked)
+            }
             // Eggiku: series whose cook timer finished come first, read or not
             val cooked = EggikuCookTimer.ready().get()
             val cookedItems = visible.filter { it.libraryManga.id.toString() in cooked }
+            if (cookedItems.size >= CONTINUE_READING_LIMIT) return@lazy cookedItems.take(CONTINUE_READING_LIMIT)
             val recent = visible
                 .asSequence()
                 .filterNot { it.libraryManga.id.toString() in cooked }
                 .filter { it.libraryManga.lastRead > 0 && it.libraryManga.unreadCount > 0 }
                 // Eggiku: only things read lately, so migrating old series doesn't fill the row
-                .filter { System.currentTimeMillis() - it.libraryManga.lastRead < CONTINUE_READING_MAX_AGE_MS }
+                .filter { now - it.libraryManga.lastRead < CONTINUE_READING_MAX_AGE_MS }
                 .sortedByDescending { it.libraryManga.lastRead }
                 .toList()
             // Eggiku: then series you binged and dropped, as a nudge to pick them back up
-            val shown = (cookedItems + recent).map { it.libraryManga.id }.toSet()
+            val first = cookedItems + recent
+            if (first.size >= CONTINUE_READING_LIMIT) return@lazy first.take(CONTINUE_READING_LIMIT)
+            val shown = first.mapTo(HashSet()) { it.libraryManga.id }
             val dropped = EggikuContinueReading.droppedBinges()
             val nudges = visible
                 .filter { it.libraryManga.id in dropped && it.libraryManga.id !in shown }
                 .filter { it.libraryManga.unreadCount > 0 }
                 .sortedByDescending { it.libraryManga.lastRead }
                 .take(3)
-            (cookedItems + recent + nudges).take(CONTINUE_READING_LIMIT)
+            (first + nudges).take(CONTINUE_READING_LIMIT)
         }
 
         /** Eggiku: series with a cook timer running, soonest first */
         val cooking: List<LibraryItem> by lazy {
             val timers = EggikuCookTimer.parse(EggikuCookTimer.timers().get())
             val goals = EggikuCookTimer.chapterGoals()
+            if (timers.isEmpty() && goals.isEmpty()) return@lazy emptyList()
+            val locked = EggikuCategoryLock.lockedCategories().get()
             libraryData.favorites
                 .filter { it.libraryManga.id in timers || it.libraryManga.id in goals }
-                .filterNot { EggikuCategoryLock.isPrivate(it.libraryManga.categories) }
+                .filterNot { EggikuCategoryLock.isPrivate(it.libraryManga.categories, locked) }
                 .sortedBy { timers[it.libraryManga.id] ?: Long.MAX_VALUE }
         }
         // KMK <--

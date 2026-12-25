@@ -1,17 +1,14 @@
 package eu.kanade.presentation.reader.music
 
 import android.os.Build
-import android.provider.Settings
 import android.view.HapticFeedbackConstants
 import android.view.View
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.EaseIn
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -44,8 +41,9 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.Stable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -62,19 +60,23 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.music.rememberMusicTint
 import eu.kanade.tachiyomi.data.music.EggikuMusic
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.GlassDefaults
 import tachiyomi.presentation.core.components.material.Icon
 import tachiyomi.presentation.core.components.material.IconButton
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.math.abs
@@ -83,42 +85,6 @@ import kotlin.math.abs
 
 /** Where the reader's mini player is: hidden, the full capsule, or shrunk to the music note */
 enum class MiniPlayerForm { HIDDEN, EXPANDED, COLLAPSED }
-
-private val EnterSpring = spring<Float>(dampingRatio = 0.62f, stiffness = 500f)
-private val NoBounceSpring = spring<Float>(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = 500f)
-private val PressSpring = spring<Float>(dampingRatio = 0.5f, stiffness = Spring.StiffnessMedium)
-
-/** Capsule: 1.00 → 1.035 → 0.985 → 1.00 over ~220 ms */
-private val CapsuleJiggle = keyframes<Float> {
-    durationMillis = 220
-    1f at 0
-    1.035f at 70
-    0.985f at 150
-    1f at 220
-}
-
-/** Note: 1.00 → 1.06 → 1.00 */
-private val NoteJiggle = keyframes<Float> {
-    durationMillis = 180
-    1f at 0
-    1.06f at 80
-    1f at 180
-}
-
-@Stable
-class MiniPlayerAnimationSettings(
-    val reduceMotion: Boolean,
-    val bounce: Boolean,
-)
-
-@Composable
-fun rememberMiniPlayerAnimationSettings(bounce: Boolean): MiniPlayerAnimationSettings {
-    val context = LocalContext.current
-    val reduceMotion = remember {
-        Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
-    }
-    return remember(reduceMotion, bounce) { MiniPlayerAnimationSettings(reduceMotion, bounce) }
-}
 
 private fun View.tick() {
     performHapticFeedback(
@@ -139,7 +105,7 @@ fun EggikuMiniPlayer(
     nowPlaying: EggikuMusic.NowPlaying?,
     form: MiniPlayerForm,
     playlistName: String?,
-    animation: MiniPlayerAnimationSettings,
+    bounce: Boolean,
     onCollapse: () -> Unit,
     onExpand: () -> Unit,
     modifier: Modifier = Modifier,
@@ -157,87 +123,75 @@ fun EggikuMiniPlayer(
     val atTop = position.startsWith("TOP")
     val side = position.substringAfter('_', "CENTER")
     val towardStart = side == "START"
-    val edgeShift = with(density) { 140.dp.toPx() } * if (towardStart) -1f else 1f
-    // Sideways swipes skip songs; a long press opens the big player, or drags it somewhere else
-    val dragX = remember { Animatable(0f) }
-    val moveX = remember { Animatable(0f) }
-    val moveY = remember { Animatable(0f) }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val motion = LocalEggikuMotion.current
+    val animateMovement = !motion.reduceMotion && !motion.still
+    val scope = rememberCoroutineScope()
+    var availableWidth by remember { mutableIntStateOf(0) }
     var moving by remember { mutableStateOf(false) }
     var capsuleCenter by remember { mutableStateOf(Offset.Zero) }
-    val tint = rememberMusicTint(nowPlaying?.art, tintFallback)
-    // KMK <--
-
-    // 0 = gone, 1 = in place. Springs may briefly overshoot past 1.
-    val capsule = remember { Animatable(0f) }
-    val note = remember { Animatable(0f) }
-    val capsuleScale = remember { Animatable(1f) }
-    val noteScale = remember { Animatable(1f) }
-    // Moves the capsule toward the note while collapsing (0 = centred, 1 = at the edge)
-    val towardEdge = remember { Animatable(0f) }
-    val drag = remember { Animatable(0f) }
-    var lastForm by remember { mutableStateOf(MiniPlayerForm.HIDDEN) }
-    val scope = rememberCoroutineScope()
-
-    // Only nowPlaying != null can show anything
-    val target = if (nowPlaying == null) MiniPlayerForm.HIDDEN else form
-
-    LaunchedEffect(target) {
-        val from = lastForm
-        lastForm = target
-        if (animation.reduceMotion) {
-            // System animations are off: just show or hide
-            capsule.snapTo(if (target == MiniPlayerForm.EXPANDED) 1f else 0f)
-            note.snapTo(if (target == MiniPlayerForm.COLLAPSED) 1f else 0f)
-            towardEdge.snapTo(0f)
-            drag.snapTo(0f)
-            capsuleScale.snapTo(1f)
-            noteScale.snapTo(1f)
-            return@LaunchedEffect
+    var drag by remember(position) { mutableStateOf(Offset.Zero) }
+    var release by remember(position) { mutableStateOf<Job?>(null) }
+    fun releaseDrag(destination: Offset = Offset.Zero) {
+        release?.cancel()
+        if (!animateMovement || drag == Offset.Zero) {
+            drag = Offset.Zero
+            return
         }
-        when (target) {
-            MiniPlayerForm.EXPANDED -> {
-                if (from == MiniPlayerForm.COLLAPSED) {
-                    // Reverse of collapsing: the note goes, the capsule grows back out of the edge
-                    launch { note.animateTo(0f, tween(120, easing = EaseIn)) }
-                    towardEdge.snapTo(1f)
-                    launch { towardEdge.animateTo(0f, NoBounceSpring) }
-                } else {
-                    towardEdge.snapTo(0f)
-                }
-                drag.snapTo(0f)
-                capsule.animateTo(1f, EnterSpring)
-                if (animation.bounce) {
-                    view.tick()
-                    capsuleScale.animateTo(1f, CapsuleJiggle)
-                }
-            }
-            MiniPlayerForm.COLLAPSED -> {
-                // Shrink toward the edge, then pop the note in
-                launch { towardEdge.animateTo(1f, tween(200)) }
-                capsule.animateTo(0f, tween(200))
-                drag.snapTo(0f)
-                note.animateTo(1f, EnterSpring)
-                if (animation.bounce) {
-                    view.tick()
-                    noteScale.animateTo(1f, NoteJiggle)
-                }
-            }
-            MiniPlayerForm.HIDDEN -> {
-                // Fast and clean: no bounce on the way out
-                launch { note.animateTo(0f, tween(160, easing = EaseIn)) }
-                capsule.animateTo(0f, tween(160, easing = EaseIn))
-                drag.snapTo(0f)
-            }
+        release = scope.launch {
+            val spec = if (destination == Offset.Zero) motion.spring<Offset>() else motion.tween<Offset>(110)
+            animate(Offset.VectorConverter, drag, destination, animationSpec = spec) { value, _ -> drag = value }
+            drag = Offset.Zero
         }
     }
+    // KMK <--
+
+    // Both shapes follow one reversible animation. A tap during collapse starts at the current
+    // fraction, without a second entrance delay or an abrupt change of position.
+    val visibility = remember { Animatable(0f) }
+    val collapse = remember { Animatable(0f) }
+    val settle = remember { Animatable(1f) }
+    val target = if (nowPlaying == null) MiniPlayerForm.HIDDEN else form
+    LaunchedEffect(target, motion, bounce) {
+        val hidden = target == MiniPlayerForm.HIDDEN
+        val end = if (target == MiniPlayerForm.COLLAPSED) 1f else 0f
+        if (drag != Offset.Zero) releaseDrag()
+        if (!animateMovement) {
+            settle.snapTo(1f)
+            if (!hidden) collapse.snapTo(end)
+            visibility.snapTo(if (hidden) 0f else 1f)
+            return@LaunchedEffect
+        }
+        if (hidden) {
+            if (visibility.value > 0f) visibility.animateTo(0f, motion.tween(150))
+            return@LaunchedEffect
+        }
+        if (visibility.value == 0f) collapse.snapTo(end)
+        if (bounce) {
+            launch {
+                settle.animateTo(1.035f, motion.tween(90))
+                settle.animateTo(1f, motion.spring(stiffness = 650f))
+            }
+        } else {
+            settle.snapTo(1f)
+        }
+        if (visibility.value < 1f) launch { visibility.animateTo(1f, motion.tween(180)) }
+        if (collapse.value != end) collapse.animateTo(end, motion.tween(230))
+        if (bounce) view.tick()
+    }
+    val showCapsule by remember { derivedStateOf { visibility.value > 0f && collapse.value < 1f } }
+    val showNote by remember { derivedStateOf { visibility.value > 0f && collapse.value > 0f } }
+    if (nowPlaying == null || (target == MiniPlayerForm.HIDDEN && !showCapsule && !showNote)) return
+    val tint = rememberMusicTint(nowPlaying.art, tintFallback)
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 8.dp)
+            .onSizeChanged { availableWidth = it.width },
     ) {
         // Keep the capsule composed only while it's on screen or animating
-        if (nowPlaying != null && (target == MiniPlayerForm.EXPANDED || capsule.isRunning || capsule.value > 0.001f)) {
+        if (target == MiniPlayerForm.EXPANDED || showCapsule) {
             MiniPlayerCapsule(
                 nowPlaying = nowPlaying,
                 playlistName = playlistName,
@@ -258,68 +212,64 @@ fun EggikuMiniPlayer(
                     .onGloballyPositioned { capsuleCenter = it.boundsInRoot().center }
                     // KMK <--
                     .graphicsLayer {
-                        val p = capsule.value
-                        val collapse = towardEdge.value
-                        alpha = p.coerceIn(0f, 1f) * (1f - (abs(dragX.value) / size.width.coerceAtLeast(1f)).coerceIn(0f, 0.6f))
-                        val slideIn = (1f - p) * slideDistance * (1f - collapse) * if (atTop) -1f else 1f
-                        translationY = slideIn + drag.value + moveY.value
-                        translationX = collapse * edgeShift + dragX.value + moveX.value
-                        val shrink = 1f - collapse * 0.7f
-                        val lift = if (moving) 1.04f else 1f
-                        scaleX = capsuleScale.value * shrink * lift
-                        scaleY = capsuleScale.value * shrink * lift
+                        val fraction = collapse.value
+                        val sign = if (towardStart xor rtl) -1f else 1f
+                        val width = if (side == "CENTER") availableWidth.toFloat() else size.width
+                        val edge = (width - 48.dp.toPx()) / 2f
+                        val vertical = if (atTop) -1f else 1f
+                        val swipe = (abs(drag.x) / size.width.coerceAtLeast(1f)).coerceAtMost(0.6f)
+                        alpha = visibility.value * (1f - fraction) * (1f - swipe)
+                        translationX = fraction * edge * sign + drag.x
+                        translationY = vertical * (
+                            (1f - visibility.value) * slideDistance +
+                                fraction * (size.height - 48.dp.toPx()) / 2f
+                            ) + drag.y
+                        scaleX = settle.value * (1f - fraction * 0.7f) * if (moving) 1.04f else 1f
+                        scaleY = scaleX
                     }
                     // KMK -->
-                    .pointerInput(position) {
+                    .pointerInput(position, motion) {
                         val skipAt = 72.dp.toPx()
                         val collapseAt = 48.dp.toPx()
                         // Toward the screen edge it sits on: down at the bottom, up at the top
                         val collapseSign = if (atTop) -1f else 1f
                         var axis = 0
                         detectDragGestures(
-                            onDragStart = { axis = 0 },
+                            onDragStart = {
+                                release?.cancel()
+                                axis = 0
+                            },
                             onDragEnd = {
                                 if (moving) return@detectDragGestures
-                                if (axis == 1) {
-                                    val dx = dragX.value
-                                    scope.launch {
-                                        if (abs(dx) > skipAt) {
-                                            if (dx < 0) EggikuMusic.next() else EggikuMusic.previous()
-                                            view.tick()
-                                            dragX.animateTo(if (dx < 0) -size.width.toFloat() else size.width.toFloat(), tween(110))
-                                            dragX.snapTo(0f)
-                                        } else {
-                                            dragX.animateTo(0f, EnterSpring)
-                                        }
+                                val dx = drag.x
+                                when {
+                                    axis == 1 && abs(dx) > skipAt -> {
+                                        if (dx < 0) EggikuMusic.next() else EggikuMusic.previous()
+                                        view.tick()
+                                        releaseDrag(Offset(if (dx < 0) -size.width.toFloat() else size.width.toFloat(), 0f))
                                     }
-                                } else if (axis == 2) {
-                                    if (drag.value * collapseSign > collapseAt) {
-                                        onCollapse()
-                                    } else {
-                                        scope.launch { drag.animateTo(0f, EnterSpring) }
-                                    }
+                                    axis == 2 && drag.y * collapseSign > collapseAt -> onCollapse()
+                                    else -> releaseDrag()
                                 }
                             },
-                            onDragCancel = {
-                                scope.launch { drag.animateTo(0f, EnterSpring) }
-                                scope.launch { dragX.animateTo(0f, EnterSpring) }
-                            },
+                            onDragCancel = { if (!moving) releaseDrag() },
                         ) { change, amount ->
                             if (moving) return@detectDragGestures
                             change.consume()
                             if (axis == 0) axis = if (abs(amount.x) > abs(amount.y)) 1 else 2
-                            if (axis == 1) {
-                                scope.launch { dragX.snapTo(dragX.value + amount.x) }
+                            drag = if (axis == 1) {
+                                Offset(drag.x + amount.x, 0f)
                             } else {
-                                val next = drag.value + amount.y
-                                scope.launch { drag.snapTo(if (atTop) next.coerceAtMost(0f) else next.coerceAtLeast(0f)) }
+                                val next = drag.y + amount.y
+                                Offset(0f, if (atTop) next.coerceAtMost(0f) else next.coerceAtLeast(0f))
                             }
                         }
                     }
-                    .pointerInput(position) {
+                    .pointerInput(position, motion) {
                         var moved = Offset.Zero
                         detectDragGesturesAfterLongPress(
                             onDragStart = {
+                                release?.cancel()
                                 moving = true
                                 moved = Offset.Zero
                                 view.tick()
@@ -341,28 +291,23 @@ fun EggikuMiniPlayer(
                                     onMove("${vertical}_$horizontal")
                                     view.tick()
                                 }
-                                scope.launch { moveX.animateTo(0f, EnterSpring) }
-                                scope.launch { moveY.animateTo(0f, EnterSpring) }
+                                releaseDrag()
                             },
                             onDragCancel = {
                                 moving = false
-                                scope.launch { moveX.animateTo(0f, EnterSpring) }
-                                scope.launch { moveY.animateTo(0f, EnterSpring) }
+                                releaseDrag()
                             },
                         ) { change, amount ->
                             change.consume()
                             moved += amount
-                            scope.launch {
-                                moveX.snapTo(moved.x)
-                                moveY.snapTo(moved.y)
-                            }
+                            drag = moved
                         }
                     },
                 // KMK <--
             )
         }
 
-        if (nowPlaying != null && (target == MiniPlayerForm.COLLAPSED || note.isRunning || note.value > 0.001f)) {
+        if (target == MiniPlayerForm.COLLAPSED || showNote) {
             MusicNoteButton(
                 onClick = onExpand,
                 // KMK -->
@@ -370,14 +315,19 @@ fun EggikuMiniPlayer(
                 // KMK <--
                 modifier = Modifier
                     // KMK -->
-                    .align(if (towardStart) Alignment.CenterStart else Alignment.CenterEnd)
+                    .align(
+                        when {
+                            atTop && towardStart -> Alignment.TopStart
+                            atTop -> Alignment.TopEnd
+                            towardStart -> Alignment.BottomStart
+                            else -> Alignment.BottomEnd
+                        },
+                    )
                     // KMK <--
                     .graphicsLayer {
-                        val p = note.value
-                        alpha = p.coerceIn(0f, 1f)
-                        val s = p.coerceAtLeast(0f) * noteScale.value
-                        scaleX = s
-                        scaleY = s
+                        alpha = visibility.value * collapse.value
+                        scaleX = (0.6f + 0.4f * collapse.value) * settle.value
+                        scaleY = scaleX
                     },
             )
         }
@@ -397,16 +347,12 @@ private fun MiniPlayerCapsule(
     // KMK -->
     val primary = tint
     // KMK <--
-    val progress = remember { Animatable(0f) }
-
-    // Progress: tween width changes, snap when the song changes, and stop ticking when hidden
-    LaunchedEffect(nowPlaying.trackKey) {
-        progress.snapTo(fractionOf(nowPlaying))
-    }
-    LaunchedEffect(nowPlaying, ticking) {
+    val motion = LocalEggikuMotion.current
+    val progress = remember(nowPlaying.trackKey) { Animatable(fractionOf(nowPlaying)) }
+    LaunchedEffect(nowPlaying, ticking, motion) {
         if (!ticking) return@LaunchedEffect
         while (true) {
-            progress.animateTo(fractionOf(nowPlaying), tween(250, easing = LinearEasing))
+            progress.animateTo(fractionOf(nowPlaying), tween(motion.ms(250), easing = LinearEasing))
             if (!nowPlaying.isPlaying) break
             delay(1_000)
         }
@@ -424,7 +370,7 @@ private fun MiniPlayerCapsule(
             modifier = Modifier.padding(start = 8.dp, end = 4.dp, top = 6.dp, bottom = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val art = remember(nowPlaying.art) { nowPlaying.art?.asImageBitmap() }
+            val art = remember(nowPlaying.art) { nowPlaying.art?.takeUnless { it.isRecycled }?.asImageBitmap() }
             if (art != null) {
                 Image(
                     bitmap = art,
@@ -476,8 +422,8 @@ private fun MiniPlayerCapsule(
                 AnimatedContent(
                     targetState = nowPlaying.isPlaying,
                     transitionSpec = {
-                        (fadeIn(tween(120)) + scaleIn(tween(120), initialScale = 0.7f)) togetherWith
-                            (fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.7f))
+                        (fadeIn(motion.tween(120)) + scaleIn(motion.tween(120), initialScale = 0.7f)) togetherWith
+                            (fadeOut(motion.tween(120)) + scaleOut(motion.tween(120), targetScale = 0.7f))
                     },
                     label = "playPause",
                 ) { playing ->
@@ -525,7 +471,8 @@ private fun PressableIconButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.92f else 1f, PressSpring, label = "press")
+    val motion = LocalEggikuMotion.current
+    val scale by animateFloatAsState(if (pressed && !motion.reduceMotion) 0.92f else 1f, motion.spring(), label = "press")
     IconButton(
         onClick = onClick,
         interactionSource = interaction,
@@ -547,7 +494,8 @@ private fun MusicNoteButton(
 ) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed) 0.92f else 1f, PressSpring, label = "press")
+    val motion = LocalEggikuMotion.current
+    val scale by animateFloatAsState(if (pressed && !motion.reduceMotion) 0.92f else 1f, motion.spring(), label = "press")
     Box(
         modifier = modifier
             .graphicsLayer {

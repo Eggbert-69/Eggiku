@@ -4,7 +4,10 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.snap
+import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import kotlin.math.roundToInt
 
@@ -267,20 +270,25 @@ data class EggikuMotion(
 val LocalEggikuMotion = staticCompositionLocalOf { EggikuMotion() }
 
 /**
- * Fast taps skip to the end: when a tab or screen change starts very soon after the last one, it
- * snaps there instead of queuing another animation behind it.
+ * AnimatedContent may evaluate its spec several times for one change. Decide once per destination
+ * and only record committed navigation. Each tab bar and navigator has its own clock.
  */
-object EggikuRapidTaps {
-    private const val WINDOW_MS = 350L
-    private val last = mutableMapOf<String, Long>()
-
-    /** Records a change of [kind] and says whether it came hard on the heels of the previous one */
-    fun tooSoon(kind: String): Boolean {
-        val now = System.currentTimeMillis()
-        val previous = last[kind] ?: 0L
-        last[kind] = now
-        return now - previous < WINDOW_MS
+@Composable
+fun rememberRapidNavigation(key: String): Boolean {
+    val history = remember { NavigationHistory(key) }
+    val time = remember(key) { System.nanoTime() }
+    val rapid = remember(key) { history.lastChange?.let { time - it < 350_000_000L } == true }
+    SideEffect {
+        if (key != history.key) {
+            history.key = key
+            history.lastChange = time
+        }
     }
+    return rapid
+}
+
+private class NavigationHistory(var key: String) {
+    var lastChange: Long? = null
 }
 
 /** Where the last finger came down, as a fraction of the screen (for Zoom and the theme reveal) */

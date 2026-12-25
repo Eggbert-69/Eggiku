@@ -54,7 +54,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -87,6 +86,7 @@ import eu.kanade.tachiyomi.data.watch.JfMediaStream
 import eu.kanade.tachiyomi.data.watch.SeerrMedia
 import eu.kanade.tachiyomi.data.watch.SeerrResult
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -115,7 +115,6 @@ class EggikuWatchItemScreen(private val itemId: String) : Screen() {
         val context = LocalContext.current
         val jellyfin = rememberJellyfin()
         val scope = rememberCoroutineScope()
-        val playing by EggikuWatchPlayer.now.collectAsState()
         // Draw straight away from what the list already knew, then refresh in the background
         var item by remember { mutableStateOf(jellyfin.cachedItem(itemId)) }
         var error by remember { mutableStateOf<String?>(null) }
@@ -124,29 +123,54 @@ class EggikuWatchItemScreen(private val itemId: String) : Screen() {
         var episodes by remember { mutableStateOf<List<JfItem>>(emptyList()) }
         var next by remember { mutableStateOf<JfItem?>(null) }
         var children by remember { mutableStateOf<List<JfItem>>(emptyList()) }
-        var reloadKey by remember { mutableStateOf(0) }
+        var reloadKey by remember(itemId) { mutableStateOf(0) }
+        var seasonsLoaded by remember(itemId) { mutableStateOf(false) }
 
-        LaunchedEffect(itemId, reloadKey, playing == null) {
+        // Fetch on first display and after playback closes. An activity recreated in landscape
+        // can wait until the movie no longer covers this screen.
+        LaunchedEffect(itemId) {
+            EggikuWatchPlayer.mode.collect { mode ->
+                if (mode == EggikuWatchPlayer.Mode.HIDDEN || (mode == EggikuWatchPlayer.Mode.MINI && reloadKey == 0)) {
+                    reloadKey++
+                }
+            }
+        }
+        val request = reloadKey
+        LaunchedEffect(itemId, request) {
+            if (request == 0) return@LaunchedEffect
+            error = null
             runCatching {
                 val loaded = jellyfin.item(itemId)
                 item = loaded
                 when {
                     loaded.isSeries -> {
                         seasons = jellyfin.seasons(loaded.id)
-                        next = jellyfin.nextUp(limit = 1, seriesId = loaded.id).firstOrNull()
+                        val resume = runCatching { jellyfin.nextUp(limit = 1, seriesId = loaded.id).firstOrNull() }
+                        ensureActive()
+                        next = resume.getOrNull()
                         if (season == null) {
                             season = next?.seasonId ?: seasons.firstOrNull { it.userData?.played != true }?.id ?: seasons.firstOrNull()?.id
                         }
+                        seasonsLoaded = true
                     }
                     loaded.isFolder -> children = jellyfin.items(loaded.id, limit = 200).items
                     else -> Unit
                 }
-            }.onFailure { error = it.message }
+            }.onFailure {
+                ensureActive()
+                error = it.message
+            }
         }
-        LaunchedEffect(season, reloadKey, playing == null) {
+        val selected = season
+        val ready = seasonsLoaded || selected != null
+        LaunchedEffect(selected, ready, request) {
+            // Without a season id Jellyfin returns the entire series. Only do that for seasonless shows.
+            if (!ready) return@LaunchedEffect
             val show = item?.takeIf { it.isSeries } ?: return@LaunchedEffect
-            jellyfin.cachedList("episodes:${show.id}:$season")?.let { episodes = it }
-            episodes = runCatching { jellyfin.episodes(show.id, season) }.getOrDefault(emptyList())
+            episodes = jellyfin.cachedList("episodes:${show.id}:$selected").orEmpty()
+            val result = runCatching { jellyfin.episodes(show.id, selected) }
+            ensureActive()
+            result.onSuccess { episodes = it }
         }
 
         Scaffold(
@@ -545,40 +569,10 @@ class EggikuWatchLibraryScreen(private val libraryId: String, private val name: 
         // KMK <--
         val navigator = LocalNavigator.currentOrThrow
         val jellyfin = rememberJellyfin()
-        val scope = rememberCoroutineScope()
-        val items = remember { mutableStateListOf<JfItem>() }
-        var total by remember { mutableStateOf(Int.MAX_VALUE) }
-        var loading by remember { mutableStateOf(false) }
         var sort by remember { mutableStateOf(Sort.NAME) }
         var sortMenu by remember { mutableStateOf(false) }
-
-        fun loadMore() {
-            if (loading || items.size >= total) return
-            loading = true
-            scope.launch {
-                // KMK -->
-                // 3D movies live on EggFlix's Oculus shelf, not here
-                runCatching { jellyfin.items(libraryId, startIndex = items.size, sortBy = sort.by, sortOrder = sort.order, hide3D = true) }
-                    // KMK <--
-                    .onSuccess {
-                        items.addAll(
-                            it.items.filter { new ->
-                                // KMK -->
-                                !new.is3D && items.none { old -> old.id == new.id }
-                                // KMK <--
-                            },
-                        )
-                        total = it.totalRecordCount
-                    }
-                    .onFailure { total = items.size }
-                loading = false
-            }
-        }
-        LaunchedEffect(sort) {
-            items.clear()
-            total = Int.MAX_VALUE
-            loading = false
-            loadMore()
+        val pages = rememberWatchPages(libraryId, sort) { offset ->
+            jellyfin.items(libraryId, startIndex = offset, sortBy = sort.by, sortOrder = sort.order, hide3D = true)
         }
 
         Scaffold(
@@ -612,9 +606,9 @@ class EggikuWatchLibraryScreen(private val libraryId: String, private val name: 
             },
         ) { padding ->
             PosterGrid(
-                items = items,
+                items = pages.items,
                 padding = padding,
-                footer = if (loading) {
+                footer = if (pages.loading) {
                     {
                         Box(
                             Modifier
@@ -626,7 +620,7 @@ class EggikuWatchLibraryScreen(private val libraryId: String, private val name: 
                 } else {
                     null
                 },
-                onEnd = ::loadMore,
+                onEnd = pages::loadMore,
                 onClick = { navigator.push(EggikuWatchItemScreen(it.id)) },
             )
         }
@@ -669,18 +663,22 @@ class EggikuWatchSearchScreen : Screen() {
         }
 
         LaunchedEffect(query) {
-            if (query.length < 2) {
+            searching = false
+            val term = query.trim()
+            if (term.length < 2) {
                 results = emptyList()
                 return@LaunchedEffect
             }
             // Searched this before? Show it instantly
-            jellyfin.cachedList("search:${query.trim().lowercase()}")?.let {
+            jellyfin.cachedList("search:${term.lowercase()}")?.let {
                 results = it
                 return@LaunchedEffect
             }
             delay(200)
             searching = true
-            results = runCatching { jellyfin.search(query.trim()) }.getOrDefault(emptyList())
+            val matches = runCatching { jellyfin.search(term) }.getOrDefault(emptyList())
+            ensureActive()
+            results = matches
             searching = false
         }
 
@@ -699,7 +697,9 @@ class EggikuWatchSearchScreen : Screen() {
                 return@LaunchedEffect
             }
             delay(450)
-            askable = runCatching { requests.search(term) }.getOrDefault(emptyList())
+            val matches = runCatching { requests.search(term) }.getOrDefault(emptyList())
+            ensureActive()
+            askable = matches
                 .filter { it.status != SeerrMedia.AVAILABLE }
         }
         opened?.let { result ->

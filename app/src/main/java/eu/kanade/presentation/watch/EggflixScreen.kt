@@ -52,10 +52,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -84,8 +82,6 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.R
-import eu.kanade.tachiyomi.data.watch.JfItem
-import kotlinx.coroutines.launch
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
@@ -372,42 +368,18 @@ internal fun resolutionColor(resolution: String): Color = when (resolution) {
 private fun EggflixBrowse(types: String, padding: PaddingValues) {
     val navigator = LocalNavigator.currentOrThrow
     val jellyfin = rememberJellyfin()
-    val scope = rememberCoroutineScope()
-    val items = remember(types) { mutableStateListOf<JfItem>() }
-    var total by remember(types) { mutableStateOf(Int.MAX_VALUE) }
-    var loading by remember(types) { mutableStateOf(false) }
     var sort by rememberSaveable(types) { mutableStateOf(BrowseSort.ADDED) }
-
-    fun loadMore() {
-        if (loading || items.size >= total) return
-        loading = true
-        scope.launch {
-            runCatching {
-                jellyfin.items(
-                    parentId = null,
-                    startIndex = items.size,
-                    sortBy = sort.by,
-                    sortOrder = sort.order,
-                    types = types,
-                    hide3D = true,
-                )
-            }
-                .onSuccess { page ->
-                    items.addAll(page.items.filter { new -> !new.is3D && items.none { old -> old.id == new.id } })
-                    total = page.totalRecordCount
-                    // A page that was all 3D still counts, so the next one gets asked for
-                    if (page.items.isEmpty()) total = items.size
-                }
-                .onFailure { total = items.size }
-            loading = false
-        }
+    val pages = rememberWatchPages(types, sort) { offset ->
+        jellyfin.items(
+            parentId = null,
+            startIndex = offset,
+            sortBy = sort.by,
+            sortOrder = sort.order,
+            types = types,
+            hide3D = true,
+        )
     }
-    LaunchedEffect(types, sort) {
-        items.clear()
-        total = Int.MAX_VALUE
-        loading = false
-        loadMore()
-    }
+    val items = pages.items
 
     LazyVerticalGrid(
         columns = GridCells.Adaptive(112.dp),
@@ -437,10 +409,10 @@ private fun EggflixBrowse(types: String, padding: PaddingValues) {
             }
         }
         items(items, key = { it.id }) { item ->
-            if (item.id == items.lastOrNull()?.id) LaunchedEffect(Unit) { loadMore() }
+            if (item.id == items.lastOrNull()?.id) LaunchedEffect(pages) { pages.loadMore() }
             WatchPosterCard(item, null, onClick = { navigator.push(EggikuWatchItemScreen(item.id)) })
         }
-        if (loading) {
+        if (pages.loading) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 Box(
                     Modifier

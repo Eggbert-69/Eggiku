@@ -7,6 +7,8 @@ import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.VectorConverter
+import androidx.compose.animation.core.animate
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -22,16 +24,16 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.absoluteOffset
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -68,13 +70,16 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -82,14 +87,19 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.WindowCompat
@@ -99,12 +109,14 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
+import androidx.media3.common.VideoSize
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPreferences
 import eu.kanade.tachiyomi.data.watch.EggikuWatchStreams
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.kmk.KMR
@@ -113,7 +125,6 @@ import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.util.Locale
-import kotlin.math.abs
 import kotlin.math.roundToInt
 
 // KMK -->
@@ -137,81 +148,121 @@ fun EggikuWatchPlayerHost() {
     val player = remember { EggikuWatchPlayer.player(context) }
     val full = mode == EggikuWatchPlayer.Mode.FULL || inPip
 
-    FullScreenWindow(full && !inPip)
+    val motion = LocalEggikuMotion.current
+    val target = if (full) 1f else 0f
+    // PiP already has a system transition. Start at the right endpoint on window recreation too.
+    val expansion = remember(inPip) { Animatable(target) }
+    var immersive by remember(inPip) { mutableStateOf(full && !inPip) }
+    LaunchedEffect(full, inPip, motion) {
+        if (inPip || motion.still || motion.reduceMotion || expansion.value == target) {
+            expansion.snapTo(target)
+        } else {
+            expansion.animateTo(target, motion.tween(if (full) 300 else 260))
+        }
+        // Requesting rotation mid-flight can recreate the activity and cut the animation short.
+        immersive = full && !inPip
+    }
+    FullScreenWindow(immersive)
     BackHandler(enabled = full && !inPip) { EggikuWatchPlayer.minimize() }
 
+    var videoSize by remember(player) { mutableStateOf(player.videoSize) }
+    DisposableEffect(player) {
+        val listener = object : Player.Listener {
+            override fun onVideoSizeChanged(size: VideoSize) {
+                videoSize = size
+            }
+        }
+        player.addListener(listener)
+        onDispose { player.removeListener(listener) }
+    }
+    val aspect = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height.coerceAtLeast(1)
+    var corner by rememberSaveable { mutableIntStateOf(3) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val density = LocalDensity.current
-        val miniWidth = if (maxWidth > 600.dp) 300.dp else 208.dp
-        val miniHeight = miniWidth * 9f / 16f
-        val margin = 12.dp
-        // Corner the mini player snaps to: 0 top start, 1 top end, 2 bottom start, 3 bottom end
-        var corner by remember { mutableStateOf(3) }
-        val dragX = remember { Animatable(0f) }
-        val dragY = remember { Animatable(0f) }
-        val scope = rememberCoroutineScope()
-        val motion = LocalEggikuMotion.current
-
-        val miniModifier = Modifier
-            .align(
-                when (corner) {
-                    0 -> Alignment.TopStart
-                    1 -> Alignment.TopEnd
-                    2 -> Alignment.BottomStart
-                    else -> Alignment.BottomEnd
-                },
+        val direction = LocalLayoutDirection.current
+        val bars = WindowInsets.systemBarsIgnoringVisibility.union(WindowInsets.safeDrawing)
+        val viewport = with(density) {
+            WatchViewport(
+                width = constraints.maxWidth.coerceAtLeast(1),
+                height = constraints.maxHeight.coerceAtLeast(1),
+                left = bars.getLeft(this, direction) + 12.dp.roundToPx(),
+                top = bars.getTop(this) + 64.dp.roundToPx(),
+                right = bars.getRight(this, direction) + 12.dp.roundToPx(),
+                bottom = bars.getBottom(this) + 104.dp.roundToPx(),
+                preferredWidth = (if (maxWidth > 600.dp) 300.dp else 208.dp).roundToPx(),
+                rtl = direction == LayoutDirection.Rtl,
             )
-            .windowInsetsPadding(WindowInsets.safeDrawing)
-            // Clear of the tab bar and the music bar at the bottom
-            .padding(start = margin, end = margin, top = 64.dp, bottom = 104.dp)
-            .offset { IntOffset(dragX.value.roundToInt(), dragY.value.roundToInt()) }
-            .size(miniWidth, miniHeight)
-            .clip(RoundedCornerShape(14.dp))
-            .background(Color.Black)
-            .pointerInput(corner) {
+        }
+        val scope = rememberCoroutineScope()
+        var drag by remember(constraints, direction) { mutableStateOf(Offset.Zero) }
+        var settle by remember(constraints, direction) { mutableStateOf<Job?>(null) }
+        val miniDrag = if (full) {
+            Modifier
+        } else {
+            Modifier.pointerInput(viewport, motion) {
+                fun settleAt(next: Int) {
+                    // Rebase in the same frame as the corner change, even if a previous spring is moving.
+                    drag += Offset(
+                        (viewport.x(corner) - viewport.x(next)).toFloat(),
+                        (viewport.y(corner) - viewport.y(next)).toFloat(),
+                    )
+                    corner = next
+                    settle?.cancel()
+                    if (motion.still || motion.reduceMotion) {
+                        drag = Offset.Zero
+                    } else {
+                        settle = scope.launch {
+                            animate(Offset.VectorConverter, drag, Offset.Zero, animationSpec = motion.spring()) { value, _ ->
+                                drag = value
+                            }
+                        }
+                    }
+                }
                 detectDragGestures(
+                    onDragStart = { settle?.cancel() },
                     onDrag = { change, amount ->
                         change.consume()
-                        scope.launch {
-                            dragX.snapTo(dragX.value + amount.x)
-                            dragY.snapTo(dragY.value + amount.y)
-                        }
+                        drag += amount
                     },
+                    onDragCancel = { settleAt(corner) },
                     onDragEnd = {
-                        val wPx = with(density) { (maxWidth - miniWidth - margin * 2).toPx() }
-                        val hPx = with(density) { (maxHeight - miniHeight - 168.dp).toPx() }
-                        val start = corner % 2 == 0
-                        val top = corner < 2
-                        // Where the window was let go, as a spot on screen
-                        val x = (if (start) 0f else wPx) + dragX.value
-                        val y = (if (top) 0f else hPx) + dragY.value
-                        // Flung far down past the bottom edge closes it
-                        if (y > hPx + with(density) { 80.dp.toPx() }) {
+                        val x = viewport.x(corner) + drag.x
+                        val y = viewport.y(corner) + drag.y
+                        if (viewport.pastBottom(y, 80.dp.toPx())) {
                             EggikuWatchPlayer.close()
-                            return@detectDragGestures
-                        }
-                        val newCorner = (if (y < hPx / 2) 0 else 2) + (if (x < wPx / 2) 0 else 1)
-                        val toX = x - (if (newCorner % 2 == 0) 0f else wPx)
-                        val toY = y - (if (newCorner < 2) 0f else hPx)
-                        corner = newCorner
-                        scope.launch {
-                            dragX.snapTo(toX)
-                            dragY.snapTo(toY)
-                            launch { dragX.animateTo(0f, motion.spring()) }
-                            dragY.animateTo(0f, motion.spring())
+                        } else {
+                            settleAt(viewport.nearest(x, y))
                         }
                     },
                 )
             }
-
-        if (full) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(Color.Black),
-            )
         }
-        Box(if (full) Modifier.fillMaxSize() else miniModifier) {
+
+        // Animate the window around a single, consistently measured Media3 surface. Position reads
+        // happen at placement, so dragging doesn't recompose or remeasure the controls.
+        Box(
+            Modifier
+                .align(AbsoluteAlignment.TopLeft)
+                .absoluteOffset {
+                    val remaining = 1f - expansion.value
+                    IntOffset(
+                        ((viewport.x(corner) + drag.x) * remaining).roundToInt(),
+                        ((viewport.y(corner) + drag.y) * remaining).roundToInt(),
+                    )
+                }
+                .layout { measurable, _ ->
+                    val w = viewport.frameWidth(expansion.value)
+                    val h = viewport.frameHeight(expansion.value)
+                    val child = measurable.measure(Constraints.fixed(w, h))
+                    layout(w, h) { child.place(0, 0) }
+                }
+                .graphicsLayer {
+                    clip = true
+                    shape = RoundedCornerShape(14.dp * (1f - expansion.value))
+                }
+                .background(Color.Black)
+                .then(miniDrag),
+        ) {
             AndroidView(
                 factory = { ctx ->
                     PlayerView(ctx).apply {
@@ -223,6 +274,7 @@ fun EggikuWatchPlayerHost() {
                         resizeMode = AspectRatioFrameLayout.RESIZE_MODE_FIT
                         setShutterBackgroundColor(android.graphics.Color.BLACK)
                         setKeepContentOnPlayerReset(true)
+                        setEnableComposeSurfaceSyncWorkaround(true)
                         this.player = player
                     }
                 },
@@ -233,12 +285,29 @@ fun EggikuWatchPlayerHost() {
                     view.subtitleView?.visibility = if (full) android.view.View.VISIBLE else android.view.View.GONE
                 },
                 onRelease = { view -> view.player = null },
-                modifier = Modifier.fillMaxSize(),
+                modifier = Modifier.layout { measurable, bounds ->
+                    val surface = measurable.measure(Constraints.fixed(viewport.width, viewport.height))
+                    val w = bounds.maxWidth
+                    val h = bounds.maxHeight
+                    val scale = viewport.videoScale(w, h, aspect)
+                    layout(w, h) {
+                        surface.placeWithLayer((w - viewport.width) / 2, (h - viewport.height) / 2) {
+                            scaleX = scale
+                            scaleY = scale
+                        }
+                    }
+                },
             )
-            when {
-                inPip -> Unit
-                full -> FullControls(player)
-                else -> MiniControls(player)
+            if (!full) {
+                Box(Modifier.graphicsLayer { alpha = (1f - expansion.value * 3f).coerceIn(0f, 1f) }) {
+                    MiniControls(player)
+                }
+            }
+        }
+        // Keep full controls measured at their final size, so text and buttons never reflow in flight.
+        if (full && !inPip) {
+            Box(Modifier.graphicsLayer { alpha = ((expansion.value - 0.7f) / 0.3f).coerceIn(0f, 1f) }) {
+                FullControls(player)
             }
         }
     }
@@ -249,56 +318,62 @@ fun EggikuWatchPlayerHost() {
 private fun FullScreenWindow(active: Boolean) {
     val view = LocalView.current
     val activity = LocalContext.current as? Activity ?: return
+    // Preserve the original choice across the configuration change caused by going full screen.
+    val before = rememberSaveable { activity.requestedOrientation }
     DisposableEffect(active) {
         if (!active) return@DisposableEffect onDispose { }
         val controller = WindowCompat.getInsetsController(activity.window, view)
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         controller.hide(WindowInsetsCompat.Type.systemBars())
-        val before = activity.requestedOrientation
         activity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
         onDispose {
-            controller.show(WindowInsetsCompat.Type.systemBars())
-            activity.requestedOrientation = if (before == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE) {
-                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
-            } else {
-                before
+            // The new activity inherits this request. Undoing it here would trigger a second rotation.
+            if (!activity.isChangingConfigurations) {
+                controller.show(WindowInsetsCompat.Type.systemBars())
+                activity.requestedOrientation = before
             }
         }
     }
 }
 
-/** Keeps the position, length and play state fresh while the player is shown */
+/** Media3 delivers pause, seek, end and buffering immediately. Only the playhead needs a clock. */
 @Composable
-private fun rememberPlayerTick(player: Player): PlayerTick {
-    val tick = remember { PlayerTick() }
-    LaunchedEffect(player) {
-        while (true) {
+private fun rememberPlayerTick(player: Player, controlsVisible: Boolean = true): PlayerTick {
+    val tick = remember(player) { PlayerTick(player) }
+    DisposableEffect(player) {
+        player.addListener(tick)
+        onDispose { player.removeListener(tick) }
+    }
+    LaunchedEffect(player, tick.playing, controlsVisible) {
+        while (player.isPlaying) {
             tick.position = player.currentPosition
-            tick.duration = player.duration.takeIf { it != C.TIME_UNSET } ?: 0L
-            tick.buffered = player.bufferedPosition
-            tick.playing = player.isPlaying
-            tick.playWhenReady = player.playWhenReady
-            tick.buffering = player.playbackState == Player.STATE_BUFFERING
-            tick.ended = player.playbackState == Player.STATE_ENDED
-            delay(250)
+            delay(if (controlsVisible) 250L else 1_000L)
         }
     }
     return tick
 }
 
-private class PlayerTick {
-    var position by mutableLongStateOf(0L)
-    var duration by mutableLongStateOf(0L)
-    var buffered by mutableLongStateOf(0L)
-    var playing by mutableStateOf(false)
-    var playWhenReady by mutableStateOf(false)
-    var buffering by mutableStateOf(false)
-    var ended by mutableStateOf(false)
+private class PlayerTick(player: Player) : Player.Listener {
+    var position by mutableLongStateOf(player.currentPosition)
+    var duration by mutableLongStateOf(player.duration.coerceAtLeast(0L))
+    var playing by mutableStateOf(player.isPlaying)
+    var playWhenReady by mutableStateOf(player.playWhenReady)
+    var buffering by mutableStateOf(player.playbackState == Player.STATE_BUFFERING)
+    var ended by mutableStateOf(player.playbackState == Player.STATE_ENDED)
+
+    override fun onEvents(player: Player, events: Player.Events) {
+        position = player.currentPosition
+        duration = player.duration.coerceAtLeast(0L)
+        playing = player.isPlaying
+        playWhenReady = player.playWhenReady
+        buffering = player.playbackState == Player.STATE_BUFFERING
+        ended = player.playbackState == Player.STATE_ENDED
+    }
 }
 
 @Composable
 private fun MiniControls(player: Player) {
-    val tick = rememberPlayerTick(player)
+    val tick = rememberPlayerTick(player, controlsVisible = false)
     val loading by EggikuWatchPlayer.loading.collectAsState()
     Box(
         Modifier
@@ -323,7 +398,7 @@ private fun MiniControls(player: Player) {
             IconButton(onClick = EggikuWatchPlayer::togglePlay, modifier = Modifier.size(40.dp)) {
                 Icon(
                     imageVector = if (tick.playWhenReady && !tick.ended) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                    contentDescription = stringResource(if (tick.playWhenReady) KMR.strings.watch_pause else KMR.strings.watch_play),
+                    contentDescription = stringResource(if (tick.playWhenReady && !tick.ended) KMR.strings.watch_pause else KMR.strings.watch_play),
                     tint = Color.White,
                 )
             }
@@ -351,14 +426,13 @@ private fun FullControls(player: Player) {
     val now by EggikuWatchPlayer.now.collectAsState()
     val loading by EggikuWatchPlayer.loading.collectAsState()
     val current = now ?: return
-    val tick = rememberPlayerTick(player)
     val motion = LocalEggikuMotion.current
     var visible by remember { mutableStateOf(true) }
+    val tick = rememberPlayerTick(player, visible)
     var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
     var showTracks by remember { mutableStateOf(false) }
     var showQuality by remember { mutableStateOf(false) }
     var seeking by remember { mutableStateOf<Float?>(null) }
-    var dragDown by remember { mutableFloatStateOf(0f) }
     val activity = context as? Activity
 
     // Controls fade away after a few seconds of playing untouched
@@ -373,10 +447,16 @@ private fun FullControls(player: Player) {
     }
 
     val intro = current.intro
-    val inIntro = intro != null && tick.position in intro.startMs until (intro.endMs - 1_000)
+    val inIntro by remember(tick, intro) {
+        derivedStateOf { intro != null && tick.position in intro.startMs until (intro.endMs - 1_000) }
+    }
     val outro = current.outro
-    val nearEnd = current.next != null && tick.duration > 0 &&
-        ((outro != null && tick.position >= outro.startMs) || tick.duration - tick.position < 90_000)
+    val nearEnd by remember(tick, outro, current.next) {
+        derivedStateOf {
+            current.next != null && tick.duration > 0 &&
+                ((outro != null && tick.position >= outro.startMs) || tick.duration - tick.position < 90_000)
+        }
+    }
 
     Box(
         Modifier
@@ -403,6 +483,7 @@ private fun FullControls(player: Player) {
                 )
             }
             .pointerInput(Unit) {
+                var dragDown = 0f
                 // Pull down to shrink to the mini player
                 detectVerticalDragGestures(
                     onDragEnd = {
@@ -543,7 +624,7 @@ private fun FullControls(player: Player) {
                                     tick.playWhenReady -> Icons.Filled.Pause
                                     else -> Icons.Filled.PlayArrow
                                 },
-                                contentDescription = stringResource(if (tick.playWhenReady) KMR.strings.watch_pause else KMR.strings.watch_play),
+                                contentDescription = stringResource(if (tick.playWhenReady && !tick.ended) KMR.strings.watch_pause else KMR.strings.watch_play),
                                 tint = Color.White,
                                 modifier = Modifier.size(44.dp),
                             )
@@ -598,9 +679,11 @@ private fun FullControls(player: Player) {
                             },
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
+                        val position = seeking?.let { (it * duration).toLong() } ?: tick.position
                         Text(
-                            text = formatTime(((seeking ?: -1f) * duration).toLong().takeIf { seeking != null } ?: tick.position) +
-                                " / " + formatTime(tick.duration),
+                            text = remember(position / 1000, tick.duration) {
+                                formatTime(position) + " / " + formatTime(tick.duration)
+                            },
                             color = Color.White,
                             style = MaterialTheme.typography.labelMedium,
                         )

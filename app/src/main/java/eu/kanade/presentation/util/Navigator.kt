@@ -40,9 +40,9 @@ import soup.compose.material.motion.animation.materialSharedAxisX
 import soup.compose.material.motion.animation.rememberSlideDistance
 import tachiyomi.presentation.core.components.material.EggikuLastTap
 import tachiyomi.presentation.core.components.material.EggikuMotion
-import tachiyomi.presentation.core.components.material.EggikuRapidTaps
 import tachiyomi.presentation.core.components.material.EggikuScreenMotion
 import tachiyomi.presentation.core.components.material.LocalEggikuMotion
+import tachiyomi.presentation.core.components.material.rememberRapidNavigation
 
 /**
  * For invoking back press to the parent activity
@@ -87,11 +87,13 @@ fun DefaultNavigatorScreenTransition(
     val slideDistance = rememberSlideDistance()
     // KMK -->
     val motion = LocalEggikuMotion.current
+    val rapid = rememberRapidNavigation(navigator.lastItem.key)
     ScreenTransition(
         navigator = navigator,
         transition = {
             eggikuScreenTransform(
                 motion = motion,
+                rapid = rapid,
                 forward = navigator.lastEvent != StackEvent.Pop,
                 slideDistance = slideDistance,
             )
@@ -107,9 +109,13 @@ fun DefaultNavigatorScreenTransition(
  * Opening and closing screens, as picked under Motion > Screens. Smooth easing, no bounce, and the
  * new screen starts fading in right away so there's never a blank moment
  */
-private fun eggikuScreenTransform(motion: EggikuMotion, forward: Boolean, slideDistance: Int): ContentTransform {
+private fun eggikuScreenTransform(
+    motion: EggikuMotion,
+    rapid: Boolean,
+    forward: Boolean,
+    slideDistance: Int,
+): ContentTransform {
     // Fast back-and-forth skips straight to where you end up
-    val rapid = EggikuRapidTaps.tooSoon("screen")
     if (motion.still || rapid) return EnterTransition.None togetherWith ExitTransition.None
     val fadeIn = fadeIn(motion.tween(SCREEN_IN_MILLIS))
     val fadeOut = fadeOut(motion.tween(SCREEN_OUT_MILLIS))

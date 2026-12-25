@@ -37,8 +37,7 @@ object EggikuCategoryLock {
     fun isHidden(categoryId: Long): Boolean = isLocked(categoryId) && !isUnlocked()
 
     /** True when any of the entry's categories is locked, whether or not it's unlocked right now */
-    fun isPrivate(categoryIds: Collection<Long>): Boolean {
-        val locked = lockedCategories().get()
+    fun isPrivate(categoryIds: Collection<Long>, locked: Set<String> = lockedCategories().get()): Boolean {
         if (locked.isEmpty()) return false
         return categoryIds.any { it.toString() in locked }
     }

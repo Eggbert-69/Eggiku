@@ -107,7 +107,40 @@ fun EggikuEggLoader(
 /** The egg on its own, wearing [job]'s icon. Holds still when Motion is off */
 @Composable
 fun EggikuSpinningEgg(job: EggikuLoaderJob, size: Dp = 88.dp, modifier: Modifier = Modifier) {
-    val still = LocalEggikuMotion.current.still
+    val motion = LocalEggikuMotion.current
+    val spin = if (motion.still || motion.reduceMotion) Modifier else spinningEggMotion()
+    Box(modifier = modifier.size(size + size / 4)) {
+        Icon(
+            imageVector = Icons.Filled.Egg,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier
+                .align(Alignment.Center)
+                .size(size)
+                .then(spin),
+        )
+        // The job's icon sits on the egg and doesn't spin, so it's always readable
+        Box(
+            contentAlignment = Alignment.Center,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .size(size * 0.42f)
+                .border(3.dp, MaterialTheme.colorScheme.surface, CircleShape)
+                .padding(2.dp)
+                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+        ) {
+            Icon(
+                imageVector = job.icon,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(size * 0.24f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun spinningEggMotion(): Modifier {
     val transition = rememberInfiniteTransition(label = "egg")
     val rotation by transition.animateFloat(
         initialValue = 0f,
@@ -132,38 +165,9 @@ fun EggikuSpinningEgg(job: EggikuLoaderJob, size: Dp = 88.dp, modifier: Modifier
         animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
         label = "bob",
     )
-    Box(modifier = modifier.size(size + size / 4)) {
-        Icon(
-            imageVector = Icons.Filled.Egg,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.primary,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .size(size)
-                .graphicsLayer {
-                    if (!still) {
-                        rotationZ = rotation
-                        translationY = bob * density
-                    }
-                },
-        )
-        // The job's icon sits on the egg and doesn't spin, so it's always readable
-        Box(
-            contentAlignment = Alignment.Center,
-            modifier = Modifier
-                .align(Alignment.BottomEnd)
-                .size(size * 0.42f)
-                .border(3.dp, MaterialTheme.colorScheme.surface, CircleShape)
-                .padding(2.dp)
-                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-        ) {
-            Icon(
-                imageVector = job.icon,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(size * 0.24f),
-            )
-        }
+    return Modifier.graphicsLayer {
+        rotationZ = rotation
+        translationY = bob * density
     }
 }
 // KMK <--

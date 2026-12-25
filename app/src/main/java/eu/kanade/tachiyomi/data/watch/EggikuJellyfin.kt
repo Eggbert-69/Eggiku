@@ -2,11 +2,12 @@ package eu.kanade.tachiyomi.data.watch
 
 import android.media.MediaCodecList
 import android.os.Build
+import android.util.LruCache
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.network.NetworkHelper
+import eu.kanade.tachiyomi.network.await
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -97,7 +98,7 @@ class EggikuJellyfin(
             .header("Accept", "application/json")
             .method(method, requestBody)
             .build()
-        client.newCall(request).execute().use { response ->
+        client.newCall(request).await().use { response ->
             val text = response.body.string()
             if (!response.isSuccessful) throw JellyfinException(response.code, "HTTP ${response.code}")
             text
@@ -105,7 +106,7 @@ class EggikuJellyfin(
     }
 
     private suspend inline fun <reified T> get(path: String, query: Map<String, Any?> = emptyMap()): T =
-        json.decodeFromString(call(path, query = query))
+        withContext(Dispatchers.Default) { json.decodeFromString<T>(call(path, query = query)) }
 
     // ---- connecting and signing in
 
@@ -175,24 +176,26 @@ class EggikuJellyfin(
         preferences.userId().delete()
         preferences.userName().delete()
         preferences.requestsCookie().delete()
-        itemCache.clear()
-        listCache.clear()
+        itemCache.evictAll()
+        listCache.evictAll()
     }
 
     // ---- browsing
 
     private val listFields = "Overview,ProductionYear,Genres,PrimaryImageAspectRatio,ChildCount,RecursiveItemCount,Path,Width,Height"
 
-    // Everything seen in a list is kept, so opening a movie or show draws right away while it refreshes
-    private val itemCache = java.util.concurrent.ConcurrentHashMap<String, JfItem>()
-    private val listCache = java.util.concurrent.ConcurrentHashMap<String, List<JfItem>>()
+    // Keep recent pages warm without retaining every title and partial search for the entire session.
+    private val itemCache = LruCache<String, JfItem>(512)
+    private val listCache = object : LruCache<String, List<JfItem>>(1_024) {
+        override fun sizeOf(key: String, value: List<JfItem>) = value.size.coerceAtLeast(1)
+    }
 
     fun cachedItem(id: String): JfItem? = itemCache[id]
     fun cachedList(key: String): List<JfItem>? = listCache[key]
 
     private fun List<JfItem>.remember(key: String? = null): List<JfItem> = also { list ->
-        list.forEach { itemCache[it.id] = it }
-        if (key != null) listCache[key] = list
+        list.forEach { itemCache.put(it.id, it) }
+        if (key != null) listCache.put(key, list)
     }
 
     suspend fun libraries(): List<JfItem> = get<JfItems>("/UserViews", mapOf("userId" to userId)).items
@@ -213,11 +216,9 @@ class EggikuJellyfin(
         ),
     ).items.remember()
 
-    suspend fun latest(parentId: String? = null, limit: Int = 16): List<JfItem> = json.decodeFromString<List<JfItem>>(
-        call(
-            "/Items/Latest",
-            query = mapOf("userId" to userId, "parentId" to parentId, "limit" to limit, "fields" to listFields),
-        ),
+    suspend fun latest(parentId: String? = null, limit: Int = 16): List<JfItem> = get<List<JfItem>>(
+        "/Items/Latest",
+        mapOf("userId" to userId, "parentId" to parentId, "limit" to limit, "fields" to listFields),
     ).remember()
 
     /**
@@ -268,7 +269,7 @@ class EggikuJellyfin(
      * Every 3D movie: the ones Jellyfin knows are 3D, plus ones only their name gives away
      * ("Avatar 3D", "Gravity.HSBS")
      */
-    suspend fun threeD(): List<JfItem> = coroutineScope {
+    suspend fun threeD(): List<JfItem> = withContext(Dispatchers.Default) {
         fun find(extra: Map<String, Any?>) = async {
             runCatching {
                 get<JfItems>(
@@ -297,22 +298,20 @@ class EggikuJellyfin(
      * Shows and movies first, best title match on top. Episodes only show up when the episode's own
      * title matches, so typing "Rick" gives the show instead of every Rick and Morty episode.
      */
-    suspend fun search(term: String): List<JfItem> = coroutineScope {
-        fun find(types: String, limit: Int) = async {
-            get<JfItems>(
-                "/Items",
-                mapOf(
-                    "userId" to userId,
-                    "searchTerm" to term,
-                    "recursive" to true,
-                    "includeItemTypes" to types,
-                    "limit" to limit,
-                    "fields" to listFields,
-                ),
-            ).items
-        }
-        val titles = find("Movie,Series", 40)
-        val episodes = find("Episode", 60)
+    suspend fun search(term: String): List<JfItem> = withContext(Dispatchers.Default) {
+        suspend fun find(types: String, limit: Int) = get<JfItems>(
+            "/Items",
+            mapOf(
+                "userId" to userId,
+                "searchTerm" to term,
+                "recursive" to true,
+                "includeItemTypes" to types,
+                "limit" to limit,
+                "fields" to listFields,
+            ),
+        ).items
+        val titles = async { find("Movie,Series", 40) }
+        val episodes = async { runCatching { find("Episode", 60) } }
         val needle = term.trim().lowercase()
         fun rank(item: JfItem): Int {
             val name = item.name.lowercase()
@@ -325,14 +324,14 @@ class EggikuJellyfin(
             }
         }
         val shows = titles.await().sortedBy(::rank)
-        val namedEpisodes = runCatching { episodes.await() }.getOrDefault(emptyList())
+        val namedEpisodes = episodes.await().getOrDefault(emptyList())
             .filter { needle in it.name.lowercase() }
             .sortedBy(::rank)
             .take(12)
         (shows + namedEpisodes).remember("search:${term.lowercase()}")
     }
 
-    suspend fun item(id: String): JfItem = get<JfItem>("/Items/$id", mapOf("userId" to userId)).also { itemCache[id] = it }
+    suspend fun item(id: String): JfItem = get<JfItem>("/Items/$id", mapOf("userId" to userId)).also { itemCache.put(id, it) }
 
     suspend fun seasons(seriesId: String): List<JfItem> =
         get<JfItems>("/Shows/$seriesId/Seasons", mapOf("userId" to userId, "fields" to listFields)).items.remember("seasons:$seriesId")
@@ -396,7 +395,7 @@ class EggikuJellyfin(
         audioStreamIndex: Int? = null,
         subtitleStreamIndex: Int? = null,
         direct: Boolean = true,
-    ): JfPlaybackInfo {
+    ): JfPlaybackInfo = withContext(Dispatchers.Default) {
         val bitrate = if (maxBitrate <= 0) ORIGINAL_BITRATE else maxBitrate
         val body = buildJsonObject {
             put("UserId", userId)
@@ -409,7 +408,7 @@ class EggikuJellyfin(
             if (subtitleStreamIndex != null) put("SubtitleStreamIndex", subtitleStreamIndex)
             put("DeviceProfile", deviceProfile(bitrate))
         }
-        return json.decodeFromString(
+        json.decodeFromString<JfPlaybackInfo>(
             call("/Items/$itemId/PlaybackInfo", method = "POST", body = body.toString(), query = mapOf("userId" to userId)),
         )
     }
@@ -433,11 +432,14 @@ class EggikuJellyfin(
      * What this phone can play without the server converting it. Built from the phone's own decoders,
      * so 4K HEVC 10-bit plays as the original file on phones that can handle it.
      */
-    private fun deviceProfile(maxBitrate: Int): JsonObject {
-        val decoders = runCatching {
+    private val decoders by lazy {
+        runCatching {
             MediaCodecList(MediaCodecList.REGULAR_CODECS).codecInfos.filter { !it.isEncoder }.flatMap { it.supportedTypes.toList() }
                 .map { it.lowercase() }.toSet()
         }.getOrDefault(emptySet())
+    }
+
+    private fun deviceProfile(maxBitrate: Int): JsonObject {
         val video = buildList {
             add("h264")
             if ("video/hevc" in decoders) add("hevc")
