@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -83,6 +84,8 @@ internal fun WatchSeekBar(
         modifier
             .fillMaxWidth()
             .height(48.dp)
+            // Grabbing the dot near either end shouldn't count as Android's back swipe
+            .systemGestureExclusion()
             .semantics {
                 contentDescription = label
                 stateDescription = formatTime(position())

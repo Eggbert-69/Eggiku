@@ -1,5 +1,23 @@
 [
   {
+    "build": 98,
+    "date": "2026-12-24",
+    "changes": [
+      "EggFlix's player is simpler: dragging the picture does nothing, only the dot moves the timeline, and big jumps can be undone",
+      "Audio, subtitles, quality, speed and picture-in-picture are behind one button",
+      "A short countdown before the next episode, so you can stop it",
+      "Going back from a movie or show keeps your place in lists and search",
+      "Pull down to refresh EggFlix. When it can't be reached, your downloads show first",
+      "Downloads wait for Wi-Fi. Turn that off in EggFlix settings",
+      "Skipping intros by itself happens right as they start",
+      "The screen can turn off when a video is paused",
+      "Screen and tab animations play properly again, and more of Eggiku follows your Motion setting",
+      "The egg shows up for more loading screens",
+      "Restoring keeps category locks, colors and notification rules on the right categories",
+      "The Private extension installer can be picked in Settings, Advanced"
+    ]
+  },
+  {
     "build": 97,
     "date": "2026-12-13",
     "changes": [
