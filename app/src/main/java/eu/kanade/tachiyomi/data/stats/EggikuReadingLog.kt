@@ -200,6 +200,22 @@ object EggikuReadingLog {
         )
     }
 
+    /** Recaps count a series' chapters by its number, so they follow it to its new entry */
+    fun moveSeries(fromId: Long, toId: Long) {
+        fun Map<Long, Int>.follow(): Map<Long, Int> {
+            val count = this[fromId] ?: return this
+            return this - fromId + (toId to (this[toId] ?: 0) + count)
+        }
+        synchronized(lock) {
+            val map = load()
+            val days = map.filterValues { fromId in it.series || fromId in it.seriesZooms }
+            if (days.isEmpty()) return
+            days.forEach { (key, day) -> map[key] = day.copy(series = day.series.follow(), seriesZooms = day.seriesZooms.follow()) }
+            dirty = true
+        }
+        flush()
+    }
+
     /** Writes everything to storage. Call when leaving the reader. */
     fun flush() {
         val pxPerMm = Resources.getSystem().displayMetrics.ydpi / 25.4

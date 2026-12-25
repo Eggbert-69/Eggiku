@@ -1,12 +1,18 @@
 package mihon.domain.migration.usecases
 
 import eu.kanade.domain.manga.interactor.UpdateManga
+import exh.log.xLogE
+import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.category.interactor.SetMangaCategories
+import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
+import tachiyomi.domain.chapter.interactor.UpdateChapter
+import tachiyomi.domain.history.interactor.GetHistory
+import tachiyomi.domain.history.interactor.UpsertHistory
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -60,6 +66,25 @@ object EggikuMigrationUndo {
         return entries.count { it.batch == last }
     }
 
+    /** Whatever you read on the new source since, and the reading time that moved with it, goes back too */
+    private suspend fun bringBack(entry: Entry) = try {
+        val getChapters = Injekt.get<GetChaptersByMangaId>()
+        val old = getChapters.await(entry.oldId)
+        val new = getChapters.await(entry.newId)
+        val offset = -EggikuMigrationSmarts.chapterOffset(old, new)
+        Injekt.get<UpdateChapter>().awaitAll(EggikuSeriesMove.progress(from = new, to = old, offset = offset))
+        // If you already had the new one, there's no telling which reading time was its own
+        if (!entry.newWasFavorite) {
+            val history = Injekt.get<GetHistory>().await(entry.newId).associateBy { it.chapterId }
+            Injekt.get<UpsertHistory>().awaitAll(EggikuSeriesMove.history(from = new, to = old, history = history, offset = offset))
+            EggikuSeriesMove.extras(entry.newId, entry.oldId)
+        }
+        Unit
+    } catch (e: Exception) {
+        if (e is CancellationException) throw e
+        xLogE("Couldn't bring everything back after undoing a migration", e)
+    }
+
     suspend fun undoLast(): Int = withIOContext {
         val entries = load()
         val last = entries.maxOfOrNull { it.batch } ?: return@withIOContext 0
@@ -72,6 +97,7 @@ object EggikuMigrationUndo {
                 if (entry.oldCategories.isNotEmpty()) setCategories.await(entry.oldId, entry.oldCategories)
             }
             if (!entry.newWasFavorite) updateManga.awaitUpdateFavorite(entry.newId, false)
+            if (entry.replaced) bringBack(entry)
         }
         pref().set(json.encodeToString(serializer, entries.filter { it.batch != last }))
         batch.size

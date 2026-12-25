@@ -239,8 +239,8 @@ private class MigrateDialogScreenModel(
         // KMK <--
         mutableState.update { it.copy(isMigrating = true) }
         try {
-            migrateManga(current, target, replace, /* KMK --> */ state.selectedFlags /* KMK <-- */)
-            mutableState.update { it.copy(isMigrating = false, isMigrated = true) }
+            val done = migrateManga(current, target, replace, /* KMK --> */ state.selectedFlags /* KMK <-- */)
+            mutableState.update { it.copy(isMigrating = false, isMigrated = /* KMK --> */ done /* KMK <-- */) }
             // KMK -->
         } catch (_: Throwable) {
             mutableState.update { it.copy(isMigrating = false, isMigrated = false) }

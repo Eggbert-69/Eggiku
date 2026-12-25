@@ -8,6 +8,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.ForegroundInfo
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import eu.kanade.domain.source.service.SourcePreferences
@@ -75,6 +76,8 @@ object EggikuBackgroundMigration {
         val picked: Map<Long, Long> = emptyMap(),
         /** Unsure matches you already confirmed there, so they aren't held again */
         val confirmed: List<Long> = emptyList(),
+        /** When it began; 0 = not yet. A run Android stopped partway picks up again under the same start */
+        val startedAt: Long = 0L,
     )
 
     @Serializable
@@ -154,12 +157,20 @@ object EggikuBackgroundMigration {
         emptyList()
     }
 
+    /** The run to work on now. It stays in the queue until [finishRequest], so being stopped partway doesn't lose the rest. */
     @Synchronized
-    internal fun takeRequest(): Request? {
+    internal fun currentRequest(): Request? {
         val queue = loadQueue()
-        if (queue.isEmpty()) return null
-        queuePref().set(json.encodeToString(requestsSerializer, queue.drop(1)))
-        return queue.first()
+        val first = queue.firstOrNull() ?: return null
+        if (first.startedAt != 0L) return first
+        val begun = first.copy(startedAt = System.currentTimeMillis())
+        queuePref().set(json.encodeToString(requestsSerializer, listOf(begun) + queue.drop(1)))
+        return begun
+    }
+
+    @Synchronized
+    internal fun finishRequest(request: Request) {
+        queuePref().set(json.encodeToString(requestsSerializer, loadQueue().filterNot { it.startedAt == request.startedAt }))
     }
 
     /** Moves a held match after you've checked it; it joins the same undo batch as the run */
@@ -169,11 +180,12 @@ object EggikuBackgroundMigration {
         val target = getManga.await(pair.newId) ?: return false
         val batch = _report.value.startedAt
         EggikuMigrationUndo.currentBatch = batch
-        try {
+        val done = try {
             Injekt.get<MigrateMangaUseCase>()(current = current, target = target, replace = true)
         } finally {
             EggikuMigrationUndo.currentBatch = 0L
         }
+        if (!done) return false
         EggikuMigrationMemory.picked(target.source)
         updateReport { it.copy(held = it.held - pair, moved = it.moved + pair) }
         return true
@@ -212,11 +224,17 @@ object EggikuBackgroundMigration {
             setForegroundSafely()
             try {
                 while (true) {
-                    val request = takeRequest() ?: break
+                    val request = currentRequest() ?: break
                     run(request)
+                    finishRequest(request)
                 }
             } catch (e: CancellationException) {
                 withContext(NonCancellable) {
+                    // Stopped by you: drop the rest. Stopped by Android: it starts this again later and carries on
+                    val byAndroid = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                        stopReason != WorkInfo.STOP_REASON_CANCELLED_BY_APP && stopReason != WorkInfo.STOP_REASON_NOT_STOPPED
+                    if (byAndroid) return@withContext
+                    synchronized(EggikuBackgroundMigration) { queuePref().set("[]") }
                     updateReport { it.copy(cancelled = true, finishedAt = System.currentTimeMillis(), paused = false) }
                     showDone()
                 }
@@ -235,8 +253,15 @@ object EggikuBackgroundMigration {
         )
 
         private suspend fun run(request: Request) {
-            val startedAt = System.currentTimeMillis()
-            setReport(Report(startedAt = startedAt, total = request.mangaIds.size))
+            val startedAt = request.startedAt
+            val before = _report.value.takeIf { it.startedAt == startedAt }
+            // Carrying on: what's settled stays settled, what failed gets another go
+            val settled = before?.let { r -> r.moved.map { it.oldId } + r.held.map { it.oldId } + r.notFound }.orEmpty().toSet()
+            val left = request.mangaIds.filterNot { it in settled }
+            setReport(
+                before?.copy(finishedAt = 0L, cancelled = false, paused = false, failed = emptyList(), done = request.mangaIds.size - left.size)
+                    ?: Report(startedAt = startedAt, total = request.mangaIds.size),
+            )
             // One batch, so "Undo last migration" brings the whole run back
             EggikuMigrationUndo.currentBatch = startedAt
             EggikuMigrationSmarts.offsetsApplied.set(0)
@@ -289,7 +314,7 @@ object EggikuBackgroundMigration {
                                 } catch (_: Exception) {
                                 }
                             }
-                            moveLock.withLock {
+                            val done = moveLock.withLock {
                                 migrateManga(
                                     current = current,
                                     target = target,
@@ -297,7 +322,7 @@ object EggikuBackgroundMigration {
                                     throttleFunc = throttleManager::throttle,
                                 )
                             }
-                            updateReport { it.copy(moved = it.moved + pair) }
+                            updateReport { if (done) it.copy(moved = it.moved + pair) else it.copy(failed = it.failed + id) }
                         }
                     }
                 } catch (e: CancellationException) {
@@ -309,7 +334,7 @@ object EggikuBackgroundMigration {
             }
 
             coroutineScope {
-                request.mangaIds.forEach { id ->
+                left.forEach { id ->
                     currentCoroutineContext().ensureActive()
                     waitWhileHot()
                     seriesLimit.acquire()

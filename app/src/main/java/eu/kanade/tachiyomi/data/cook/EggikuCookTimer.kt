@@ -96,6 +96,14 @@ object EggikuCookTimer {
         ready().set(ready().get() - mangaId.toString())
     }
 
+    /** The timer follows the series to its new entry, after a migration or merge */
+    fun move(fromId: Long, toId: Long) {
+        fun <T> Map<Long, T>.follow() = this[fromId]?.takeIf { toId !in this }?.let { (this - fromId) + (toId to it) } ?: (this - fromId)
+        if (dueAt(fromId) != null) timers().set(parse(timers().get()).follow().map { (id, at) -> "$id:$at" }.toSet())
+        if (fromId in chapterGoals()) saveGoals(chapterGoals().follow())
+        if (isReady(fromId)) ready().set(ready().get() - fromId.toString() + toId.toString())
+    }
+
     /** Called when the series is opened in the reader: it's been eaten */
     fun served(mangaId: Long) {
         if (isReady(mangaId)) {

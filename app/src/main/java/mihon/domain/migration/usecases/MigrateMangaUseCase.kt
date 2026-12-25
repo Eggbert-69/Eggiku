@@ -6,8 +6,6 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.tachiyomi.data.achievements.EggikuAchievements
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
-import eu.kanade.tachiyomi.data.rating.EggikuRatings
-import eu.kanade.tachiyomi.data.tags.EggikuTags
 import eu.kanade.tachiyomi.data.track.EnhancedTracker
 import eu.kanade.tachiyomi.data.track.TrackerManager
 import kotlinx.coroutines.CancellationException
@@ -22,7 +20,6 @@ import tachiyomi.domain.chapter.interactor.UpdateChapter
 import tachiyomi.domain.chapter.model.toChapterUpdate
 import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.history.interactor.UpsertHistory
-import tachiyomi.domain.history.model.HistoryUpdate
 import tachiyomi.domain.manga.model.Manga
 import tachiyomi.domain.manga.model.MangaUpdate
 import tachiyomi.domain.source.service.SourceManager
@@ -51,6 +48,9 @@ class MigrateMangaUseCase(
 ) {
     private val enhancedServices by lazy { trackerManager.trackers.filterIsInstance<EnhancedTracker>() }
 
+    // KMK -->
+    /** Returns whether the series really moved, so nothing says "moved" about one that didn't. */
+    // KMK <--
     suspend operator fun invoke(
         current: Manga,
         target: Manga,
@@ -61,8 +61,8 @@ class MigrateMangaUseCase(
         // SY -->
         throttleFunc: suspend () -> Unit = {},
         // SY <--
-    ) {
-        val targetSource = sourceManager.get(target.source) ?: return
+    ): /* KMK --> */ Boolean /* KMK <-- */ {
+        val targetSource = sourceManager.get(target.source) ?: return /* KMK --> */ false /* KMK <-- */
         val currentSource = sourceManager.get(current.source)
         val flags = /* KMK --> */ presetFlags ?: /* KMK <-- */ sourcePreferences.migrationFlags().get()
         // KMK -->
@@ -108,46 +108,36 @@ class MigrateMangaUseCase(
                     ?.plus(offset)
                 // KMK <--
 
-                // SY -->
-                val historyUpdates = mutableListOf<HistoryUpdate>()
-                val prevHistoryList = getHistory.await(current.id)
-                    // SY <--
-                    // KMK -->
-                    .associateBy { it.chapterId }
+                // KMK -->
+                // Every scanlator's copy of a chapter, so reading any one of them counts
+                val carried = EggikuSeriesMove.carried(prevMangaChapters, offset)
+                val historyUpdates = EggikuSeriesMove.history(
+                    from = prevMangaChapters,
+                    to = mangaChapters,
+                    history = getHistory.await(current.id).associateBy { it.chapterId },
+                    offset = offset,
+                    keepOld = !replace,
+                )
                 // KMK <--
 
                 val updatedMangaChapters = mangaChapters.map { mangaChapter ->
                     var updatedChapter = mangaChapter
                     if (updatedChapter.isRecognizedNumber) {
-                        val prevChapter = prevMangaChapters
-                            .find {
-                                it.isRecognizedNumber &&
-                                    // KMK -->
-                                    it.chapterNumber + offset == updatedChapter.chapterNumber
-                                // KMK <--
-                            }
+                        val prevChapter = /* KMK --> */ carried[EggikuSeriesMove.key(updatedChapter.chapterNumber)] /* KMK <-- */
 
                         if (prevChapter != null) {
                             updatedChapter = updatedChapter.copy(
                                 // SY -->
-                                // If chapters match then mark new manga's chapters read/unread as old one
-                                read = prevChapter.read,
+                                // If chapters match then mark new manga's chapters read as old one
                                 // SY <--
+                                // KMK -->
+                                // Anything you'd already read on the new source stays read
+                                read = prevChapter.read || updatedChapter.read,
                                 dateFetch = prevChapter.dateFetch,
-                                bookmark = prevChapter.bookmark,
-                                lastPageRead = prevChapter.lastPageRead,
-                            )
-                            // SY -->
-                            // KMK -->
-                            prevHistoryList[prevChapter.id]?.let { prevHistory ->
+                                bookmark = prevChapter.bookmark || updatedChapter.bookmark,
+                                lastPageRead = maxOf(prevChapter.lastPageRead, updatedChapter.lastPageRead),
                                 // KMK <--
-                                historyUpdates += HistoryUpdate(
-                                    mangaChapter.id,
-                                    prevHistory.readAt ?: return@let,
-                                    prevHistory.readDuration,
-                                )
-                            }
-                            // SY <--
+                            )
                         }
                         // KMK -->
                         // If chapters which only present on new manga then mark read up to latest read chapter number
@@ -230,8 +220,7 @@ class MigrateMangaUseCase(
             updateManga.awaitAll(listOfNotNull(currentMangaUpdate, targetMangaUpdate))
 
             // KMK -->
-            EggikuRatings.move(current.id, target.id)
-            EggikuTags.move(current.id, target.id)
+            EggikuSeriesMove.extras(current.id, target.id, keepOld = !replace)
             EggikuAchievements.bump(EggikuAchievements.COUNT_MIGRATED)
             EggikuMigrationUndo.record(
                 oldId = current.id,
@@ -249,6 +238,7 @@ class MigrateMangaUseCase(
                     setMangaCategories.await(target.id, categoryIds)
                 }
             }
+            return true
             // KMK <--
         } catch (e: Throwable) {
             if (e is CancellationException) {
@@ -256,6 +246,7 @@ class MigrateMangaUseCase(
             }
             // KMK -->
             logcat(LogPriority.ERROR, e) { "Eggiku: migration of ${current.title} failed" }
+            return false
             // KMK <--
         }
     }

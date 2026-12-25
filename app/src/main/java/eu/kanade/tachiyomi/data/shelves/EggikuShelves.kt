@@ -318,6 +318,10 @@ object EggikuShelves {
                 ?.let { (store.rereads - fromId) + (toId to it.copy(active = false, snapshot = emptyList())) }
                 ?: store.rereads,
             links = store.links.map { it.copy(from = it.from.swap(), to = it.to.swap()) }.filter { it.from != it.to },
+            found = store.found.map { it.copy(parentId = it.parentId.swap()) },
+            missing = store.missing[fromId]?.let { (store.missing - fromId) + (toId to it) } ?: store.missing,
+            announced = store.announced.map { it.swap() }.toSet(),
+            nudged = store.nudged.map { it.swap() }.toSet(),
         )
     }
 

@@ -595,6 +595,8 @@
     <string name="cloud_backup_drive_help_title">Saving to Google Drive</string>
     <string name="cloud_backup_drive_help">On the next screen:\n\n1. Tap the ☰ menu in the top-left corner.\n2. Tap Drive (your Google account is listed under it).\n3. Pick a folder and tap Save.\n\nEggiku then updates that one Drive file after every backup. If Drive isn\'t in the menu, open the Google Drive app once and sign in.</string>
     <string name="cloud_backup_drive_help_go">Open save screen</string>
+    <string name="eggiku_migration_failed">Couldn\'t move this one. Check your connection and try again.</string>
+    <string name="eggiku_migration_failed_count">%1$d couldn\'t be moved and stayed where they were.</string>
     <string name="migration_report">Migration done: %1$d moved, %2$d not found. Library ⋮ → Undo last migration to put them back.</string>
     <string name="migration_undo">Undo last migration</string>
     <string name="migration_undo_none">No migration from the last week to undo</string>

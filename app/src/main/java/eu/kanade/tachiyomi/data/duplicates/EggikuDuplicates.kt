@@ -2,17 +2,16 @@ package eu.kanade.tachiyomi.data.duplicates
 
 import eu.kanade.domain.manga.interactor.UpdateManga
 import eu.kanade.tachiyomi.data.achievements.EggikuAchievements
-import eu.kanade.tachiyomi.data.rating.EggikuRatings
 import eu.kanade.tachiyomi.data.search.EggikuAltTitles
-import eu.kanade.tachiyomi.data.shelves.EggikuShelves
-import eu.kanade.tachiyomi.data.tags.EggikuTags
 import kotlinx.coroutines.delay
+import mihon.domain.migration.usecases.EggikuSeriesMove
 import tachiyomi.core.common.preference.PreferenceStore
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.category.interactor.SetMangaCategories
 import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.chapter.interactor.UpdateChapter
-import tachiyomi.domain.chapter.model.ChapterUpdate
+import tachiyomi.domain.history.interactor.GetHistory
+import tachiyomi.domain.history.interactor.UpsertHistory
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.domain.track.interactor.GetTracks
@@ -183,30 +182,23 @@ object EggikuDuplicates {
 
         choices.forEach { (keeper, others) ->
             val keeperChapters = getChapters.await(keeper.id)
-            val byNumber = keeperChapters.filter { it.chapterNumber >= 0 }.groupBy { it.chapterNumber }
-            val updates = mutableMapOf<Long, ChapterUpdate>()
-            others.forEach { other ->
-                getChapters.await(other.id).forEach { chapter ->
-                    if (!chapter.read && !chapter.bookmark) return@forEach
-                    byNumber[chapter.chapterNumber]?.forEach { target ->
-                        val existing = updates[target.id] ?: ChapterUpdate(id = target.id)
-                        updates[target.id] = existing.copy(
-                            read = if (chapter.read && !target.read) true else existing.read,
-                            bookmark = if (chapter.bookmark && !target.bookmark) true else existing.bookmark,
-                        )
-                    }
-                }
-            }
-            if (updates.isNotEmpty()) updateChapter.awaitAll(updates.values.toList())
 
             val categories = (keeper.categories + others.flatMap { it.categories }).filter { it != 0L }.distinct()
             if (categories.isNotEmpty()) setCategories.await(keeper.id, categories)
 
             EggikuAchievements.bump(EggikuAchievements.COUNT_MERGES)
             others.forEach { other ->
-                EggikuRatings.move(other.id, keeper.id)
-                EggikuTags.move(other.id, keeper.id)
-                EggikuShelves.move(other.id, keeper.id)
+                // Reading time, dates and pages come along too, not just read marks
+                val otherChapters = getChapters.await(other.id)
+                updateChapter.awaitAll(EggikuSeriesMove.progress(from = otherChapters, to = getChapters.await(keeper.id)))
+                Injekt.get<UpsertHistory>().awaitAll(
+                    EggikuSeriesMove.history(
+                        from = otherChapters,
+                        to = keeperChapters,
+                        history = Injekt.get<GetHistory>().await(other.id).associateBy { it.chapterId },
+                    ),
+                )
+                EggikuSeriesMove.extras(other.id, keeper.id)
                 if (updateManga.awaitUpdateFavorite(other.id, false)) {
                     removedCount++
                     removedIds += other.id

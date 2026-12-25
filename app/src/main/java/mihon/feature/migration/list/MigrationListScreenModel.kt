@@ -362,6 +362,7 @@ class MigrationListScreenModel(
             var moved = 0
             var notFound = 0
             var heldBack = 0
+            var failed = 0
             EggikuMigrationSmarts.offsetsApplied.set(0)
             // KMK <--
             try {
@@ -380,7 +381,7 @@ class MigrationListScreenModel(
                             }
                         }
                         if (target != null) {
-                            migrateManga(
+                            val done = migrateManga(
                                 current = manga.manga,
                                 target = target,
                                 replace = replace,
@@ -389,7 +390,7 @@ class MigrationListScreenModel(
                                 // SY <--
                             )
                             // KMK -->
-                            moved++
+                            if (done) moved++ else failed++
                         } else if (!manga.eggikuHeldBack()) {
                             notFound++
                             // KMK <--
@@ -409,6 +410,7 @@ class MigrationListScreenModel(
                     val app = Injekt.get<Application>()
                     val report = buildString {
                         append(app.stringResource(KMR.strings.migration_report, moved, notFound))
+                        if (failed > 0) append(" ").append(app.stringResource(KMR.strings.eggiku_migration_failed_count, failed))
                         if (heldBack > 0) append(" ").append(app.stringResource(KMR.strings.eggiku_migration_held_back, heldBack))
                         val lined = EggikuMigrationSmarts.offsetsApplied.get()
                         if (lined > 0) append(" ").append(app.stringResource(KMR.strings.eggiku_migration_lined_up, lined))
@@ -440,7 +442,14 @@ class MigrationListScreenModel(
         screenModelScope.launchIO {
             val manga = items.find { it.manga.id == mangaId } ?: return@launchIO
             val target = (manga.searchResult.value as? SearchResult.Success)?.manga ?: return@launchIO
-            migrateManga(current = manga.manga, target = target, replace = replace)
+            val done = migrateManga(current = manga.manga, target = target, replace = replace)
+            // KMK -->
+            // It stays on the list when it didn't work, so you can try again
+            if (!done) {
+                withUIContext { Injekt.get<Application>().toast(KMR.strings.eggiku_migration_failed, Toast.LENGTH_LONG) }
+                return@launchIO
+            }
+            // KMK <--
 
             removeManga(mangaId)
         }
