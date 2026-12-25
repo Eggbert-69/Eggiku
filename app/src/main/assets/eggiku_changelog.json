@@ -1,5 +1,17 @@
 [
   {
+    "build": 100,
+    "date": "2026-12-25",
+    "changes": [
+      "Tracking is redesigned: chapters go up and down with a tap, statuses are one tap, and +1 on all updates every tracker",
+      "Slide to score, and send the same score to every tracker if you want",
+      "Set a start or finish date from the first or last chapter you read",
+      "Adding a tracker shows the best match first and why it fits",
+      "New look for Edit tags, source groups and lock times. Tags can be dragged, and sources are picked right in the group",
+      "Lock times that run past midnight now work"
+    ]
+  },
+  {
     "build": 99,
     "date": "2026-12-25",
     "changes": [

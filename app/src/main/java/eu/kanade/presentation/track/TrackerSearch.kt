@@ -79,6 +79,7 @@ import tachiyomi.presentation.core.components.material.glassLite
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.slideIn
 import tachiyomi.presentation.core.components.material.slideOut
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.screens.LoadingScreen
@@ -301,7 +302,7 @@ private fun SearchResultItem(
                     // Trackers write dates in all sorts of ways; the year is the part that matters here
                     Regex("""\d{4}""").find(trackSearch.start_date)?.value,
                     status.ifBlank { null }.takeIf { big },
-                    stringResource(KMR.strings.track_chapter_count, trackSearch.total_chapters.toInt()).takeIf { trackSearch.total_chapters > 0 },
+                    trackSearch.total_chapters.toInt().takeIf { it > 0 }?.let { pluralStringResource(KMR.plurals.track_chapter_count, it, it) },
                     "★ ${trackSearch.score}".takeIf { big && trackSearch.score > 0 },
                 )
                 if (facts.isNotEmpty()) {

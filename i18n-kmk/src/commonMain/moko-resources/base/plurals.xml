@@ -148,6 +148,10 @@
         <item quantity="one">Next episode in %d second</item>
         <item quantity="other">Next episode in %d seconds</item>
     </plurals>
+    <plurals name="track_chapter_count">
+        <item quantity="one">%d chapter</item>
+        <item quantity="other">%d chapters</item>
+    </plurals>
     <plurals name="tags_series">
         <item quantity="one">%d series</item>
         <item quantity="other">%d series</item>

@@ -42,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -318,8 +319,18 @@ private fun TrackerCard(
         }
 
         val statuses = remember(tracker) { tracker.getStatusList() }
+        val pills = rememberLazyListState(initialFirstVisibleItemIndex = statuses.indexOf(status).coerceAtLeast(0))
+        // One picked at the edge comes all the way in, with the one before it still in view
+        LaunchedEffect(status) {
+            val index = statuses.indexOf(status)
+            val room = pills.layoutInfo
+            val pill = room.visibleItemsInfo.firstOrNull { it.index == index }
+            if (pill != null && pill.offset + pill.size > room.viewportEndOffset - room.afterContentPadding) {
+                pills.animateScrollToItem((index - 1).coerceAtLeast(0))
+            }
+        }
         LazyRow(
-            state = rememberLazyListState(initialFirstVisibleItemIndex = statuses.indexOf(status).coerceAtLeast(0)),
+            state = pills,
             contentPadding = PaddingValues(horizontal = 14.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {

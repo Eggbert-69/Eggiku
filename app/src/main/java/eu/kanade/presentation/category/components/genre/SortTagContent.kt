@@ -2,6 +2,7 @@ package eu.kanade.presentation.category.components.genre
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -84,7 +85,7 @@ internal fun SmallPageHint(text: String) {
         text,
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.widthIn(max = 720.dp).padding(horizontal = 4.dp, vertical = 4.dp),
+        modifier = Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp),
     )
 }
 // KMK <--

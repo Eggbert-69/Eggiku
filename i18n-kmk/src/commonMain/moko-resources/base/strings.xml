@@ -3039,7 +3039,6 @@
     <string name="track_same_title">Same title</string>
     <string name="track_same_author">Same author</string>
     <string name="track_chapters_fit">Chapter count fits</string>
-    <string name="track_chapter_count">%1$d chapters</string>
     <string name="track_this_one">Track this one</string>
     <string name="tags_hint">Series with the top tag come first when you sort by tag. Drag to reorder.</string>
     <string name="tags_move_up">Move up</string>
