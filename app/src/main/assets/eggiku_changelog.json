@@ -1,5 +1,24 @@
 [
   {
+    "build": 99,
+    "date": "2026-12-25",
+    "changes": [
+      "Sync and backups keep the right progress, ratings, tags and categories",
+      "Moving a series to another source brings its progress, reading time, rating and lists along",
+      "Background moves carry on after Android stops them, and show which ones failed",
+      "Folding or unfolding keeps your exact place in long strips, and auto-scroll keeps going",
+      "Raw translation is better at spotting the language, and redoes rough chapters with Gemini later",
+      "Total reading time no longer counts moved series twice",
+      "The weekly recap and nightly reminder come on time",
+      "Long titles no longer squash the Resume button",
+      "Drag the timeline in EggFlix to see a picture of that spot, if your server makes them",
+      "Pick the size and look of subtitles in EggFlix",
+      "EggFlix can keep the next episodes downloaded and delete watched ones. Turn it on in EggFlix settings",
+      "Watch stats are in EggFlix settings",
+      "Watching a download without a connection keeps your spot and tells the server later"
+    ]
+  },
+  {
     "build": 98,
     "date": "2026-12-24",
     "changes": [

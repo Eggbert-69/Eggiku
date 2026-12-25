@@ -99,7 +99,9 @@ class EggikuStatsWorker(context: Context, params: WorkerParameters) : CoroutineW
         val today = EggikuReadingLog.today()
         val streak = EggikuReadingLog.streak(log, today)
 
-        if (EggikuReadingLog.nightlyReminder().get() && streak.current > 0 && !streak.readToday) {
+        // Android can hold this run back past midnight, and that's no time to say today hasn't counted yet
+        val evening = LocalDateTime.now().hour >= 17
+        if (evening && EggikuReadingLog.nightlyReminder().get() && streak.current > 0 && !streak.readToday) {
             applicationContext.notify(ID_REMINDER, Notifications.CHANNEL_COMMON) {
                 setSmallIcon(R.drawable.ic_komikku)
                 setColor(EggikuNotify.color(applicationContext))
