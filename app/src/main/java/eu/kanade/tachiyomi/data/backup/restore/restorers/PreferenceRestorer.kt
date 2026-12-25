@@ -80,6 +80,8 @@ class PreferenceRestorer(
             // KMK -->
             // Without the backup's categories there's no telling which ones these mean, so keep this phone's
             if (backupCategories == null && remap.handles(key)) return@forEach
+            // These remember series by number; EggikuSeriesNumbers brings them over once the series are back
+            if (EggikuSeriesNumbers.handles(key)) return@forEach
             // KMK <--
             try {
                 when (value) {
@@ -108,7 +110,7 @@ class PreferenceRestorer(
                     is StringPreferenceValue -> {
                         if (prefs[key] is String?) {
                             preferenceStore.getString(key).set(
-                                /* KMK --> */ if (remap.handles(key)) remap.colors(value.value) else /* KMK <-- */ value.value,
+                                /* KMK --> */ if (remap.handles(key)) remap.text(key, value.value) else /* KMK <-- */ value.value,
                             )
                         }
                     }

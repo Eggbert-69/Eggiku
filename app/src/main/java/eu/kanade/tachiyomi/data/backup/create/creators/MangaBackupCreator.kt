@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.data.backup.models.backupMergedMangaReferenceMapper
 import eu.kanade.tachiyomi.data.backup.models.backupTrackMapper
 import eu.kanade.tachiyomi.data.music.EggikuMusicPreferences
 import eu.kanade.tachiyomi.data.rating.EggikuRatings
+import eu.kanade.tachiyomi.data.shelves.EggikuShelves
 import eu.kanade.tachiyomi.data.sync.EggikuCategoryStamps
 import eu.kanade.tachiyomi.data.tags.EggikuTags
 import eu.kanade.tachiyomi.source.online.MetadataSource
@@ -19,6 +20,7 @@ import exh.source.getMainSource
 import tachiyomi.data.DatabaseHandler
 import tachiyomi.data.MemoColumnAdapter
 import tachiyomi.domain.category.interactor.GetCategories
+import tachiyomi.domain.chapter.interactor.GetChaptersByMangaId
 import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.manga.interactor.GetCustomMangaInfo
 import tachiyomi.domain.manga.interactor.GetFlatMetadataById
@@ -32,6 +34,9 @@ class MangaBackupCreator(
     private val handler: DatabaseHandler = Injekt.get(),
     private val getCategories: GetCategories = Injekt.get(),
     private val getHistory: GetHistory = Injekt.get(),
+    // KMK -->
+    private val getChaptersByMangaId: GetChaptersByMangaId = Injekt.get(),
+    // KMK <--
     // SY -->
     private val sourceManager: SourceManager = Injekt.get(),
     private val getCustomMangaInfo: GetCustomMangaInfo = Injekt.get(),
@@ -64,6 +69,12 @@ class MangaBackupCreator(
         mangaObject.eggikuRating = EggikuRatings.get(manga.id)
         mangaObject.eggikuTags = EggikuTags.assignments()[manga.id].orEmpty()
         mangaObject.eggikuCategoriesChangedAt = EggikuCategoryStamps.get(manga.id)
+        mangaObject.eggikuId = manga.id
+        val reread = EggikuShelves.store().rereads[manga.id]?.takeIf { it.active && it.snapshot.isNotEmpty() }
+        if (reread != null) {
+            val before = reread.snapshot.toSet()
+            mangaObject.eggikuRereadChapters = getChaptersByMangaId.await(manga.id).filter { it.id in before }.map { it.url }
+        }
         // KMK <--
 
         // SY -->

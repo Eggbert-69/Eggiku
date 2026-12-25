@@ -204,7 +204,9 @@ object EggikuSmart {
 
     fun rules(): List<Rule> = parse(rulesPref().get())
 
-    fun save(rules: List<Rule>) = rulesPref().set(json.encodeToString(rules))
+    fun write(rules: List<Rule>): String = json.encodeToString(rules)
+
+    fun save(rules: List<Rule>) = rulesPref().set(write(rules))
 
     private fun days(n: Long) = TimeUnit.DAYS.toMillis(n)
 

@@ -125,6 +125,32 @@ object EggikuShelves {
 
     fun store(): Store = parse(pref().get())
 
+    /**
+     * The same lists for a phone where every series has a different number ([ids]: old to new).
+     * Series that aren't on this phone are left out. Rereads get their chapters back separately.
+     */
+    fun moved(raw: String, ids: Map<Long, Long>): String {
+        fun <T> Map<Long, T>.move() = mapNotNull { (id, value) -> ids[id]?.let { it to value } }.toMap()
+        fun Set<Long>.move() = mapNotNullTo(mutableSetOf()) { ids[it] }
+        val old = parse(raw)
+        return json.encodeToString(
+            old.copy(
+                dropped = old.dropped.move(),
+                waiting = old.waiting.move(),
+                rereads = old.rereads.move().mapValues { (_, reread) -> reread.copy(snapshot = emptyList()) },
+                links = old.links.mapNotNull { link ->
+                    val from = ids[link.from] ?: return@mapNotNull null
+                    val to = ids[link.to] ?: return@mapNotNull null
+                    link.copy(from = from, to = to)
+                },
+                found = old.found.mapNotNull { found -> ids[found.parentId]?.let { found.copy(parentId = it) } },
+                announced = old.announced.move(),
+                nudged = old.nudged.move(),
+                missing = old.missing.move(),
+            ),
+        )
+    }
+
     fun update(block: (Store) -> Store) = synchronized(lock) {
         pref().set(json.encodeToString(block(store())))
     }

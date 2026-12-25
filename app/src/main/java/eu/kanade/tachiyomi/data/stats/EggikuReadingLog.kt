@@ -104,6 +104,17 @@ object EggikuReadingLog {
         return loaded
     }
 
+    /** The same log for a phone where every series has a different number ([ids]: old to new). Daily totals stay as they are. */
+    fun moved(raw: String, ids: Map<Long, Long>): String {
+        fun Map<Long, Int>.move() = mapNotNull { (id, count) -> ids[id]?.let { it to count } }
+            .groupBy({ it.first }, { it.second }).mapValues { it.value.sum() }
+        val days = json.decodeFromString(logSerializer, raw)
+        return json.encodeToString(
+            logSerializer,
+            days.mapValues { (_, day) -> day.copy(series = day.series.move(), seriesZooms = day.seriesZooms.move()) },
+        )
+    }
+
     fun today(now: LocalDateTime = LocalDateTime.now(), startHour: Int = dayStartHour().get()): LocalDate =
         now.minusHours(startHour.toLong()).toLocalDate()
 

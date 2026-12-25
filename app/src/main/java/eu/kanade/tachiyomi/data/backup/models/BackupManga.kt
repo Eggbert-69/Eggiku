@@ -73,6 +73,12 @@ class BackupManga(
 
     // Eggiku: when this series' categories were last changed (Fold sync keeps the newest)
     @ProtoNumber(1104) var eggikuCategoriesChangedAt: Long = 0,
+
+    // Eggiku: this series' number on the phone that made the backup, so lists that use it can be moved over
+    @ProtoNumber(1105) var eggikuId: Long = 0,
+
+    // Eggiku: chapters that were read before the reread you're in the middle of (their urls)
+    @ProtoNumber(1106) var eggikuRereadChapters: List<String> = emptyList(),
     // KMK <--
 
 ) {

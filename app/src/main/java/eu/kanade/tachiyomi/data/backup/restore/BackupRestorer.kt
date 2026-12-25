@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BackupSavedSearch
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
 import eu.kanade.tachiyomi.data.backup.restore.restorers.CategoriesRestorer
+import eu.kanade.tachiyomi.data.backup.restore.restorers.EggikuSeriesNumbers
 import eu.kanade.tachiyomi.data.backup.restore.restorers.ExtensionStoreRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.FeedRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaRestorer
@@ -143,6 +144,10 @@ class BackupRestorer(
         }
 
         // KMK -->
+        // Fold sync leaves these alone: each phone keeps its own lists, and ratings, tags and playlists go with each series
+        if (options.appSettings && !isSync) {
+            EggikuSeriesNumbers.restore(backup.backupPreferences, backup.backupManga)
+        }
         // After repos and settings are back, so the repos can be searched and the installer setting sticks
         if (options.reinstallExtensions && !isSync) {
             reinstallExtensions(backup)

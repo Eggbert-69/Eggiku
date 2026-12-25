@@ -232,6 +232,10 @@ class MangaRestorer(
     }
 
     private fun updateChapterBasedOnSyncState(chapter: Chapter, dbChapter: Chapter): Chapter {
+        // KMK -->
+        // Read on this phone while the sync was running: that's newer than what's being restored
+        if (isSync && dbChapter.version > chapter.version) return dbChapter
+        // KMK <--
         return if (isSync) {
             chapter.copy(
                 id = dbChapter.id,

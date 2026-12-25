@@ -5,11 +5,14 @@ import eu.kanade.domain.sync.SyncPreferences
 import eu.kanade.tachiyomi.data.backup.models.Backup
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupChapter
+import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
 import eu.kanade.tachiyomi.data.backup.models.BackupSavedSearch
 import eu.kanade.tachiyomi.data.backup.models.BackupSource
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
+import eu.kanade.tachiyomi.data.backup.restore.restorers.EggikuCategoryRemap
+import eu.kanade.tachiyomi.data.backup.restore.restorers.EggikuSeriesNumbers
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import logcat.LogPriority
@@ -49,8 +52,22 @@ abstract class SyncService(
 
         val mergedSourcesList =
             mergeSourcesLists(localSyncData.backup?.backupSources, remoteSyncData.backup?.backupSources)
+        // KMK -->
+        // Settings that name categories by number: both phones' numbers become the merged list's first
+        fun settingsOf(backup: Backup?): List<BackupPreference>? {
+            val merged = mergedCategoriesList.associateBy { it.name }
+            val numbers = backup?.backupCategories.orEmpty()
+                .mapNotNull { category -> merged[category.name]?.let { category.id.toString() to it.id.toString() } }
+                .toMap()
+            val remap = EggikuCategoryRemap(numbers)
+            return backup?.backupPreferences
+                // Lists that remember series by number stay on their own phone
+                ?.filterNot { EggikuSeriesNumbers.handles(it.key) }
+                ?.map(remap::setting)
+        }
         val mergedPreferencesList =
-            mergePreferencesLists(localSyncData.backup?.backupPreferences, remoteSyncData.backup?.backupPreferences)
+            mergePreferencesLists(settingsOf(localSyncData.backup), settingsOf(remoteSyncData.backup))
+        // KMK <--
         val mergedSourcePreferencesList = mergeSourcePreferencesLists(
             localSyncData.backup?.backupSourcePreferences,
             remoteSyncData.backup?.backupSourcePreferences,
@@ -74,6 +91,15 @@ abstract class SyncService(
             // SY -->
             backupSavedSearches = mergedSavedSearchesList,
             // SY <--
+
+            // KMK -->
+            // These used to be left out, which wiped them from the sync file. A phone that has none takes the
+            // file's; otherwise each phone keeps its own, so a repo or feed you removed doesn't come back.
+            backupExtensionStores = localSyncData.backup?.backupExtensionStores.orEmpty()
+                .ifEmpty { remoteSyncData.backup?.backupExtensionStores.orEmpty() },
+            backupFeeds = localSyncData.backup?.backupFeeds.orEmpty()
+                .ifEmpty { remoteSyncData.backup?.backupFeeds.orEmpty() },
+            // KMK <--
         )
 
         // Create the merged SData object
@@ -108,13 +134,24 @@ abstract class SyncService(
             "Starting merge. Local list size: ${localMangaListSafe.size}, Remote list size: ${remoteMangaListSafe.size}"
         }
 
-        fun mangaCompositeKey(manga: BackupManga): String {
-            return "${manga.source}|${manga.url}|${manga.title.lowercase().trim()}|${manga.author?.lowercase()?.trim()}"
+        // KMK -->
+        // A series is its source and address, nothing else. The title and author used to count too, so a series the
+        // source renamed became two: the up-to-date one and an old copy, and restoring the old copy last undid your
+        // progress. Copies left in a sync file by that are put back together here.
+        fun mangaCompositeKey(manga: BackupManga): String = "${manga.source}|${manga.url}"
+
+        fun List<BackupManga>.oneEach(): Map<String, BackupManga> = groupBy { mangaCompositeKey(it) }.mapValues { (_, copies) ->
+            copies.sortedWith(compareByDescending<BackupManga> { it.version }.thenByDescending { it.lastModifiedAt })
+                .reduce { newest, older ->
+                    newest.chapters = mergeChapters(newest.chapters, older.chapters)
+                    newest.addMissingFrom(older)
+                    newest
+                }
         }
 
-        // Create maps using composite keys
-        val localMangaMap = localMangaListSafe.associateBy { mangaCompositeKey(it) }
-        val remoteMangaMap = remoteMangaListSafe.associateBy { mangaCompositeKey(it) }
+        val localMangaMap = localMangaListSafe.oneEach()
+        val remoteMangaMap = remoteMangaListSafe.oneEach()
+        // KMK <--
 
         val localCategoriesMapByOrder = localCategories.associateBy { it.order }
         val remoteCategoriesMapByOrder = remoteCategories.associateBy { it.order }
@@ -176,6 +213,7 @@ abstract class SyncService(
                         local.chapters = mergeChapters(local.chapters, remote.chapters)
                         // KMK -->
                         pickCategories(local, local, remote)
+                        local.addMissingFrom(remote)
                         // KMK <--
                         local
                     } else {
@@ -185,6 +223,7 @@ abstract class SyncService(
                         remote.chapters = mergeChapters(local.chapters, remote.chapters)
                         // KMK -->
                         pickCategories(remote, local, remote)
+                        remote.addMissingFrom(local)
                         // KMK <--
                         remote
                     }
@@ -204,7 +243,30 @@ abstract class SyncService(
         return mergedList
     }
 
-/**
+    // KMK -->
+    /**
+     * What the losing copy knows and the winning one doesn't: reading history and time from the other phone,
+     * trackers, and your own rating, tags and playlist (changing those doesn't count as a newer version).
+     */
+    private fun BackupManga.addMissingFrom(other: BackupManga) {
+        history = (history + other.history).groupBy { it.url }.map { (url, entries) ->
+            BackupHistory(url, entries.maxOf { it.lastRead }, entries.maxOf { it.readDuration })
+        }
+        val theirs = other.tracking.associateBy { it.syncId }
+        tracking = tracking.map { track ->
+            val read = theirs[track.syncId]?.takeIf { it.mediaId == track.mediaId }?.lastChapterRead ?: 0F
+            if (read > track.lastChapterRead) track.copy(lastChapterRead = read) else track
+        } + other.tracking.filter { track -> tracking.none { it.syncId == track.syncId } }
+        if (eggikuRating == 0) eggikuRating = other.eggikuRating
+        if (eggikuTags.isEmpty()) eggikuTags = other.eggikuTags
+        if (eggikuPlaylist.isNullOrBlank()) {
+            eggikuPlaylist = other.eggikuPlaylist
+            eggikuPlaylistAutoStart = other.eggikuPlaylistAutoStart
+        }
+    }
+    // KMK <--
+
+    /**
      * Merges two lists of BackupChapter objects, selecting the most recent chapter based on the lastModifiedAt value.
      * If lastModifiedAt is null for a chapter, it treats that chapter as the oldest possible for comparison purposes.
      * This function is designed to reconcile local and remote chapter lists, ensuring the most up-to-date chapter is retained.
@@ -227,12 +289,15 @@ abstract class SyncService(
     ): List<BackupChapter> {
         val logTag = "MergeChapters"
 
-        fun chapterCompositeKey(chapter: BackupChapter): String {
-            return "${chapter.url}|${chapter.name}|${chapter.chapterNumber}"
+        // KMK -->
+        // Same as for series: a renamed or renumbered chapter is still that chapter
+        fun List<BackupChapter>.oneEach(): Map<String, BackupChapter> = groupBy { it.url }.mapValues { (_, copies) ->
+            copies.maxWith(compareBy<BackupChapter> { it.version }.thenBy { it.lastModifiedAt })
         }
 
-        val localChapterMap = localChapters.associateBy { chapterCompositeKey(it) }
-        val remoteChapterMap = remoteChapters.associateBy { chapterCompositeKey(it) }
+        val localChapterMap = localChapters.oneEach()
+        val remoteChapterMap = remoteChapters.oneEach()
+        // KMK <--
 
         logcat(LogPriority.DEBUG, logTag) {
             "Starting chapter merge. Local chapters: ${localChapters.size}, Remote chapters: ${remoteChapters.size}"
@@ -268,6 +333,14 @@ abstract class SyncService(
                     } else {
                         remoteChapter
                     }
+                    // KMK -->
+                    // Changed the same number of times on both phones: nobody's is newer, so keep the further progress
+                    if (localChapter.version == remoteChapter.version) {
+                        chosenChapter.bookmark = localChapter.bookmark || remoteChapter.bookmark
+                        chosenChapter.lastPageRead = maxOf(localChapter.lastPageRead, remoteChapter.lastPageRead)
+                        chosenChapter.read = localChapter.read || remoteChapter.read
+                    }
+                    // KMK <--
                     logcat(LogPriority.DEBUG, logTag) {
                         "Merging chapter: ${chosenChapter.name}. Chosen version from: ${
                             if (localChapter.version >= remoteChapter.version) "Local" else "Remote"
@@ -330,7 +403,21 @@ abstract class SyncService(
             }
         }
 
-        return mergedCategoriesMap.values.toList()
+        // KMK -->
+        // Two phones can give two different categories the same place and number, and series find their category by
+        // its place, so they could end up in the wrong one. Everything gets its own here.
+        return mergedCategoriesMap.values
+            .sortedWith(compareBy({ it.order }, { it.name !in localCategoriesMap }, { it.name }))
+            .mapIndexed { index, category ->
+                BackupCategory(
+                    name = category.name,
+                    order = index.toLong(),
+                    id = index + 1L,
+                    flags = category.flags,
+                    hidden = category.hidden,
+                )
+            }
+        // KMK <--
     }
 
     private fun mergeSourcesLists(
@@ -367,8 +454,8 @@ abstract class SyncService(
                     remoteSource
                 }
                 else -> {
-                    logcat(LogPriority.DEBUG, logTag) { "Remote and local is not empty: $sourceId. Skipping." }
-                    null
+                    logcat(LogPriority.DEBUG, logTag) { "Remote and local is not empty: $sourceId. Using local." }
+                    /* KMK --> */ localSource /* KMK <-- */
                 }
             }
         }
@@ -533,10 +620,11 @@ abstract class SyncService(
                 }
 
                 else -> {
-                    logcat(LogPriority.DEBUG, logTag) {
-                        "No saved search found for composite key: $compositeKey. Skipping."
-                    }
-                    null
+                    // KMK -->
+                    // On both: keep it. Leaving it out dropped it from the sync file
+                    logcat(LogPriority.DEBUG, logTag) { "On both: ${localSearch?.name}." }
+                    localSearch
+                    // KMK <--
                 }
             }
         }

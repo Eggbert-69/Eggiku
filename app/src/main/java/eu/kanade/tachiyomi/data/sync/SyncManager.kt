@@ -11,11 +11,13 @@ import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.backup.restore.RestoreOptions
 import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaRestorer
+import eu.kanade.tachiyomi.data.rating.EggikuRatings
 import eu.kanade.tachiyomi.data.sync.service.EggikuDriveFileSyncService
 import eu.kanade.tachiyomi.data.sync.service.GoogleDriveSyncService
 import eu.kanade.tachiyomi.data.sync.service.SyncData
 import eu.kanade.tachiyomi.data.sync.service.SyncYomiSyncService
 import eu.kanade.tachiyomi.data.sync.service.WebDavSyncService
+import eu.kanade.tachiyomi.data.tags.EggikuTags
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.protobuf.ProtoBuf
 import logcat.LogPriority
@@ -25,6 +27,7 @@ import tachiyomi.data.Chapters
 import tachiyomi.data.DatabaseHandler
 import tachiyomi.data.manga.MangaMapper.mapManga
 import tachiyomi.domain.category.interactor.GetCategories
+import tachiyomi.domain.history.interactor.GetHistory
 import tachiyomi.domain.manga.model.Manga
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -48,6 +51,9 @@ class SyncManager(
         ignoreUnknownKeys = true
     },
     private val getCategories: GetCategories = Injekt.get(),
+    // KMK -->
+    private val getHistory: GetHistory = Injekt.get(),
+    // KMK <--
 ) {
     private val backupCreator: BackupCreator = BackupCreator(context, false)
     private val notifier: SyncNotifier = SyncNotifier(context)
@@ -211,8 +217,13 @@ class SyncManager(
             // KMK <--
         )
 
+        // KMK -->
+        // A category you made on the other phone counts as news too, even with nothing in it yet
+        val myCategories = getCategories.await().map { it.name }.toSet()
+        val newCategories = remoteBackup.backupCategories.any { it.name !in myCategories }
+        // KMK <--
         // It's local sync no need to restore data. (just update remote data)
-        if (filteredFavorites.isEmpty()) {
+        if (filteredFavorites.isEmpty() /* KMK --> */ && !newCategories /* KMK <-- */) {
             // update the sync timestamp
             syncPreferences.lastSyncTimestamp().set(Date().time)
             notifier.showSyncSuccess("Sync completed successfully")
@@ -267,7 +278,15 @@ class SyncManager(
         return handler.awaitList { mangasQueries.getMangasWithFavoriteTimestamp(::mapManga) }
     }
 
-    private suspend fun isMangaDifferent(localManga: Manga, remoteManga: BackupManga): Boolean {
+    private suspend fun isMangaDifferent(
+        localManga: Manga,
+        remoteManga: BackupManga,
+        // KMK -->
+        categoryNames: Map<Long, String>,
+        myRating: Int,
+        myTags: List<String>,
+        // KMK <--
+    ): Boolean {
         val localChapters = handler.await {
             chaptersQueries.getChaptersByMangaId(
                 localManga.id,
@@ -278,7 +297,7 @@ class SyncManager(
                 // KMK <--
             ).executeAsList()
         }
-        val localCategories = getCategories.await(localManga.id).map { it.order }
+        val localCategories = getCategories.await(localManga.id)/* KMK --> */.map { it.name } /* KMK <-- */
 
         if (areChaptersDifferent(localChapters, remoteManga.chapters)) {
             return true
@@ -288,9 +307,24 @@ class SyncManager(
             return true
         }
 
-        if (localCategories.toSet() != remoteManga.categories.toSet()) {
+        // KMK -->
+        // By name: the merged list has its own order, which needn't be this phone's
+        if (localCategories.toSet() != remoteManga.categories.mapNotNull { categoryNames[it] }.toSet()) {
             return true
         }
+
+        // Reading time, ratings and tags don't change the version, so look at them too
+        if (remoteManga.eggikuRating != 0 && remoteManga.eggikuRating != myRating) return true
+        if (remoteManga.eggikuTags.any { it !in myTags }) return true
+        val localHistory = getHistory.await(localManga.id).associateBy { it.chapterId }
+        val chapterIds = localChapters.associate { it.url to it._id }
+        val newHistory = remoteManga.history.any { remote ->
+            val id = chapterIds[remote.url] ?: return@any false
+            val local = localHistory[id]
+            remote.lastRead > (local?.readAt?.time ?: 0L) || remote.readDuration > (local?.readDuration ?: 0L)
+        }
+        if (newHistory) return true
+        // KMK <--
 
         return false
     }
@@ -310,6 +344,14 @@ class SyncManager(
             if (remoteChapter == null || localChapter.version != remoteChapter.version) {
                 return true
             }
+            // KMK -->
+            // Same number of changes on both phones, but not the same ones
+            if (localChapter.read != remoteChapter.read || localChapter.bookmark != remoteChapter.bookmark ||
+                localChapter.last_page_read != remoteChapter.lastPageRead
+            ) {
+                return true
+            }
+            // KMK <--
         }
 
         return false
@@ -329,19 +371,32 @@ class SyncManager(
 
         val elapsedTimeMillis = measureTimeMillis {
             val databaseManga = getAllMangaFromDB()
-            val localMangaMap = databaseManga.associateBy {
-                Triple(it.source, it.url, it.title)
-            }
+            // KMK -->
+            // Without the title: a renamed series is still the same one
+            val localMangaMap = databaseManga.associateBy { it.source to it.url }
+            val categoryNames = backup.backupCategories.associate { it.order to it.name }
+            val ratings = EggikuRatings.all()
+            val tags = EggikuTags.assignments()
+            // KMK <--
 
             logcat(LogPriority.DEBUG, logTag) { "Starting to filter favorites and non-favorites from backup data." }
 
             backup.backupManga.forEach { remoteManga ->
-                val compositeKey = Triple(remoteManga.source, remoteManga.url, remoteManga.title)
+                val compositeKey = /* KMK --> */ remoteManga.source to remoteManga.url /* KMK <-- */
                 val localManga = localMangaMap[compositeKey]
                 when {
                     // Checks if the manga is in favorites and needs updating or adding
                     remoteManga.favorite -> {
-                        if (localManga == null || isMangaDifferent(localManga, remoteManga)) {
+                        // KMK -->
+                        val different = localManga == null || isMangaDifferent(
+                            localManga,
+                            remoteManga,
+                            categoryNames,
+                            ratings[localManga.id] ?: 0,
+                            tags[localManga.id].orEmpty(),
+                        )
+                        // KMK <--
+                        if (different) {
                             logcat(LogPriority.DEBUG, logTag) { "Adding to favorites: ${remoteManga.title}" }
                             favorites.add(remoteManga)
                         } else {
@@ -374,10 +429,12 @@ class SyncManager(
     private suspend fun updateNonFavorites(nonFavorites: List<BackupManga>) {
         val localMangaList = getAllMangaFromDB()
 
-        val localMangaMap = localMangaList.associateBy { Triple(it.source, it.url, it.title) }
+        val localMangaMap = localMangaList.associateBy {
+            /* KMK --> */ it.source to it.url /* KMK <-- */
+        }
 
         nonFavorites.forEach { nonFavorite ->
-            val key = Triple(nonFavorite.source, nonFavorite.url, nonFavorite.title)
+            val key = /* KMK --> */ nonFavorite.source to nonFavorite.url /* KMK <-- */
             localMangaMap[key]?.let { localManga ->
                 if (localManga.favorite != nonFavorite.favorite) {
                     val updatedManga = localManga.copy(favorite = nonFavorite.favorite)
