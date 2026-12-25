@@ -2,6 +2,7 @@ package eu.kanade.presentation.watch
 
 import android.app.Activity
 import android.content.pm.ActivityInfo
+import android.util.TypedValue
 import android.view.ViewGroup
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
@@ -9,6 +10,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animate
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
@@ -39,6 +41,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -47,6 +50,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.filled.FormatSize
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.MoreHoriz
@@ -85,6 +89,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -95,6 +100,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
@@ -110,9 +116,11 @@ import androidx.media3.common.Player
 import androidx.media3.common.TrackSelectionOverride
 import androidx.media3.common.Tracks
 import androidx.media3.common.VideoSize
+import androidx.media3.common.text.Cue
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.AspectRatioFrameLayout
 import androidx.media3.ui.PlayerView
+import androidx.media3.ui.SubtitleView
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPreferences
 import eu.kanade.tachiyomi.data.watch.EggikuWatchStreams
@@ -129,6 +137,7 @@ import uy.kohesive.injekt.api.get
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import tachiyomi.presentation.core.util.collectAsState as collectPrefAsState
 
 // KMK -->
 
@@ -184,6 +193,11 @@ fun EggikuWatchPlayerHost() {
         player.addListener(listener)
         onDispose { player.removeListener(listener) }
     }
+    // KMK -->
+    val preferences = remember { Injekt.get<EggikuWatchPreferences>() }
+    val subtitleSize by preferences.subtitleSize().collectPrefAsState()
+    val subtitleLook by preferences.subtitleLook().collectPrefAsState()
+    // KMK <--
     val aspect = videoSize.width * videoSize.pixelWidthHeightRatio / videoSize.height.coerceAtLeast(1)
     var corner by rememberSaveable { mutableIntStateOf(3) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
@@ -290,6 +304,9 @@ fun EggikuWatchPlayerHost() {
                 update = { view ->
                     if (view.player !== player) view.player = player
                     view.keepScreenOn = awake
+                    // KMK -->
+                    view.subtitleView?.let { EggikuSubtitleLook.of(subtitleLook).applyTo(it, subtitleSize) }
+                    // KMK <--
                     // Subtitles are too small to read in the mini player
                     view.subtitleView?.visibility = if (full) android.view.View.VISIBLE else android.view.View.GONE
                 },
@@ -461,6 +478,18 @@ private fun FullControls(player: Player) {
     fun touched() {
         lastTouch = System.currentTimeMillis()
     }
+    // KMK -->
+    // The sheet you're on is ready before you touch the timeline
+    val previews = current.previews
+    if (previews != null && visible) {
+        val sheet = previews.spot(tick.position).sheet
+        LaunchedEffect(previews, sheet) { loadPreviewSheet(context, previews, sheet) }
+    }
+    // Unfolded there's room for a bigger one
+    val previewWidth = if (LocalConfiguration.current.smallestScreenWidthDp >= 600) 300.dp else 208.dp
+    // The buttons in the middle make room for the picture
+    val middle by animateFloatAsState(if (seeking != null && previews != null) 0f else 1f, motion.tween(120), label = "playerMiddle")
+    // KMK <--
     // A finished video shows its controls instead of a black screen
     LaunchedEffect(tick.ended) { if (tick.ended) visible = true }
     LaunchedEffect(undoTo) {
@@ -593,7 +622,7 @@ private fun FullControls(player: Player) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(36.dp),
-                        modifier = Modifier.align(Alignment.Center),
+                        modifier = Modifier.align(Alignment.Center).graphicsLayer { alpha = middle },
                     ) {
                         IconButton(onClick = {
                             player.seekBack()
@@ -656,6 +685,9 @@ private fun FullControls(player: Player) {
                             undoTo = from.takeIf { abs(target - from) >= BIG_JUMP_MS }
                             touched()
                         },
+                        // KMK -->
+                        preview = previews?.let { sheets -> { moment -> WatchPreview(sheets, moment, width = previewWidth) } },
+                        // KMK <--
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         val position = seeking ?: tick.position
@@ -765,13 +797,16 @@ private fun FullControls(player: Player) {
                     onDismiss = close,
                 )
                 PlayerPage.SPEED -> SpeedPanel(slide, onBack = { panel = PlayerPage.MENU }, onDismiss = close)
+                // KMK -->
+                PlayerPage.SUBTITLES -> SubtitleLookPanel(slide, onBack = { panel = PlayerPage.MENU }, onDismiss = close)
+                // KMK <--
             }
         }
     }
 }
 
 /** What the ⋯ menu can show */
-private enum class PlayerPage { MENU, TRACKS, QUALITY, SPEED }
+private enum class PlayerPage { MENU, TRACKS, QUALITY, SPEED, SUBTITLES }
 
 /** Jumps at least this long offer a way back */
 private const val BIG_JUMP_MS = 30_000L
@@ -858,6 +893,10 @@ private fun PlayerPanel(
     onDismiss: () -> Unit,
     /** Back to the ⋯ menu, from one of its pages */
     onBack: (() -> Unit)? = null,
+    // KMK -->
+    /** Stays put above the part that scrolls */
+    pinned: @Composable ColumnScope.() -> Unit = {},
+    // KMK <--
     content: @Composable ColumnScope.() -> Unit,
 ) {
     BackHandler(onBack = onBack ?: onDismiss)
@@ -901,6 +940,9 @@ private fun PlayerPanel(
                     Icon(Icons.Filled.Close, stringResource(KMR.strings.watch_close), tint = PlayerLook.Text)
                 }
             }
+            // KMK -->
+            pinned()
+            // KMK <--
             Column(
                 Modifier
                     .weight(1f)
@@ -956,6 +998,12 @@ private fun OptionsPanel(activity: Activity?, slide: Modifier, onOpen: (PlayerPa
     val original = stringResource(KMR.strings.watch_quality_original)
     PlayerPanel(stringResource(KMR.strings.watch_options), slide, onDismiss) {
         MenuRow(Icons.Filled.Subtitles, stringResource(KMR.strings.watch_tracks)) { onOpen(PlayerPage.TRACKS) }
+        // KMK -->
+        val look by preferences.subtitleLook().collectPrefAsState()
+        MenuRow(Icons.Filled.FormatSize, stringResource(KMR.strings.watch_sub_title), stringResource(EggikuSubtitleLook.of(look).label)) {
+            onOpen(PlayerPage.SUBTITLES)
+        }
+        // KMK <--
         MenuRow(
             Icons.Filled.HighQuality,
             stringResource(KMR.strings.watch_quality),
@@ -1018,6 +1066,68 @@ private fun SpeedPanel(slide: Modifier, onBack: () -> Unit, onDismiss: () -> Uni
                 EggikuWatchPlayer.setSpeed(option)
                 onDismiss()
             }
+        }
+    }
+}
+
+/** Size and look of the subtitles, with a line to see it on. Stays open, so you can try a few. */
+@OptIn(UnstableApi::class)
+@Composable
+private fun SubtitleLookPanel(slide: Modifier, onBack: () -> Unit, onDismiss: () -> Unit) {
+    val preferences = remember { Injekt.get<EggikuWatchPreferences>() }
+    val size by preferences.subtitleSize().collectPrefAsState()
+    val look by preferences.subtitleLook().collectPrefAsState()
+    val current = EggikuSubtitleLook.of(look)
+    val sample = stringResource(KMR.strings.watch_sub_sample)
+    PlayerPanel(
+        stringResource(KMR.strings.watch_sub_title),
+        slide,
+        onDismiss,
+        onBack,
+        pinned = {
+            AndroidView(
+                factory = { SubtitleView(it) },
+                update = { view ->
+                    current.applyTo(view, size)
+                    view.setFixedTextSize(TypedValue.COMPLEX_UNIT_SP, 16f * EggikuSubtitleLook.phoneScale(view.context) * size / 100f)
+                    view.setCues(listOf(Cue.Builder().setText(sample).build()))
+                },
+                modifier = Modifier
+                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .fillMaxWidth()
+                    .height(84.dp)
+                    .clip(RoundedCornerShape(16.dp))
+                    .background(Brush.linearGradient(listOf(Color(0xFF6E8CA8), Color(0xFFD9B38C)))),
+            )
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+            ) {
+                EggikuSubtitleLook.SIZES.forEach { (percent, label) ->
+                    val picked = percent == size
+                    Box(
+                        contentAlignment = Alignment.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .clip(CircleShape)
+                            .background(if (picked) Color.White else PlayerLook.Selected)
+                            .selectable(selected = picked, role = Role.RadioButton) { preferences.subtitleSize().set(percent) },
+                    ) {
+                        Text(
+                            stringResource(label),
+                            color = if (picked) Color.Black else PlayerLook.Text,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (picked) FontWeight.Bold else FontWeight.Normal,
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        },
+    ) {
+        EggikuSubtitleLook.entries.forEach { option ->
+            PanelRow(stringResource(option.label), option == current) { preferences.subtitleLook().set(option.name) }
         }
     }
 }

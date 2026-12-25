@@ -69,6 +69,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -90,6 +91,10 @@ import eu.kanade.presentation.components.EggikuLoaderJob
 import eu.kanade.presentation.components.EggikuSpinningEgg
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.offline.EggikuOffline
+import eu.kanade.tachiyomi.data.watch.EggikuWatchDownloads
+import eu.kanade.tachiyomi.data.watch.EggikuWatchSpots
+import kotlinx.coroutines.flow.filter
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.material.PullRefresh
@@ -205,6 +210,16 @@ class EggflixScreen : Screen() {
                     .fillMaxSize()
                     .background(EggflixColors.background),
             ) {
+                // KMK -->
+                // Back online: tell the server what you watched without it, and fetch episodes that were waiting
+                val context = LocalContext.current
+                LaunchedEffect(Unit) {
+                    EggikuOffline.online.filter { it }.collect {
+                        EggikuWatchSpots.send(context)
+                        EggikuWatchDownloads.catchUp(context)
+                    }
+                }
+                // KMK <--
                 // Each page keeps its scroll spot and sorting while you're on another one
                 val pageStates = rememberSaveableStateHolder()
                 val motion = LocalEggikuMotion.current

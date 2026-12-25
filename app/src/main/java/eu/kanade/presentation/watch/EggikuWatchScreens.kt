@@ -849,6 +849,14 @@ fun EggikuWatchSettingsDialog(onDismiss: () -> Unit) {
                             SwitchRow(stringResource(KMR.strings.fx_launch), launch) { preferences.startInEggflix().set(it) }
                         }
                     }
+                    // KMK -->
+                    OutlinedButton(
+                        onClick = {
+                            onDismiss()
+                            navigator.push(EggikuWatchStatsScreen())
+                        },
+                    ) { Text(stringResource(KMR.strings.watch_stats)) }
+                    // KMK <--
                     CinemaSettings(preferences)
                     Text(stringResource(KMR.strings.fx_playback), style = MaterialTheme.typography.titleMedium)
                     Text(
@@ -865,6 +873,28 @@ fun EggikuWatchSettingsDialog(onDismiss: () -> Unit) {
                     SwitchRow(stringResource(KMR.strings.watch_pip_setting), pip) { preferences.pictureInPicture().set(it) }
                     val wifiOnly by preferences.downloadOnWifiOnly().collectPrefAsState()
                     SwitchRow(stringResource(KMR.strings.watch_wifi_downloads), wifiOnly) { preferences.downloadOnWifiOnly().set(it) }
+                    // KMK -->
+                    if (LocalPretendPlus.current) {
+                        val keepNext by preferences.keepNextDownloaded().collectPrefAsState()
+                        val removeWatched by preferences.removeWatchedDownloads().collectPrefAsState()
+                        Text(stringResource(KMR.strings.watch_keep_next), modifier = Modifier.padding(top = 4.dp))
+                        Text(
+                            stringResource(KMR.strings.watch_keep_next_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            (0..3).forEach { count ->
+                                EggflixChip(
+                                    label = if (count == 0) stringResource(KMR.strings.watch_keep_next_off) else count.toString(),
+                                    selected = keepNext == count,
+                                    onClick = { preferences.keepNextDownloaded().set(count) },
+                                )
+                            }
+                        }
+                        SwitchRow(stringResource(KMR.strings.watch_remove_watched), removeWatched) { preferences.removeWatchedDownloads().set(it) }
+                    }
+                    // KMK <--
                     Text(
                         stringResource(
                             KMR.strings.watch_quality_now,

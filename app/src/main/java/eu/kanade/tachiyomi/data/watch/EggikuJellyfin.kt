@@ -352,6 +352,49 @@ class EggikuJellyfin(
         return list.getOrNull(1)
     }
 
+    // KMK -->
+    /** Up to [count] episodes after this one that you haven't watched, in order */
+    suspend fun episodesAfter(seriesId: String, episodeId: String, count: Int): List<JfItem> = get<JfItems>(
+        "/Shows/$seriesId/Episodes",
+        mapOf("userId" to userId, "startItemId" to episodeId, "limit" to count + 1, "fields" to "Overview,Path"),
+    ).items.filter { it.id != episodeId && it.userData?.played != true }.take(count)
+
+    /** Small pictures for the timeline, when the server has made them for this video */
+    suspend fun previews(itemId: String, sourceId: String): JfPreviews? = runCatching {
+        JfPreviews.pick(itemId, sourceId, get<JfTrickplayItem>("/Items/$itemId", mapOf("userId" to userId, "fields" to "Trickplay")))
+    }.getOrNull()
+
+    fun previewUrl(previews: JfPreviews, sheet: Int): String =
+        "$baseUrl/Videos/${previews.itemId}/Trickplay/${previews.info.width}/$sheet.jpg?mediaSourceId=${previews.sourceId}"
+
+    /** Every movie and episode marked watched, most recent first */
+    suspend fun watched(): List<JfItem> {
+        val all = mutableListOf<JfItem>()
+        while (all.size < MAX_WATCHED) {
+            val page = get<JfItems>(
+                "/Items",
+                mapOf(
+                    "userId" to userId,
+                    "recursive" to true,
+                    "includeItemTypes" to "Movie,Episode",
+                    "filters" to "IsPlayed",
+                    "sortBy" to "DatePlayed",
+                    "sortOrder" to "Descending",
+                    "startIndex" to all.size,
+                    "limit" to WATCHED_PAGE,
+                    "fields" to "Genres",
+                    "enableImageTypes" to "Primary",
+                    "imageTypeLimit" to 1,
+                    "enableTotalRecordCount" to false,
+                ),
+            ).items
+            all += page
+            if (page.size < WATCHED_PAGE) break
+        }
+        return all
+    }
+    // KMK <--
+
     /** Intro and credits spots that the server (Intro Skipper) found */
     suspend fun segments(itemId: String): List<JfSegment> = runCatching {
         get<JfSegments>("/MediaSegments/$itemId", mapOf("includeSegmentTypes" to "Intro")).items +
@@ -518,6 +561,11 @@ class EggikuJellyfin(
     companion object {
         /** "Original" quality: high enough that the server never converts just for bitrate */
         const val ORIGINAL_BITRATE = 200_000_000
+
+        // KMK -->
+        private const val WATCHED_PAGE = 500
+        private const val MAX_WATCHED = 10_000
+        // KMK <--
     }
 }
 // KMK <--

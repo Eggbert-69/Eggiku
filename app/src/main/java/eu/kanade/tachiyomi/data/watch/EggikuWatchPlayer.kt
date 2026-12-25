@@ -61,6 +61,12 @@ object EggikuWatchPlayer {
         val segments: List<JfSegment> = emptyList(),
         val next: JfItem? = null,
         val error: String? = null,
+        // KMK -->
+        /** Pictures for the timeline, once the server has answered */
+        val previews: JfPreviews? = null,
+        /** Playing from a file on this phone */
+        val local: Boolean = false,
+        // KMK <--
     ) {
         val intro: JfSegment? get() = segments.firstOrNull { it.type == "Intro" }
         val outro: JfSegment? get() = segments.firstOrNull { it.type == "Outro" }
@@ -93,6 +99,13 @@ object EggikuWatchPlayer {
     private val _speed = MutableStateFlow(1f)
     val speed: StateFlow<Float> = _speed.asStateFlow()
 
+    // KMK -->
+    private var appContext: Context? = null
+
+    /** The episode whose next one was already lined up for download */
+    private var linedUpFor: String? = null
+    // KMK <--
+
     private var http: DefaultHttpDataSource.Factory? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var reportJob: Job? = null
@@ -107,6 +120,9 @@ object EggikuWatchPlayer {
     fun player(context: Context): ExoPlayer {
         player?.let { return it }
         val app = context.applicationContext
+        // KMK -->
+        appContext = app
+        // KMK <--
         val factory = DefaultHttpDataSource.Factory().also { http = it }
             .setUserAgent("Eggiku")
             .setAllowCrossProtocolRedirects(true)
@@ -231,6 +247,11 @@ object EggikuWatchPlayer {
                     item
                 } else {
                     runCatching { jellyfin.item(item.id) }.getOrDefault(item)
+                }.let {
+                    // KMK -->
+                    // Further along on this phone than the server knows, if the connection dropped last time
+                    EggikuWatchSpots.applyTo(context, it)
+                    // KMK <--
                 }
                 val info = infoLater.await().getOrThrow()
                 val source = info.mediaSources.firstOrNull() ?: error(info.errorCode ?: "No playable file")
@@ -302,9 +323,16 @@ object EggikuWatchPlayer {
                 _loading.value = false
                 // Intro spots and the next episode load after the video starts
                 val segmentsLater = async { runCatching { jellyfin.segments(full.id) }.getOrDefault(emptyList()) }
+                // KMK -->
+                val previewsLater = async { jellyfin.previews(full.id, source.id) }
+                // KMK <--
                 val next = if (full.isEpisode) runCatching { jellyfin.nextEpisode(full) }.getOrNull() else null
                 val segments = segmentsLater.await()
                 _now.update { it?.copy(segments = segments, next = next) }
+                // KMK -->
+                val previews = previewsLater.await()
+                _now.update { it?.copy(previews = previews) }
+                // KMK <--
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 logcat(LogPriority.ERROR, e) { "Eggiku Watch couldn't start ${item.name}" }
@@ -318,7 +346,11 @@ object EggikuWatchPlayer {
 
     private suspend fun playLocal(context: Context, exo: ExoPlayer, item: JfItem, file: java.io.File, fromStart: Boolean, startMs: Long?) {
         // Fresher watch spot from the server when there's a connection; the saved one otherwise
-        val full = kotlinx.coroutines.withTimeoutOrNull(3_000) { runCatching { jellyfin.item(item.id) }.getOrNull() } ?: item
+        val fresh = kotlinx.coroutines.withTimeoutOrNull(3_000) { runCatching { jellyfin.item(item.id) }.getOrNull() }
+        // KMK -->
+        // Unless this phone got further while it had no connection
+        val full = EggikuWatchSpots.applyTo(context, fresh ?: item)
+        // KMK <--
         currentCoroutineContext().ensureActive()
         val subtitle = when {
             full.isEpisode -> listOfNotNull(full.seriesName, full.episodeTag).joinToString(" · ")
@@ -335,7 +367,7 @@ object EggikuWatchPlayer {
             )
             .build()
         // The server still hears about progress when it can be reached
-        _now.value = Now(item = full, playSessionId = null, mediaSourceId = full.id, transcoding = false)
+        _now.value = Now(item = full, playSessionId = null, mediaSourceId = full.id, transcoding = false, /* KMK --> */ local = true /* KMK <-- */)
         reportedStart = false
         val start = when {
             startMs != null -> startMs
@@ -359,6 +391,13 @@ object EggikuWatchPlayer {
         }
         currentCoroutineContext().ensureActive()
         _now.update { it?.copy(next = next) }
+        // KMK -->
+        if (fresh != null) {
+            val previews = jellyfin.previews(full.id, full.id)
+            currentCoroutineContext().ensureActive()
+            _now.update { it?.copy(previews = previews) }
+        }
+        // KMK <--
     }
 
     // KMK -->
@@ -475,6 +514,9 @@ object EggikuWatchPlayer {
     private suspend fun stopCurrent() {
         reportJob?.cancel()
         val current = _now.value
+        // KMK -->
+        val watchedToTheEnd = current != null && current.local && player?.let(::isWatched) == true
+        // KMK <--
         if (current != null && current.mediaSourceId.isNotBlank()) {
             report(Report.STOPPED)
             current.playSessionId?.takeIf { current.transcoding }?.let { jellyfin.stopTranscoding(it) }
@@ -482,7 +524,19 @@ object EggikuWatchPlayer {
         currentCoroutineContext().ensureActive()
         player?.stop()
         player?.clearMediaItems()
+        // KMK -->
+        // Only now that the player has let go of the file
+        val app = appContext
+        if (current != null && watchedToTheEnd && app != null && current.item.isEpisode && preferences.removeWatchedDownloads().get()) {
+            EggikuWatchDownloads.remove(app, current.item.id)
+        }
+        // KMK <--
     }
+
+    // KMK -->
+    private fun isWatched(exo: ExoPlayer): Boolean = exo.playbackState == Player.STATE_ENDED ||
+        (exo.duration > 0 && exo.currentPosition >= exo.duration * 9 / 10)
+    // KMK <--
 
     private fun startReporting() {
         reportJob?.cancel()
@@ -493,6 +547,14 @@ object EggikuWatchPlayer {
                 // Skip intros by themselves when that's turned on, right as they start
                 val waiting = exo != null && exo.isPlaying && introAhead(exo)
                 if (exo != null && waiting && exo.currentPosition >= (_now.value?.intro?.startMs ?: Long.MAX_VALUE)) skipIntro()
+                // KMK -->
+                val current = _now.value
+                val app = appContext
+                if (exo != null && app != null && current?.local == true && linedUpFor != current.item.id && isWatched(exo)) {
+                    linedUpFor = current.item.id
+                    EggikuWatchDownloads.onNearlyDone(app, current.item)
+                }
+                // KMK <--
                 val now = SystemClock.elapsedRealtime()
                 if (now - reportedAt >= REPORT_EVERY_MS) {
                     reportedAt = now
@@ -530,11 +592,20 @@ object EggikuWatchPlayer {
             put("CanSeek", true)
             put("PlayMethod", if (current.transcoding) "Transcode" else "DirectPlay")
         }
-        when (kind) {
+        // KMK -->
+        // Kept on the phone until the server has it, so losing the connection never loses your place
+        val app = appContext
+        val id = current.item.id
+        if (kind != Report.START && app != null) {
+            EggikuWatchSpots.save(app, id, exo?.currentPosition ?: 0L, exo?.duration ?: 0L)
+        }
+        val sent = when (kind) {
             Report.START -> jellyfin.reportStart(body)
             Report.PROGRESS -> jellyfin.reportProgress(body)
             Report.STOPPED -> jellyfin.reportStopped(body)
         }
+        if (kind != Report.START && app != null && sent.isSuccess) EggikuWatchSpots.clear(app, id)
+        // KMK <--
     }
 
     /** Connects to [EggikuWatchService] so the video gets a media notification and keeps playing with the screen off */

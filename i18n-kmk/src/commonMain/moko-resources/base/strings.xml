@@ -2979,5 +2979,36 @@
     <string name="watch_use_mobile_data">Use mobile data</string>
     <string name="watch_stop_title">Stop this download?</string>
     <string name="watch_keep_going">Keep going</string>
+    <string name="watch_sub_title">Subtitle look</string>
+    <string name="watch_sub_sample">This is how subtitles look.</string>
+    <string name="watch_sub_small">Small</string>
+    <string name="watch_sub_normal">Normal</string>
+    <string name="watch_sub_large">Large</string>
+    <string name="watch_sub_huge">Huge</string>
+    <string name="watch_sub_phone">Same as phone</string>
+    <string name="watch_sub_outline">White with outline</string>
+    <string name="watch_sub_shadow">White with shadow</string>
+    <string name="watch_sub_box">White on black</string>
+    <string name="watch_sub_yellow">Yellow with outline</string>
+    <string name="watch_keep_next">Next episodes to keep downloaded</string>
+    <string name="watch_keep_next_hint">When you finish a downloaded episode, the next ones download by themselves.</string>
+    <string name="watch_keep_next_off">Off</string>
+    <string name="watch_remove_watched">Delete downloaded episodes after watching</string>
+    <string name="watch_stats">Watch stats</string>
+    <string name="watch_stats_total">Time watched</string>
+    <string name="watch_stats_days">%1$d days, %2$d hours</string>
+    <string name="watch_stats_hours">%1$d hours, %2$d min</string>
+    <string name="watch_stats_movies">Movies</string>
+    <string name="watch_stats_episodes">Episodes</string>
+    <string name="watch_stats_shows">Shows</string>
+    <string name="watch_stats_week">Last 7 days</string>
+    <string name="watch_stats_year">Last 12 months</string>
+    <string name="watch_stats_top_shows">Most watched shows</string>
+    <string name="watch_stats_genres">Movie genres</string>
+    <string name="watch_stats_binge">Biggest binge</string>
+    <string name="watch_stats_binge_text">%1$d episodes of %2$s on %3$s</string>
+    <string name="watch_stats_nothing">Nothing in this stretch</string>
+    <string name="watch_stats_empty">Finish a movie or an episode and it shows up here.</string>
+    <string name="watch_stats_note">Counts everything marked watched on your server, once per title.</string>
     <!-- KMK end -->
 </resources>

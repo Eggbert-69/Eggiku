@@ -5,12 +5,13 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,7 +32,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
@@ -41,7 +42,7 @@ import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.data.watch.JfSegment
 import tachiyomi.i18n.kmk.KMR
@@ -65,6 +66,8 @@ internal fun WatchSeekBar(
     onDrag: (Long?) -> Unit,
     onSeek: (Long) -> Unit,
     modifier: Modifier = Modifier,
+    /** The picture at a moment, shown over the time while the dot is held */
+    preview: (@Composable (Long) -> Unit)? = null,
 ) {
     val motion = LocalEggikuMotion.current
     val haptic = LocalHapticFeedback.current
@@ -166,25 +169,38 @@ internal fun WatchSeekBar(
         }
         val shown = held
         if (shown != null) {
-            val half = with(LocalDensity.current) { 48.dp.roundToPx() }
-            Box(
-                contentAlignment = Alignment.Center,
-                modifier = Modifier
-                    .offset {
-                        val x = EDGE.toPx() + shown * (width - EDGE.toPx() * 2)
-                        IntOffset((x - half).roundToInt().coerceIn(0, (width - half * 2).coerceAtLeast(0)), -40.dp.roundToPx())
+            val moment = (shown * duration).toLong()
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+                // Sits just above the bar, over the dot, and stops at the ends of the bar
+                modifier = Modifier.layout { measurable, _ ->
+                    val bubble = measurable.measure(Constraints(maxWidth = width))
+                    layout(0, 0) {
+                        val x = EDGE.toPx() + shown * (width - EDGE.toPx() * 2) - bubble.width / 2f
+                        bubble.place(
+                            x.roundToInt().coerceIn(0, (width - bubble.width).coerceAtLeast(0)),
+                            -bubble.height - 6.dp.roundToPx(),
+                        )
                     }
-                    .widthIn(min = 96.dp)
-                    .background(Color.White, RoundedCornerShape(12.dp))
-                    .padding(horizontal = 10.dp, vertical = 5.dp),
+                },
             ) {
-                Text(
-                    formatTime((shown * duration).toLong()),
-                    color = Color.Black,
-                    fontWeight = FontWeight.Bold,
-                    textAlign = TextAlign.Center,
-                    style = MaterialTheme.typography.titleMedium,
-                )
+                preview?.invoke(moment)
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier
+                        .widthIn(min = 96.dp)
+                        .background(Color.White, RoundedCornerShape(12.dp))
+                        .padding(horizontal = 10.dp, vertical = 5.dp),
+                ) {
+                    Text(
+                        formatTime(moment),
+                        color = Color.Black,
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
             }
         }
     }

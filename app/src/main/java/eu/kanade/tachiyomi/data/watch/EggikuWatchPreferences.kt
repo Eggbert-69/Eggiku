@@ -51,6 +51,20 @@ class EggikuWatchPreferences(
     /** Subtitles every video starts with: empty = each video's default, "off", or a language */
     fun subtitleChoice() = preferenceStore.getString("eggiku_watch_subtitles", "")
 
+    // KMK -->
+    /** Subtitle size in percent of the phone's own caption size */
+    fun subtitleSize() = preferenceStore.getInt("eggiku_watch_subtitle_size", 100)
+
+    /** How subtitles are drawn: an EggikuSubtitleLook name; "PHONE" follows the phone's caption settings */
+    fun subtitleLook() = preferenceStore.getString("eggiku_watch_subtitle_look", "PHONE")
+
+    /** Episodes to keep downloaded ahead of the one you're on, for shows you watch from downloads. 0 = off */
+    fun keepNextDownloaded() = preferenceStore.getInt("eggiku_watch_keep_next", 0)
+
+    /** Delete a downloaded episode once it's been watched to the end */
+    fun removeWatchedDownloads() = preferenceStore.getBoolean("eggiku_watch_remove_watched", false)
+    // KMK <--
+
     /** Turn into picture-in-picture when leaving the app during playback */
     fun pictureInPicture() = preferenceStore.getBoolean("eggiku_watch_pip", true)
 

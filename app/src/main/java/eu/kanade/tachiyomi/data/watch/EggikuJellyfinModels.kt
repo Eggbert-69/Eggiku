@@ -40,7 +40,59 @@ data class JfUserData(
     @SerialName("Played") val played: Boolean = false,
     @SerialName("UnplayedItemCount") val unplayedItemCount: Int? = null,
     @SerialName("IsFavorite") val isFavorite: Boolean = false,
+    // KMK -->
+    @SerialName("LastPlayedDate") val lastPlayedDate: String? = null,
+    // KMK <--
 )
+
+// KMK -->
+/** Sheets of small pictures the server made for a video's timeline ("trickplay" in Jellyfin) */
+@Serializable
+data class JfTrickplay(
+    @SerialName("Width") val width: Int = 0,
+    @SerialName("Height") val height: Int = 0,
+    /** Pictures across and down on one sheet */
+    @SerialName("TileWidth") val across: Int = 0,
+    @SerialName("TileHeight") val down: Int = 0,
+    @SerialName("ThumbnailCount") val count: Int = 0,
+    /** Milliseconds between two pictures */
+    @SerialName("Interval") val interval: Int = 0,
+)
+
+/** One item asked only for its timeline pictures: by file, then by picture width */
+@Serializable
+data class JfTrickplayItem(
+    @SerialName("Trickplay") val trickplay: Map<String, Map<String, JfTrickplay>> = emptyMap(),
+)
+
+/** The timeline pictures of one video */
+data class JfPreviews(val itemId: String, val sourceId: String, val info: JfTrickplay) {
+
+    /** Which sheet a moment is on, and where on it, counted in pictures */
+    data class Spot(val sheet: Int, val column: Int, val row: Int)
+
+    fun spot(positionMs: Long): Spot {
+        val picture = (positionMs / info.interval).toInt().coerceIn(0, (info.count - 1).coerceAtLeast(0))
+        val onSheet = picture % (info.across * info.down)
+        return Spot(picture / (info.across * info.down), onSheet % info.across, onSheet / info.across)
+    }
+
+    companion object {
+        /** The best set for a phone: wide enough to be clear, without loading sheets made for a TV */
+        fun pick(itemId: String, sourceId: String, item: JfTrickplayItem): JfPreviews? {
+            val (source, widths) = item.trickplay.entries.firstOrNull { it.key.sameId(sourceId) } ?: item.trickplay.entries.firstOrNull() ?: return null
+            val usable = widths.values
+                .filter { it.width > 0 && it.height > 0 && it.across > 0 && it.down > 0 && it.count > 0 && it.interval > 0 }
+                .sortedBy { it.width }
+            val info = usable.firstOrNull { it.width >= 240 } ?: usable.lastOrNull() ?: return null
+            return JfPreviews(itemId, source, info)
+        }
+
+        // Jellyfin writes the same id with and without dashes
+        private fun String.sameId(other: String) = replace("-", "").equals(other.replace("-", ""), ignoreCase = true)
+    }
+}
+// KMK <--
 
 @Serializable
 data class JfItem(

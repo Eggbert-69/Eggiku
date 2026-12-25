@@ -75,7 +75,52 @@ object EggikuWatchDownloads {
             .map { it to it.lastModified() }
             .sortedByDescending { it.second }
             .mapNotNull { (file, _) -> runCatching { json.decodeFromString<JfItem>(file.readText()) }.getOrNull() }
+            // KMK -->
+            // What you watched without a connection shows on the card too
+            .map { EggikuWatchSpots.applyTo(context, it) }
+        // KMK <--
     }
+
+    // KMK -->
+    private const val WAITING_FOR_NEXT = "eggiku_watch_next"
+
+    private fun nextPrefs(context: Context) = context.getSharedPreferences(WAITING_FOR_NEXT, Context.MODE_PRIVATE)
+
+    /** You're finishing an episode you had downloaded: line up the next ones, if that's turned on */
+    fun onNearlyDone(context: Context, item: JfItem) {
+        val seriesId = item.seriesId ?: return
+        if (Injekt.get<EggikuWatchPreferences>().keepNextDownloaded().get() <= 0) return
+        val app = context.applicationContext
+        scope.launch {
+            if ((videoFile(app, item.id)?.length() ?: 0) <= 0) return@launch
+            // Written down first: finishing it on a plane still gets the next one once there's a connection
+            nextPrefs(app).edit { putString(seriesId, item.id) }
+            downloadNext(app)
+        }
+    }
+
+    /** Downloads the next episodes of every show waiting for them. Those that can't be reached yet keep waiting. */
+    fun catchUp(context: Context) {
+        val app = context.applicationContext
+        scope.launch { downloadNext(app) }
+    }
+
+    private suspend fun downloadNext(app: Context) {
+        val count = Injekt.get<EggikuWatchPreferences>().keepNextDownloaded().get()
+        val waiting = nextPrefs(app)
+        if (count <= 0) {
+            waiting.edit { clear() }
+            return
+        }
+        waiting.all.forEach { (seriesId, episodeId) ->
+            if (episodeId !is String) return@forEach
+            val next = runCatching { jellyfin.episodesAfter(seriesId, episodeId, count) }.getOrElse { return@forEach }
+            next.forEach { start(app, it) }
+            // Another episode may have been finished while this one was being looked up
+            if (waiting.getString(seriesId, null) == episodeId) waiting.edit { remove(seriesId) }
+        }
+    }
+    // KMK <--
 
     fun start(context: Context, item: JfItem) {
         // KMK -->
