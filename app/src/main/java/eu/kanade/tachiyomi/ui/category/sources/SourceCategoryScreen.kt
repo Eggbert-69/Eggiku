@@ -12,6 +12,7 @@ import eu.kanade.presentation.category.SourceCategoryScreen
 import eu.kanade.presentation.category.components.CategoryCreateDialog
 import eu.kanade.presentation.category.components.CategoryDeleteDialog
 import eu.kanade.presentation.category.components.CategoryRenameDialog
+import eu.kanade.presentation.category.components.sources.SourceGroupDialog
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.flow.collectLatest
@@ -28,6 +29,9 @@ class SourceCategoryScreen : Screen() {
         val screenModel = rememberScreenModel { SourceCategoryScreenModel() }
 
         val state by screenModel.state.collectAsState()
+        // KMK -->
+        val sources by screenModel.sources.collectAsState()
+        // KMK <--
 
         if (state is SourceCategoryScreenState.Loading) {
             LoadingScreen()
@@ -41,11 +45,23 @@ class SourceCategoryScreen : Screen() {
             onClickCreate = { screenModel.showDialog(SourceCategoryDialog.Create) },
             onClickRename = { screenModel.showDialog(SourceCategoryDialog.Rename(it)) },
             onClickDelete = { screenModel.showDialog(SourceCategoryDialog.Delete(it)) },
+            // KMK -->
+            sources = sources,
+            onClickSources = { screenModel.showDialog(SourceCategoryDialog.Sources(it)) },
+            // KMK <--
             navigateUp = navigator::pop,
         )
 
         when (val dialog = successState.dialog) {
             null -> {}
+            // KMK -->
+            is SourceCategoryDialog.Sources -> SourceGroupDialog(
+                group = dialog.category,
+                sources = sources,
+                onToggle = { source, inside -> screenModel.setInGroup(source, dialog.category, inside) },
+                onDismissRequest = screenModel::dismissDialog,
+            )
+            // KMK <--
             SourceCategoryDialog.Create -> {
                 CategoryCreateDialog(
                     onDismissRequest = screenModel::dismissDialog,

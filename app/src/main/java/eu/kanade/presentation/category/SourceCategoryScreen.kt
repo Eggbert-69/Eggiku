@@ -6,10 +6,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.category.components.CategoryFloatingActionButton
 import eu.kanade.presentation.category.components.sources.SourceCategoryContent
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.tachiyomi.ui.category.sources.SourceCategoryScreenState
+import tachiyomi.domain.source.model.Source
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.material.Scaffold
@@ -26,6 +28,10 @@ fun SourceCategoryScreen(
     onClickRename: (String) -> Unit,
     onClickDelete: (String) -> Unit,
     navigateUp: () -> Unit,
+    // KMK -->
+    sources: List<Source>,
+    onClickSources: (String) -> Unit,
+    // KMK <--
 ) {
     val lazyListState = rememberLazyListState()
     Scaffold(
@@ -53,9 +59,13 @@ fun SourceCategoryScreen(
 
         SourceCategoryContent(
             categories = state.categories,
+            // KMK -->
+            sources = sources,
+            onClickSources = onClickSources,
+            // KMK <--
             lazyListState = lazyListState,
             paddingValues = paddingValues + topSmallPaddingValues +
-                PaddingValues(horizontal = MaterialTheme.padding.medium),
+                PaddingValues(start = MaterialTheme.padding.medium, end = MaterialTheme.padding.medium, bottom = 72.dp),
             onClickRename = onClickRename,
             onClickDelete = onClickDelete,
         )

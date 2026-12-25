@@ -25,6 +25,9 @@ class SortTagScreen : Screen() {
         val screenModel = rememberScreenModel { SortTagScreenModel() }
 
         val state by screenModel.state.collectAsState()
+        // KMK -->
+        val shelves by screenModel.shelves.collectAsState()
+        // KMK <--
 
         if (state is SortTagScreenState.Loading) {
             LoadingScreen()
@@ -37,8 +40,10 @@ class SortTagScreen : Screen() {
             state = successState,
             onClickCreate = { screenModel.showDialog(SortTagDialog.Create) },
             onClickDelete = { screenModel.showDialog(SortTagDialog.Delete(it)) },
-            onClickMoveUp = screenModel::moveUp,
-            onClickMoveDown = screenModel::moveDown,
+            // KMK -->
+            shelves = shelves,
+            onMove = screenModel::move,
+            // KMK <--
             navigateUp = navigator::pop,
         )
 

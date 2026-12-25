@@ -30,6 +30,9 @@ class BiometricTimesScreen : Screen() {
         val screenModel = rememberScreenModel { BiometricTimesScreenModel() }
 
         val state by screenModel.state.collectAsState()
+        // KMK -->
+        val days by screenModel.days.collectAsState()
+        // KMK <--
 
         if (state is BiometricTimesScreenState.Loading) {
             LoadingScreen()
@@ -42,6 +45,10 @@ class BiometricTimesScreen : Screen() {
             state = successState,
             onClickCreate = { screenModel.showDialog(BiometricTimesDialog.Create) },
             onClickDelete = { screenModel.showDialog(BiometricTimesDialog.Delete(it)) },
+            // KMK -->
+            days = days,
+            onToggleDay = screenModel::toggleDay,
+            // KMK <--
             navigateUp = navigator::pop,
         )
 

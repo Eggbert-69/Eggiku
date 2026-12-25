@@ -6,10 +6,12 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.category.components.CategoryFloatingActionButton
 import eu.kanade.presentation.category.components.genre.SortTagContent
 import eu.kanade.presentation.components.AppBar
 import eu.kanade.tachiyomi.ui.category.genre.SortTagScreenState
+import eu.kanade.tachiyomi.ui.category.genre.TagShelf
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
@@ -23,9 +25,11 @@ fun SortTagScreen(
     state: SortTagScreenState.Success,
     onClickCreate: () -> Unit,
     onClickDelete: (String) -> Unit,
-    onClickMoveUp: (String, Int) -> Unit,
-    onClickMoveDown: (String, Int) -> Unit,
     navigateUp: () -> Unit,
+    // KMK -->
+    shelves: Map<String, TagShelf>,
+    onMove: (String, Int) -> Unit,
+    // KMK <--
 ) {
     val lazyListState = rememberLazyListState()
     Scaffold(
@@ -55,10 +59,12 @@ fun SortTagScreen(
             tags = state.tags,
             lazyListState = lazyListState,
             paddingValues = paddingValues + topSmallPaddingValues +
-                PaddingValues(horizontal = MaterialTheme.padding.medium),
+                PaddingValues(start = MaterialTheme.padding.medium, end = MaterialTheme.padding.medium, bottom = 72.dp),
             onClickDelete = onClickDelete,
-            onMoveUp = onClickMoveUp,
-            onMoveDown = onClickMoveDown,
+            // KMK -->
+            shelves = shelves,
+            onMove = onMove,
+            // KMK <--
         )
     }
 }

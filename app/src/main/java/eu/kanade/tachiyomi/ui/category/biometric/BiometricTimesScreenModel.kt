@@ -9,9 +9,12 @@ import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import tachiyomi.core.common.preference.getAndSet
 import tachiyomi.core.common.preference.plusAssign
 import tachiyomi.core.common.util.lang.launchIO
 import tachiyomi.i18n.MR
@@ -25,6 +28,16 @@ class BiometricTimesScreenModel(
 
     private val _events: Channel<BiometricTimesEvent> = Channel(Int.MAX_VALUE)
     val events = _events.receiveAsFlow()
+
+    // KMK -->
+    /** The days it locks on, as one bit each (see SecureActivityDelegate) */
+    val days = preferences.authenticatorDays().changes()
+        .stateIn(screenModelScope, SharingStarted.WhileSubscribed(5_000), preferences.authenticatorDays().get())
+
+    fun toggleDay(day: Int) {
+        preferences.authenticatorDays().getAndSet { it xor day }
+    }
+    // KMK <--
 
     init {
         screenModelScope.launchIO {

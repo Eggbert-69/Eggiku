@@ -5,7 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import eu.kanade.presentation.category.components.CategoryFloatingActionButton
 import eu.kanade.presentation.category.components.biometric.BiometricTimesContent
 import eu.kanade.presentation.components.AppBar
@@ -16,7 +16,6 @@ import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.components.material.topSmallPaddingValues
 import tachiyomi.presentation.core.i18n.stringResource
-import tachiyomi.presentation.core.screens.EmptyScreen
 import tachiyomi.presentation.core.util.plus
 
 @Composable
@@ -25,6 +24,10 @@ fun BiometricTimesScreen(
     onClickCreate: () -> Unit,
     onClickDelete: (TimeRangeItem) -> Unit,
     navigateUp: () -> Unit,
+    // KMK -->
+    days: Int,
+    onToggleDay: (Int) -> Unit,
+    // KMK <--
 ) {
     val lazyListState = rememberLazyListState()
     Scaffold(
@@ -42,19 +45,15 @@ fun BiometricTimesScreen(
             )
         },
     ) { paddingValues ->
-        if (state.isEmpty) {
-            EmptyScreen(
-                SYMR.strings.biometric_lock_times_empty,
-                modifier = Modifier.padding(paddingValues),
-            )
-            return@Scaffold
-        }
-
         BiometricTimesContent(
             timeRanges = state.timeRanges,
+            // KMK -->
+            days = days,
+            onToggleDay = onToggleDay,
+            // KMK <--
             lazyListState = lazyListState,
             paddingValues = paddingValues + topSmallPaddingValues +
-                PaddingValues(horizontal = MaterialTheme.padding.medium),
+                PaddingValues(start = MaterialTheme.padding.medium, end = MaterialTheme.padding.medium, bottom = 72.dp),
             onClickDelete = onClickDelete,
         )
     }

@@ -30,15 +30,30 @@ data class TimeRange(private val startTime: Duration, private val endTime: Durat
         return "${startTime.inWholeMinutes},${endTime.inWholeMinutes}"
     }
 
-    fun conflictsWith(other: TimeRange): Boolean {
-        return startTime in other.startTime..other.endTime || endTime in other.startTime..other.endTime
+    // KMK -->
+    /** Runs past midnight, like 10 PM to 7 AM. Those used to count as empty, so they never locked anything. */
+    private val overnight: Boolean get() = endTime < startTime
+
+    /** This range as pieces of one day, in minutes; an overnight one is two pieces */
+    fun minutes(): List<IntRange> {
+        val start = startTime.inWholeMinutes.toInt()
+        val end = endTime.inWholeMinutes.toInt()
+        return if (overnight) listOfNotNull(start..DAY_MINUTES, (0..end).takeIf { end > 0 }) else listOf(start..end)
     }
 
-    operator fun contains(other: Duration): Boolean {
-        return other in startTime..endTime
+    fun conflictsWith(other: TimeRange): Boolean = minutes().any { mine ->
+        other.minutes().any { theirs -> mine.first <= theirs.last && theirs.first <= mine.last }
     }
+
+    operator fun contains(other: Duration): Boolean =
+        if (overnight) other >= startTime || other <= endTime else other in startTime..endTime
+    // KMK <--
 
     companion object {
+        // KMK -->
+        const val DAY_MINUTES = 24 * 60
+        // KMK <--
+
         fun fromPreferenceString(timeRange: String): TimeRange? {
             val index = timeRange.indexOf(',')
             return if (index != -1) {

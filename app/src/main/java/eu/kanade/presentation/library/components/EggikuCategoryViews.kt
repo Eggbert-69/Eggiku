@@ -55,6 +55,10 @@ fun eggikuCategoryColor(category: Category): Color =
     EggikuCategoryColors.colorOf(category.id)
         ?: Color(categoryPalette[(category.id.hashCode() and 0x7fffffff) % categoryPalette.size])
 
+/** The same idea for a tag, by its name */
+internal fun eggikuTagColor(tag: String): Color =
+    Color(categoryPalette[(tag.lowercase().hashCode() and 0x7fffffff) % categoryPalette.size])
+
 /** Category tabs as colour pills. Tap one to switch; hold one to change its colour */
 @Composable
 internal fun EggikuCategoryPills(
