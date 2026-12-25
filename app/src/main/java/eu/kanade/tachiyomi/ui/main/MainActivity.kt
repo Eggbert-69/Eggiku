@@ -497,7 +497,7 @@ class MainActivity : BaseActivity() {
 
             // KMK -->
             // Theme effects drawn over the app (rain, scanlines, ripples…); never takes touches
-            EggikuAmbientOverlay()
+            VideoAwareAmbientOverlay()
             if (isLaunch) EggikuIntroOverlay()
             // The tutorial's spotlight sits over everything, including pushed screens
             EggikuTutorialOverlay(navigator)
@@ -954,3 +954,10 @@ class MainActivity : BaseActivity() {
 private const val SPLASH_MIN_DURATION = 500 // ms
 private const val SPLASH_MAX_DURATION = 5000 // ms
 private const val SPLASH_EXIT_ANIM_DURATION = 400L // ms
+
+// KMK -->
+@Composable
+private fun VideoAwareAmbientOverlay() {
+    if (!eu.kanade.presentation.theme.videoCoversApp()) EggikuAmbientOverlay()
+}
+// KMK <--

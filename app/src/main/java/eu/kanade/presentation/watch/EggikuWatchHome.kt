@@ -62,19 +62,21 @@ import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
-import eu.kanade.presentation.theme.rememberPowerPaused
+import eu.kanade.presentation.theme.videoCoversApp
 import eu.kanade.tachiyomi.data.watch.EggikuJellyfin
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPreferences
 import eu.kanade.tachiyomi.data.watch.JfItem
-import eu.kanade.tachiyomi.util.system.rememberSuperSaver
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.kmk.KMR
-import tachiyomi.presentation.core.components.material.rememberReduceMotion
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -105,10 +107,13 @@ class EggikuWatchHomeModel(
     @Immutable
     data class ServerRow(val key: String, val title: String, val items: List<JfItem>)
 
+    private var loadJob: Job? = null
+
     fun load() {
         if (!jellyfin.isSignedIn) return
         mutableState.update { it.copy(loading = true, error = null) }
-        screenModelScope.launch {
+        loadJob?.cancel()
+        loadJob = screenModelScope.launch(Dispatchers.Default) {
             runCatching {
                 // KMK -->
                 // A child that fails must come back here, not crash the screen's scope
@@ -166,8 +171,12 @@ class EggikuWatchHomeModel(
                 }
                 // KMK <--
             }
-                .onSuccess { new -> mutableState.value = new }
+                .onSuccess { new ->
+                    ensureActive()
+                    mutableState.value = new
+                }
                 .onFailure { e ->
+                    ensureActive()
                     val code = (e as? EggikuJellyfin.JellyfinException)?.code
                     mutableState.update {
                         it.copy(loading = false, error = if (code == 401) SIGNED_OUT else e.message ?: e.javaClass.simpleName)
@@ -200,11 +209,14 @@ fun EggflixHome(model: EggikuWatchHomeModel, padding: PaddingValues, onOpenOculu
     val preferences = remember { Injekt.get<EggikuWatchPreferences>() }
     val token by preferences.accessToken().collectPrefAsState()
     val state by model.state.collectAsState()
-    val playing by EggikuWatchPlayer.now.collectAsState()
+    val mode by EggikuWatchPlayer.mode.collectAsState()
     val signedIn = token.isNotBlank()
 
     // Fresh rows when you come back from a video
-    LaunchedEffect(token, playing == null) { if (signedIn) model.load() }
+    LaunchedEffect(token, mode) {
+        val needsRows = mode == EggikuWatchPlayer.Mode.MINI && state.libraries.isEmpty()
+        if (signedIn && (mode == EggikuWatchPlayer.Mode.HIDDEN || needsRows)) model.load()
+    }
 
     when {
         !signedIn -> Welcome(
@@ -333,7 +345,8 @@ private fun HomeRows(state: EggikuWatchHomeModel.State, padding: PaddingValues, 
 private fun Hero(items: List<JfItem>, onPlay: (JfItem) -> Unit, onInfo: (JfItem) -> Unit) {
     val jellyfin = rememberJellyfin()
     val pager = rememberPagerState { items.size }
-    val moving = !rememberReduceMotion() && !rememberPowerPaused() && !rememberSuperSaver()
+    val motion = LocalEggikuMotion.current
+    val moving = !motion.still && !motion.reduceMotion && !videoCoversApp()
     if (moving && items.size > 1) {
         LaunchedEffect(pager.settledPage, items) {
             delay(HERO_SECONDS * 1000L)
@@ -346,9 +359,9 @@ private fun Hero(items: List<JfItem>, onPlay: (JfItem) -> Unit, onInfo: (JfItem)
             targetValue = 1.08f,
             animationSpec = infiniteRepeatable(tween(HERO_SECONDS * 1000, easing = LinearEasing), RepeatMode.Reverse),
             label = "drift",
-        ).value
+        )
     } else {
-        1f
+        null
     }
 
     Box(
@@ -362,8 +375,8 @@ private fun Hero(items: List<JfItem>, onPlay: (JfItem) -> Unit, onInfo: (JfItem)
                 WatchImage(
                     jellyfin.wideUrl(item, 1280),
                     modifier = Modifier.graphicsLayer {
-                        scaleX = drift
-                        scaleY = drift
+                        scaleX = drift?.value ?: 1f
+                        scaleY = scaleX
                     },
                 )
                 Box(

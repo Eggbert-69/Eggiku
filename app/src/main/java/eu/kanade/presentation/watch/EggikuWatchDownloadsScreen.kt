@@ -27,6 +27,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -41,6 +42,8 @@ import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.watch.EggikuWatchDownloads
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer
 import eu.kanade.tachiyomi.data.watch.JfItem
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
@@ -62,8 +65,11 @@ class EggikuWatchDownloadsScreen : Screen() {
         // KMK <--
         val navigator = LocalNavigator.currentOrThrow
         val context = LocalContext.current
-        val states by EggikuWatchDownloads.states.collectAsState()
-        val items = remember(states.keys) { EggikuWatchDownloads.list(context) }
+        val items by produceState<List<JfItem>?>(null, context) {
+            EggikuWatchDownloads.states.map { it.keys }.distinctUntilChanged().collect {
+                value = EggikuWatchDownloads.list(context)
+            }
+        }
         LaunchedEffect(Unit) { EggikuWatchDownloads.refresh(context) }
 
         Scaffold(
@@ -71,7 +77,8 @@ class EggikuWatchDownloadsScreen : Screen() {
                 AppBar(title = stringResource(KMR.strings.watch_downloads), navigateUp = navigator::pop, scrollBehavior = scrollBehavior)
             },
         ) { padding ->
-            if (items.isEmpty()) {
+            val downloads = items ?: return@Scaffold
+            if (downloads.isEmpty()) {
                 Box(
                     Modifier
                         .padding(padding)
@@ -96,7 +103,7 @@ class EggikuWatchDownloadsScreen : Screen() {
                     bottom = padding.calculateBottomPadding() + 16.dp,
                 ),
             ) {
-                items(items, key = { it.id }) { item ->
+                items(downloads, key = { it.id }) { item ->
                     Box(Modifier.padding(6.dp)) {
                         WatchPosterCard(item = item, width = null, onClick = { EggikuWatchPlayer.play(context, item) })
                         WatchDownloadButton(
@@ -117,10 +124,11 @@ class EggikuWatchDownloadsScreen : Screen() {
 @Composable
 fun WatchDownloadButton(item: JfItem, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val states by EggikuWatchDownloads.states.collectAsState()
+    val state by remember(item.id) {
+        EggikuWatchDownloads.states.map { it[item.id] }.distinctUntilChanged()
+    }.collectAsState(EggikuWatchDownloads.states.value[item.id])
     var confirmDelete by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { EggikuWatchDownloads.refresh(context) }
-    val state = states[item.id]
     // KMK -->
     val plus = LocalPretendPlus.current
     var offer by remember(item.id) { mutableStateOf(false) }
@@ -151,12 +159,12 @@ fun WatchDownloadButton(item: JfItem, modifier: Modifier = Modifier) {
         },
         modifier = modifier,
     ) {
-        when (state) {
+        when (val current = state) {
             is EggikuWatchDownloads.State.Downloading -> Box(contentAlignment = Alignment.Center) {
-                if (state.progress == null) {
+                if (current.progress == null) {
                     CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp)
                 } else {
-                    CircularProgressIndicator(progress = { state.progress }, modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
+                    CircularProgressIndicator(progress = { current.progress }, modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
                 }
             }
             EggikuWatchDownloads.State.Done -> Icon(
