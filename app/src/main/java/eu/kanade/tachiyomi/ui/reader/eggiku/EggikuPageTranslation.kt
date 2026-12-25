@@ -132,6 +132,11 @@ class EggikuPageTranslation(private val host: ViewGroup) {
         }
     }
 
+    /** This page's chapter has a new translation, so what's showing can be replaced */
+    fun chapterChanged() {
+        fromChapter = false
+    }
+
     /** The page view is being reused for another page */
     fun reset() {
         fromChapter = false

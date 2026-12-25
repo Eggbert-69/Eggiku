@@ -104,8 +104,8 @@ object EggikuBackgroundMigration {
     }
 
     private const val WORK_NAME = "eggiku_background_migration"
-    const val ID_PROGRESS = -1901
-    const val ID_DONE = -1902
+    const val ID_PROGRESS = -1930
+    const val ID_DONE = -1931
 
     private val json = Json { ignoreUnknownKeys = true }
     private val requestsSerializer = ListSerializer(Request.serializer())

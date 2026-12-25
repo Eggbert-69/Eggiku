@@ -75,9 +75,27 @@ SET
     time_read = time_read + :time_read
 WHERE chapter_id = :chapterId;
 
+-- KMK -->
+-- Migrating a series used to copy its reading time and leave the original, so it was counted twice. Those leftovers can
+-- be told apart: another entry, still in the library, has a chapter read at exactly the same moment.
 getReadDuration:
-SELECT coalesce(sum(time_read), 0)
-FROM history;
+SELECT coalesce(sum(H.time_read), 0)
+FROM history H
+JOIN chapters C ON H.chapter_id = C._id
+JOIN mangas M ON C.manga_id = M._id
+WHERE M.favorite = 1
+OR H.last_read = 0
+OR NOT EXISTS (
+    SELECT 1
+    FROM history H2
+    JOIN chapters C2 ON H2.chapter_id = C2._id
+    JOIN mangas M2 ON C2.manga_id = M2._id
+    WHERE H2.last_read = H.last_read
+    AND H2.last_read > 0
+    AND M2._id != M._id
+    AND M2.favorite = 1
+);
+-- KMK <--
 
 -- KMK -->
 getReadDurationPerManga:

@@ -46,6 +46,16 @@ import kotlin.math.max
 import kotlin.math.min
 
 // KMK -->
+/** How many letters of its own writing a reader found. Chinese shares its characters with Japanese, so kana rule it out. */
+internal fun ownLetters(lang: String, text: String): Int {
+    val kana = text.count { it in '\u3040'..'\u30FF' }
+    return when (lang) {
+        "ko" -> text.count { it in '\uAC00'..'\uD7A3' }
+        "zh" -> if (kana > 0) 0 else text.count { it in '\u4E00'..'\u9FFF' }
+        else -> if (kana > 0) kana + text.count { it in '\u4E00'..'\u9FFF' } else 0
+    }
+}
+
 /**
  * Eggiku raw translation, as a toggle. While it's on, every page gets read once as it comes on
  * screen, its speech bubbles are translated, and the translations stay pinned to the page, so
@@ -175,6 +185,17 @@ object EggikuTranslate {
         pages.toList().forEach { it.schedule(150) }
     }
 
+    /** A chapter's translation arrived or got better: its pages on screen take the new one */
+    internal fun chapterChanged(chapterId: Long) {
+        pages.toList().forEach {
+            if (it.chapterId == chapterId) it.chapterChanged()
+            it.schedule(150)
+        }
+    }
+
+    /** The language you picked for raws, or null when it's worked out for you */
+    internal fun chosenLanguage(): String? = rawLanguage().get().takeIf { it != "auto" }?.let { pickLanguage() }
+
     internal fun setCapturing(value: Boolean) {
         mutableCapturing.value = value
     }
@@ -236,16 +257,22 @@ object EggikuTranslate {
 
     /** The language the raws are in, working it out from [sample] text if the series doesn't say */
     internal suspend fun resolveLanguage(sample: () -> String): String =
-        pickLanguage() ?: autoLang ?: identify(sample()).also { autoLang = it }
+        pickLanguage() ?: autoLang ?: identify(sample())?.also { autoLang = it } ?: "ja"
 
     /** Reads the text lines in [bitmap] */
     internal suspend fun readPieces(bitmap: Bitmap): List<Piece> {
-        val lang = pickLanguage()
-        val text = ocrMutex.withLock {
-            recognizer(lang).process(InputImage.fromBitmap(bitmap, 0)).await()
-        }
-        return pieces(text)
+        val image = InputImage.fromBitmap(bitmap, 0)
+        val lang = pickLanguage() ?: autoLang
+        if (lang != null) return pieces(ocrMutex.withLock { recognizer(lang).process(image).await() })
+        // The source doesn't say which language it's in, and each reader only knows its own writing: the Japanese one
+        // sees nothing in Korean. Try them on a page or two, and keep the one that finds the most of its own.
+        val tries = ocrMutex.withLock { listOf("ja", "ko", "zh").associateWith { recognizer(it).process(image).await() } }
+        val (best, letters) = tries.mapValues { (key, text) -> ownLetters(key, text.text) }.maxBy { it.value }
+        if (letters >= MIN_LETTERS) autoLang = best
+        return pieces(tries.getValue(if (letters > 0) best else "ja"))
     }
+
+    private const val MIN_LETTERS = 12
 
     /** Groups lines into bubbles and puts each bubble's text in reading order */
     internal fun group(pieces: List<Piece>, from: String): List<Raw> {
@@ -346,12 +373,14 @@ object EggikuTranslate {
         return out.replace(brokenWord, "$1$2")
     }
 
-    private suspend fun identify(sample: String): String {
+    /** Null when there's too little text to tell */
+    private suspend fun identify(sample: String): String? {
+        if (sample.count { it.isLetter() } < MIN_LETTERS) return null
         val client = LanguageIdentification.getClient()
         return try {
-            client.identifyLanguage(sample).await().takeIf { it != "und" } ?: "ja"
+            client.identifyLanguage(sample).await().takeIf { it != "und" }
         } catch (_: Exception) {
-            "ja"
+            null
         } finally {
             client.close()
         }

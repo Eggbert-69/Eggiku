@@ -48,6 +48,7 @@ import java.util.concurrent.TimeUnit
 class EggikuStatsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
+        lastRun().set(java.time.LocalDate.now().toEpochDay())
         EggikuCookTimer.checkDue(applicationContext)
         try {
             EggikuAchievements.checkAndNotify(applicationContext)
@@ -128,12 +129,14 @@ class EggikuStatsWorker(context: Context, params: WorkerParameters) : CoroutineW
 
         val sentWeek = Injekt.get<PreferenceStore>()
             .getString(Preference.appStateKey("eggiku_stats_recap_sent_week"), "")
-        val weekStart = EggikuReadingLog.weekStart(today)
+        // Sunday evening. Android can hold this back while the phone rests, so Monday and Tuesday still send last week's
+        val late = today.dayOfWeek == DayOfWeek.MONDAY || today.dayOfWeek == DayOfWeek.TUESDAY
+        val weekStart = EggikuReadingLog.weekStart(today).let { if (late) it.minusWeeks(1) else it }
         if (EggikuReadingLog.weeklyRecap().get() &&
-            today.dayOfWeek == DayOfWeek.SUNDAY &&
+            (today.dayOfWeek == DayOfWeek.SUNDAY || (late && sentWeek.get().isNotBlank())) &&
             sentWeek.get() != weekStart.toString()
         ) {
-            val week = EggikuReadingLog.sum(log, weekStart, today)
+            val week = EggikuReadingLog.sum(log, weekStart, weekStart.plusDays(6))
             if (week.chapters > 0 || week.seconds > 0) {
                 val previous = EggikuReadingLog.sum(log, weekStart.minusWeeks(1), weekStart.minusDays(1))
                 val text = applicationContext.stringResource(
@@ -216,17 +219,27 @@ class EggikuStatsWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val ID_UPDATE = -1903
         private const val ID_MONTHLY_WRAP = -1913
 
-        /** Runs every day around 8 PM */
+        private fun lastRun() = Injekt.get<PreferenceStore>().getLong(Preference.appStateKey("eggiku_stats_last_run"), 0L)
+
+        /**
+         * Runs every day around 8 PM. Each run counts from when the last one really happened, so one late night used to
+         * push every evening after it later. Opening the app sets the next one back to 8.
+         */
         fun setup(context: Context) {
             val now = LocalDateTime.now()
-            var next = now.withHour(20).withMinute(0).withSecond(0)
-            if (!next.isAfter(now)) next = next.plusDays(1)
-            val delay = Duration.between(now, next).toMinutes()
+            val tonight = now.withHour(20).withMinute(0).withSecond(0)
+            val next = when {
+                tonight.isAfter(now) -> tonight
+                // Past 8 and it hasn't run yet: soon, not tomorrow
+                lastRun().get() != now.toLocalDate().toEpochDay() -> now.plusMinutes(10)
+                else -> tonight.plusDays(1)
+            }
             val request = PeriodicWorkRequestBuilder<EggikuStatsWorker>(1, TimeUnit.DAYS)
-                .setInitialDelay(delay, TimeUnit.MINUTES)
+                .setInitialDelay(Duration.between(now, next).toMinutes(), TimeUnit.MINUTES)
+                .setNextScheduleTimeOverride(next.atZone(java.time.ZoneId.systemDefault()).toInstant().toEpochMilli())
                 .addTag(TAG)
                 .build()
-            context.workManager.enqueueUniquePeriodicWork(TAG, ExistingPeriodicWorkPolicy.KEEP, request)
+            context.workManager.enqueueUniquePeriodicWork(TAG, ExistingPeriodicWorkPolicy.UPDATE, request)
         }
     }
 }

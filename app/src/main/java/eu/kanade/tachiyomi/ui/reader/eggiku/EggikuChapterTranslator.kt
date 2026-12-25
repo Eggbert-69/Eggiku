@@ -8,6 +8,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.os.Build
 import android.util.LruCache
+import eu.kanade.tachiyomi.data.download.EggikuCoolEgg
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.model.ReaderPage
@@ -61,6 +62,11 @@ object EggikuChapterTranslator {
         /** "gemini", "nano" or "offline": which engine did it */
         val engine: String,
         val pages: Map<Int, SavedPage>,
+        /** Languages it was done in; blank in ones saved before this was kept */
+        val from: String = "",
+        val to: String = "",
+        /** Some pages didn't load, so it's done again next time */
+        val partial: Boolean = false,
     )
 
     enum class Stage { Loading, Reading, Translating }
@@ -91,6 +97,7 @@ object EggikuChapterTranslator {
 
     private const val TILE_RATIO = 2.2f
     private const val MAX_DECODE_WIDTH = 1800
+    private const val QUOTA_REST_MS = 30 * 60 * 1000L
 
     fun skip(chapterId: Long) {
         mutableSkipped.value = mutableSkipped.value + chapterId
@@ -120,7 +127,8 @@ object EggikuChapterTranslator {
         // Translate ahead: once this chapter is done and the next one has loaded, do that too
         aheadWatcher?.cancel()
         val next = chapters.nextChapter
-        if (next != null && EggikuGemini.translateAhead().get()) {
+        // Cool egg mode: a warm phone doesn't get extra work it can do later
+        if (next != null && EggikuGemini.translateAhead().get() && EggikuCoolEgg.current(app) != EggikuCoolEgg.Heat.HOT) {
             aheadWatcher = EggikuTranslate.scope.launch {
                 jobs[id]?.join()
                 next.stateFlow.first { it is ReaderChapter.State.Loaded }
@@ -147,18 +155,20 @@ object EggikuChapterTranslator {
             if (foreground) report(mutableProgress.value?.takeIf { it.chapterId == id } ?: Progress.Working(id, Stage.Loading, 0, 0, null))
             return
         }
-        val saved = memory.get(id) ?: load(context, id)?.also { memory.put(id, it) }
+        val saved = (memory.get(id) ?: load(context, id))?.takeIf { usable(it) }?.also { memory.put(id, it) }
         if (saved != null) {
             report(Progress.Done(id, saved.engine))
+            if (saved.engine != "gemini") improve(context, saved)
             return
         }
         jobs[id] = EggikuTranslate.scope.launch {
             try {
                 val result = translateChapter(context, chapter, id)
                 memory.put(id, result)
-                save(context, result)
+                // A chapter with pages missing isn't kept, or it would count as finished for good
+                if (!result.partial) save(context, result)
                 report(Progress.Done(id, result.engine))
-                EggikuTranslate.refreshAll()
+                EggikuTranslate.chapterChanged(id)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -170,6 +180,51 @@ object EggikuChapterTranslator {
         }
     }
 
+    /** Not one with pages missing, or done for another language than you use now */
+    private fun usable(saved: SavedChapter): Boolean = !saved.partial &&
+        (saved.to.isBlank() || saved.to == EggikuTranslate.targetLanguage()) &&
+        (saved.from.isBlank() || EggikuTranslate.chosenLanguage()?.let { it == saved.from } != false)
+
+    /** Chapters already tried again since the app started, and when Gemini last said it was out of free requests */
+    private val improved = mutableSetOf<Long>()
+    private var quotaHitAt = 0L
+
+    /**
+     * Gemini wasn't available when this chapter was done, so it got the rougher translation. That one shows right
+     * away; its text is sent to Gemini again in the background and swapped in if it works.
+     */
+    private fun improve(context: Context, saved: SavedChapter) {
+        if (!EggikuGemini.hasKey() || saved.pages.values.all { it.bubbles.isEmpty() }) return
+        if (System.currentTimeMillis() - quotaHitAt < QUOTA_REST_MS || !improved.add(saved.chapterId)) return
+        jobs[saved.chapterId] = EggikuTranslate.scope.launch {
+            try {
+                val lines = saved.pages.toSortedMap().flatMap { (index, page) ->
+                    page.bubbles.mapIndexed { b, bubble -> EggikuLine("p$index.$b", index, bubble.original) }
+                }
+                val better = EggikuGemini.translate(lines, saved.from.ifBlank { "ja" }, EggikuTranslate.targetLanguage(), seriesTitle)
+                if (better.size < lines.size / 2) return@launch
+                val result = saved.copy(
+                    engine = "gemini",
+                    to = EggikuTranslate.targetLanguage(),
+                    pages = saved.pages.mapValues { (index, page) ->
+                        page.copy(bubbles = page.bubbles.mapIndexed { b, bubble -> better["p$index.$b"]?.let { bubble.copy(translated = it) } ?: bubble })
+                    },
+                )
+                memory.put(saved.chapterId, result)
+                save(context, result)
+                report(Progress.Done(saved.chapterId, result.engine))
+                EggikuTranslate.chapterChanged(saved.chapterId)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                if (e is EggikuGemini.QuotaException) quotaHitAt = System.currentTimeMillis()
+                xLogE("Gemini still can't do this chapter", e)
+            } finally {
+                jobs.remove(saved.chapterId)
+            }
+        }
+    }
+
     private suspend fun translateChapter(context: Context, chapter: ReaderChapter, id: Long): SavedChapter {
         report(Progress.Working(id, Stage.Loading, 0, 0, null))
         chapter.stateFlow.first { it is ReaderChapter.State.Loaded || it is ReaderChapter.State.Error }
@@ -177,22 +232,24 @@ object EggikuChapterTranslator {
         val total = pages.size
 
         // 1. Load and read every page, straight from the images
+        data class PagePieces(val index: Int, val width: Int, val height: Int, val pieces: List<EggikuTranslate.Piece>)
         data class PageText(val index: Int, val width: Int, val height: Int, val raws: List<EggikuTranslate.Raw>)
-        val read = mutableListOf<PageText>()
-        var from: String? = null
+        val seen = mutableListOf<PagePieces>()
         pages.forEachIndexed { i, page ->
             report(Progress.Working(id, Stage.Reading, i, total, null))
             val image = loadImage(chapter, page) ?: return@forEachIndexed
             try {
                 val (width, height, pieces) = image
-                val lang = from ?: EggikuTranslate.resolveLanguage { pieces.joinToString("\n") { it.text } }.also { from = it }
-                read += PageText(page.index, width, height, EggikuTranslate.group(pieces, lang))
+                seen += PagePieces(page.index, width, height, pieces)
             } catch (e: Exception) {
                 if (e is CancellationException) throw e
                 xLogE("Couldn't read page ${page.index}", e)
             }
         }
-        val lang = from ?: "ja"
+        if (seen.isEmpty() && total > 0) error("The pages didn't load")
+        // Worked out from the whole chapter: the first page is often a cover or credits with hardly any text
+        val lang = EggikuTranslate.resolveLanguage { seen.flatMap { it.pieces }.joinToString("\n") { it.text }.take(4_000) }
+        val read = seen.map { PageText(it.index, it.width, it.height, EggikuTranslate.group(it.pieces, lang)) }
         val to = EggikuTranslate.targetLanguage()
         val lines = read.flatMap { page ->
             page.raws.mapIndexed { b, raw -> EggikuLine("p${page.index}.$b", page.index, raw.original) }
@@ -209,6 +266,7 @@ object EggikuChapterTranslator {
                     if (translated.isNotEmpty()) engine = "gemini"
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
+                    if (e is EggikuGemini.QuotaException) quotaHitAt = System.currentTimeMillis()
                     xLogE("Gemini translation failed, trying on the phone", e)
                 }
             }
@@ -248,7 +306,7 @@ object EggikuChapterTranslator {
                 },
             )
         }
-        return SavedChapter(id, engine, saved)
+        return SavedChapter(id, engine, saved, from = lang, to = to, partial = seen.size < total)
     }
 
     /**

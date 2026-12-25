@@ -19,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEach
 import cafe.adriel.voyager.core.model.StateScreenModel
@@ -29,6 +30,7 @@ import eu.kanade.domain.source.service.SourcePreferences
 import eu.kanade.presentation.util.formatChapterNumber
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.flow.update
 import mihon.domain.migration.models.MigrationFlag
 import mihon.domain.migration.usecases.EggikuMigrationSmarts
@@ -60,6 +62,9 @@ internal fun Screen.MigrateMangaDialog(
     onComplete: () -> Unit = onDismissRequest,
 ) {
     val scope = rememberCoroutineScope()
+    // KMK -->
+    val context = LocalContext.current
+    // KMK <--
 
     val screenModel = rememberScreenModel { MigrateDialogScreenModel() }
     LaunchedEffect(current, target) {
@@ -162,8 +167,10 @@ internal fun Screen.MigrateMangaDialog(
                 TextButton(
                     onClick = {
                         scope.launchIO {
-                            screenModel.migrateManga(replace = false)
-                            withUIContext { onComplete() }
+                            val done = screenModel.migrateManga(replace = false)
+                            // KMK -->
+                            withUIContext { if (done) onComplete() else context.toast(KMR.strings.eggiku_migration_failed) }
+                            // KMK <--
                         }
                     },
                 ) {
@@ -172,8 +179,10 @@ internal fun Screen.MigrateMangaDialog(
                 TextButton(
                     onClick = {
                         scope.launchIO {
-                            screenModel.migrateManga(replace = true)
-                            withUIContext { onComplete() }
+                            val done = screenModel.migrateManga(replace = true)
+                            // KMK -->
+                            withUIContext { if (done) onComplete() else context.toast(KMR.strings.eggiku_migration_failed) }
+                            // KMK <--
                         }
                     },
                 ) {
@@ -230,10 +239,10 @@ private class MigrateDialogScreenModel(
         }
     }
 
-    suspend fun migrateManga(replace: Boolean) {
+    suspend fun migrateManga(replace: Boolean): Boolean {
         val state = state.value
-        val current = state.current ?: return
-        val target = state.target ?: return
+        val current = state.current ?: return false
+        val target = state.target ?: return false
         // KMK -->
         // sourcePreference.migrationFlags().set(state.selectedFlags)
         // KMK <--
@@ -241,9 +250,11 @@ private class MigrateDialogScreenModel(
         try {
             val done = migrateManga(current, target, replace, /* KMK --> */ state.selectedFlags /* KMK <-- */)
             mutableState.update { it.copy(isMigrating = false, isMigrated = /* KMK --> */ done /* KMK <-- */) }
+            return done
             // KMK -->
         } catch (_: Throwable) {
             mutableState.update { it.copy(isMigrating = false, isMigrated = false) }
+            return false
             // KMK <--
         }
     }

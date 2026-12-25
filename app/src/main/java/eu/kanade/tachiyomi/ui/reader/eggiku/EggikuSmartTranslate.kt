@@ -202,7 +202,18 @@ object EggikuGemini {
         val parts = root["candidates"]?.jsonArray?.firstOrNull()?.jsonObject
             ?.get("content")?.jsonObject?.get("parts")?.jsonArray ?: return emptyMap()
         val answer = parts.joinToString("") { it.jsonObject["text"]?.jsonPrimitive?.contentOrNull.orEmpty() }
-        val items = runCatching { json.parseToJsonElement(answer) as? JsonArray }.getOrNull() ?: return emptyMap()
+        return readAnswer(answer)
+    }
+
+    private val finishedLine = Regex("""\{[^{}]*"id"[^{}]*\}""")
+
+    /**
+     * The id and text pairs in an answer. A very long answer can be cut off partway, which makes the whole list
+     * unreadable, so then the lines that did arrive are picked out one by one instead of losing them all.
+     */
+    internal fun readAnswer(answer: String): Map<String, String> {
+        val items = runCatching { json.parseToJsonElement(answer) as? JsonArray }.getOrNull()
+            ?: finishedLine.findAll(answer).mapNotNull { runCatching { json.parseToJsonElement(it.value) }.getOrNull() }.toList()
         return items.mapNotNull { element ->
             val obj = element as? JsonObject ?: return@mapNotNull null
             val id = obj["id"]?.jsonPrimitive?.contentOrNull ?: return@mapNotNull null

@@ -165,8 +165,9 @@ class EggikuBackgroundMigrationScreen : Screen() {
                                     onClick = {
                                         busy = true
                                         scope.launch {
-                                            withIOContext { EggikuBackgroundMigration.confirmHeld(move) }
+                                            val done = withIOContext { EggikuBackgroundMigration.confirmHeld(move) }
                                             busy = false
+                                            if (!done) context.toast(KMR.strings.eggiku_migration_failed)
                                         }
                                     },
                                 ) { Text(stringResource(KMR.strings.eggiku_bg_migration_confirm)) }
