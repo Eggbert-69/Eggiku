@@ -1,8 +1,6 @@
 package eu.kanade.presentation.reader
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +21,9 @@ import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuTranslate
 import kotlinx.coroutines.delay
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
+import tachiyomi.presentation.core.components.material.fadeIn
+import tachiyomi.presentation.core.components.material.fadeOut
 import tachiyomi.presentation.core.i18n.stringResource
 
 // KMK -->
@@ -37,6 +38,7 @@ fun EggikuTranslateOverlay() {
     val status by EggikuTranslate.status.collectAsState()
     val capturing by EggikuTranslate.capturing.collectAsState()
 
+    val motion = LocalEggikuMotion.current
     val failed = status as? EggikuTranslate.Status.Failed
     LaunchedEffect(failed) {
         if (failed != null) {
@@ -47,8 +49,8 @@ fun EggikuTranslateOverlay() {
 
     AnimatedVisibility(
         visible = active && !capturing && status != EggikuTranslate.Status.Idle,
-        enter = fadeIn(),
-        exit = fadeOut(),
+        enter = motion.fadeIn(),
+        exit = motion.fadeOut(),
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             Surface(

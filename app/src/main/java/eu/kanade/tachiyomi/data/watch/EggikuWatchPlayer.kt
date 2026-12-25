@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.data.watch
 import android.content.ComponentName
 import android.content.Context
 import android.net.Uri
+import android.os.SystemClock
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -84,11 +85,24 @@ object EggikuWatchPlayer {
     var player: ExoPlayer? = null
         private set
 
+    /** Seconds until the next episode starts by itself, or null while nothing is counting down */
+    private val _upNext = MutableStateFlow<Int?>(null)
+    val upNext: StateFlow<Int?> = _upNext.asStateFlow()
+
+    /** How fast the video plays. Back to normal once the player is closed. */
+    private val _speed = MutableStateFlow(1f)
+    val speed: StateFlow<Float> = _speed.asStateFlow()
+
     private var http: DefaultHttpDataSource.Factory? = null
     private var controllerFuture: ListenableFuture<MediaController>? = null
     private var reportJob: Job? = null
     private var loadJob: Job? = null
     private var reportedStart = false
+    private var upNextJob: Job? = null
+    private var closing = false
+
+    /** The video whose intro was already skipped, so going back to watch it doesn't skip it again */
+    private var introSkippedFor: String? = null
 
     fun player(context: Context): ExoPlayer {
         player?.let { return it }
@@ -118,6 +132,8 @@ object EggikuWatchPlayer {
                 }
 
                 override fun onPlaybackStateChanged(playbackState: Int) {
+                    // Going back into a finished video means the next episode isn't wanted yet
+                    if (playbackState != Player.STATE_ENDED) cancelUpNext()
                     when (playbackState) {
                         Player.STATE_READY -> if (!reportedStart) {
                             reportedStart = true
@@ -151,7 +167,19 @@ object EggikuWatchPlayer {
 
     /** Starts [item] (a movie or an episode). Resumes where you left off unless [fromStart]. */
     fun play(context: Context, item: JfItem, fromStart: Boolean = false, startMs: Long? = null, convert: Boolean = false) {
+        // Tapping what's already open brings it back instead of loading it again
+        val open = _now.value
+        if (!convert && !fromStart && startMs == null && open?.item?.id == item.id && open.error == null &&
+            open.mediaSourceId.isNotBlank() && _mode.value != Mode.HIDDEN && !closing &&
+            player?.playbackState.let { it == Player.STATE_READY || it == Player.STATE_BUFFERING }
+        ) {
+            player?.play()
+            _mode.value = Mode.FULL
+            return
+        }
         if (!convert) convertedFor = null
+        closing = false
+        cancelUpNext()
         loadJob?.cancel()
         loadJob = scope.launch {
             _loading.value = true
@@ -378,8 +406,15 @@ object EggikuWatchPlayer {
     }
 
     fun skipIntro() {
-        val end = _now.value?.intro?.endMs ?: return
+        val current = _now.value ?: return
+        val end = current.intro?.endMs ?: return
+        introSkippedFor = current.item.id
         player?.seekTo(end)
+    }
+
+    fun setSpeed(speed: Float) {
+        _speed.value = speed
+        player?.setPlaybackSpeed(speed)
     }
 
     fun playNext(context: Context) {
@@ -389,7 +424,9 @@ object EggikuWatchPlayer {
 
     /** Stops the video and puts the player away; [then] runs once the spot is saved */
     fun close(then: (() -> Unit)? = null) {
+        closing = true
         loadJob?.cancel()
+        cancelUpNext()
         _loading.value = false
         // A new play request cancels this close before it can clear the new media.
         loadJob = scope.launch {
@@ -402,19 +439,37 @@ object EggikuWatchPlayer {
                 player?.stop()
                 player?.clearMediaItems()
             }
+            setSpeed(1f)
+            introSkippedFor = null
             _now.value = null
             _mode.value = Mode.HIDDEN
             controllerFuture?.let(MediaController::releaseFuture)
             controllerFuture = null
+            closing = false
             then?.invoke()
         }
     }
 
     private fun onEnded(context: Context) {
         val current = _now.value ?: return
-        if (current.next != null && preferences.autoPlayNext().get()) {
-            play(context, current.next, fromStart = true)
+        if (current.next == null || !preferences.autoPlayNext().get()) return
+        // A short countdown, so there's time to stop it
+        upNextJob?.cancel()
+        upNextJob = scope.launch {
+            for (left in UP_NEXT_SECONDS downTo 1) {
+                _upNext.value = left
+                delay(1_000)
+            }
+            _upNext.value = null
+            playNext(context)
         }
+    }
+
+    /** Stay on this episode instead of starting the next one */
+    fun cancelUpNext() {
+        upNextJob?.cancel()
+        upNextJob = null
+        _upNext.value = null
     }
 
     private suspend fun stopCurrent() {
@@ -432,18 +487,33 @@ object EggikuWatchPlayer {
     private fun startReporting() {
         reportJob?.cancel()
         reportJob = scope.launch {
+            var reportedAt = SystemClock.elapsedRealtime()
             while (isActive) {
-                delay(10_000)
-                val exo = player ?: continue
-                if (exo.isPlaying) report(Report.PROGRESS)
-                // Skip intros by themselves when that's turned on
-                if (preferences.autoSkipIntro().get()) {
-                    val intro = _now.value?.intro
-                    if (intro != null && exo.currentPosition in intro.startMs until intro.endMs - 1_000) skipIntro()
+                val exo = player
+                // Skip intros by themselves when that's turned on, right as they start
+                val waiting = exo != null && exo.isPlaying && introAhead(exo)
+                if (exo != null && waiting && exo.currentPosition >= (_now.value?.intro?.startMs ?: Long.MAX_VALUE)) skipIntro()
+                val now = SystemClock.elapsedRealtime()
+                if (now - reportedAt >= REPORT_EVERY_MS) {
+                    reportedAt = now
+                    // On its own, so a slow answer never holds up the intro check
+                    if (exo?.isPlaying == true) launch { report(Report.PROGRESS) }
                 }
+                delay(if (waiting) 400 else 2_000)
             }
         }
     }
+
+    /** An intro that should be skipped is still coming up or playing */
+    private fun introAhead(exo: ExoPlayer): Boolean {
+        val current = _now.value ?: return false
+        val intro = current.intro ?: return false
+        return preferences.autoSkipIntro().get() && introSkippedFor != current.item.id &&
+            exo.currentPosition < intro.endMs - 1_000
+    }
+
+    private const val UP_NEXT_SECONDS = 8
+    private const val REPORT_EVERY_MS = 10_000L
 
     private enum class Report { START, PROGRESS, STOPPED }
 

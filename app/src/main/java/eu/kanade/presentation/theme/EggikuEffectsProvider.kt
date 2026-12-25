@@ -20,12 +20,14 @@ import androidx.core.content.ContextCompat
 import eu.kanade.domain.ui.UiPreferences
 import eu.kanade.domain.ui.model.AppTheme
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer
+import eu.kanade.tachiyomi.util.system.rememberSuperSaver
 import tachiyomi.presentation.core.components.material.EggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuEffect
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectColors
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectMotion
 import tachiyomi.presentation.core.components.material.LocalEggikuEffectStrength
 import tachiyomi.presentation.core.components.material.LocalEggikuMotion
+import tachiyomi.presentation.core.components.material.rememberReduceMotion
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 
@@ -49,9 +51,10 @@ fun EggikuEffectsProvider(content: @Composable () -> Unit) {
         val name = if (theme == AppTheme.CUSTOM) prefs.customThemeEffect().get() else theme.name
         EggikuEffect.entries.firstOrNull { it.name == name }
     }
-    // TachiyomiTheme already observes power, thermal status, system animations and Super saver.
-    val settings = LocalEggikuMotion.current
-    val motion = effect != null && !settings.still && !settings.reduceMotion && !videoCoversApp()
+    // Backgrounds are their own switch, so Calm leaves them moving. Off, a hot phone, either battery
+    // saver, the phone's own "Remove animations" and a video on top hold them still.
+    val motion = effect != null && !LocalEggikuMotion.current.still && !rememberReduceMotion() &&
+        !rememberPowerPaused() && !rememberSuperSaver() && !videoCoversApp()
     CompositionLocalProvider(
         LocalEggikuEffect provides effect,
         LocalEggikuEffectMotion provides motion,

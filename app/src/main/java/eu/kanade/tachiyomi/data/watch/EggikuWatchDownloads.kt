@@ -31,7 +31,8 @@ import java.io.File
 object EggikuWatchDownloads {
 
     sealed interface State {
-        data class Downloading(val progress: Float?) : State
+        /** [waiting] while it holds for Wi-Fi or a connection */
+        data class Downloading(val progress: Float?, val waiting: Boolean = false) : State
         data object Done : State
         data object Failed : State
     }
@@ -83,13 +84,29 @@ object EggikuWatchDownloads {
         val app = context.applicationContext
         scope.launch {
             if (prefs(app).contains(item.id) || (videoFile(app, item.id)?.length() ?: 0) > 0) return@launch
-            runCatching { enqueue(app, item) }.onFailure {
+            val anyNetwork = !Injekt.get<EggikuWatchPreferences>().downloadOnWifiOnly().get()
+            runCatching { enqueue(app, item, anyNetwork) }.onFailure {
                 _states.value = _states.value + (item.id to State.Failed)
             }
         }
     }
 
-    private fun enqueue(app: Context, item: JfItem) {
+    /** Stops waiting for Wi-Fi and downloads this one on mobile data */
+    fun useMobileData(context: Context, item: JfItem) {
+        val app = context.applicationContext
+        scope.launch {
+            val prefs = prefs(app)
+            // Finished or cancelled in the meantime
+            if (!prefs.contains(item.id)) return@launch
+            manager(app).remove(prefs.getLong(item.id, -1))
+            prefs.edit { remove(item.id) }
+            runCatching { enqueue(app, item, anyNetwork = true) }.onFailure {
+                _states.value = _states.value + (item.id to State.Failed)
+            }
+        }
+    }
+
+    private fun enqueue(app: Context, item: JfItem, anyNetwork: Boolean) {
         val ext = item.path?.substringAfterLast('.', "")?.takeIf { it.length in 2..4 } ?: "mkv"
         val dir = folder(app)
         File(dir, "${item.id}.json").writeText(json.encodeToString(JfItem.serializer(), item))
@@ -102,7 +119,7 @@ object EggikuWatchDownloads {
             .setDescription("Eggiku Watch")
             .setDestinationUri(Uri.fromFile(target))
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setAllowedOverMetered(true)
+            .setAllowedOverMetered(anyNetwork)
             .setAllowedOverRoaming(false)
         val downloadId = manager(app).enqueue(request)
         prefs(app).edit { putLong(item.id, downloadId) }
@@ -137,7 +154,9 @@ object EggikuWatchDownloads {
             while (isActive) {
                 val active = update(app)
                 if (!active) break
-                delay(1_000)
+                // Nothing moves while everything waits for Wi-Fi, so look less often
+                val moving = _states.value.values.any { it is State.Downloading && !it.waiting }
+                delay(if (moving) 1_000 else 5_000)
             }
         }
     }
@@ -179,7 +198,10 @@ object EggikuWatchDownloads {
                     }
                     else -> {
                         active = true
-                        result[id] = State.Downloading(if (total > 0) done.toFloat() / total else null)
+                        val reason = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_REASON))
+                        val waiting = status == DownloadManager.STATUS_PAUSED &&
+                            (reason == DownloadManager.PAUSED_QUEUED_FOR_WIFI || reason == DownloadManager.PAUSED_WAITING_FOR_NETWORK)
+                        result[id] = State.Downloading(if (total > 0) done.toFloat() / total else null, waiting)
                     }
                 }
             }

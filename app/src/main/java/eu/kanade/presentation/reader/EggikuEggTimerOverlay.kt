@@ -2,8 +2,8 @@ package eu.kanade.presentation.reader
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
@@ -64,12 +64,14 @@ import kotlinx.coroutines.delay
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.AlertDialog
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 
 // KMK -->
 
-private fun <T> jiggle() = spring<T>(dampingRatio = 0.45f, stiffness = Spring.StiffnessMediumLow)
+@Composable
+private fun <T> jiggle(): FiniteAnimationSpec<T> = LocalEggikuMotion.current.spring()
 
 /** The cooking egg in the corner, the session picker and the hatch card */
 @Composable
@@ -118,12 +120,17 @@ fun BoxScope.EggikuEggTimerOverlay(menuVisible: Boolean) {
 private fun CookingEgg(session: EggikuEggTimer.Session) {
     var showLeft by remember { mutableStateOf(false) }
     val nearlyDone = session.progress > 0.9f
-    val wobble by rememberInfiniteTransition(label = "wobble").animateFloat(
-        initialValue = -1f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(if (nearlyDone) 260 else 1400), RepeatMode.Reverse),
-        label = "wobble-angle",
-    )
+    val motion = LocalEggikuMotion.current
+    val wobble = if (motion.still || motion.reduceMotion) {
+        0f
+    } else {
+        rememberInfiniteTransition(label = "wobble").animateFloat(
+            initialValue = -1f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(tween(if (nearlyDone) 260 else 1400), RepeatMode.Reverse),
+            label = "wobble-angle",
+        ).value
+    }
     val ringTrack = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.7f)
     val ring = MaterialTheme.colorScheme.primary
     val cooked = eggikuEggColor(session.minutes)
@@ -170,7 +177,8 @@ private fun CookingEgg(session: EggikuEggTimer.Session) {
 @Composable
 private fun HatchCard(session: EggikuEggTimer.Session, modifier: Modifier) {
     val pop = remember { Animatable(0.6f) }
-    LaunchedEffect(Unit) { pop.animateTo(1f, jiggle()) }
+    val settle = jiggle<Float>()
+    LaunchedEffect(Unit) { pop.animateTo(1f, settle) }
     Surface(
         modifier = modifier
             .padding(32.dp)
@@ -280,12 +288,17 @@ fun BoxScope.EggikuTiltIndicator(menuVisible: Boolean, isWebtoon: Boolean) {
             .statusBarsPadding()
             .padding(12.dp),
     ) {
-        val sway by rememberInfiniteTransition(label = "tilt").animateFloat(
-            initialValue = -12f,
-            targetValue = 12f,
-            animationSpec = infiniteRepeatable(tween(1600), RepeatMode.Reverse),
-            label = "tilt-angle",
-        )
+        val motion = LocalEggikuMotion.current
+        val sway = if (motion.still || motion.reduceMotion) {
+            0f
+        } else {
+            rememberInfiniteTransition(label = "tilt").animateFloat(
+                initialValue = -12f,
+                targetValue = 12f,
+                animationSpec = infiniteRepeatable(tween(1600), RepeatMode.Reverse),
+                label = "tilt-angle",
+            ).value
+        }
         Box(
             modifier = Modifier
                 .size(30.dp)

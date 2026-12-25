@@ -1,6 +1,7 @@
 // KMK -->
 package eu.kanade.tachiyomi.ui.library
 
+import androidx.compose.animation.core.animate
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.LinearProgressIndicator
@@ -35,6 +35,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -56,11 +57,13 @@ import eu.kanade.tachiyomi.util.system.workManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import mihon.feature.migration.background.EggikuBackgroundMigration
 import tachiyomi.core.common.i18n.stringResource
 import tachiyomi.i18n.kmk.KMR
-import tachiyomi.presentation.core.components.material.rememberReduceMotion
+import tachiyomi.presentation.core.components.material.AlertDialog
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.math.roundToInt
 
@@ -125,6 +128,8 @@ internal fun EggikuTaskHub(restore: Float?, sync: Float?, update: Float?, indexi
         val tags = job.tags.map { it.substringAfterLast('.').substringAfterLast('$') }
         val label = when {
             "EggikuImportWorker" in tags -> return@forEach
+            // The server widget checking in isn't something to show
+            job.tags.any { "EggikuMissionControl" in it } -> return@forEach
             "MigrationWorker" in tags && migration.running -> return@forEach
             "MigrationWorker" in tags -> KMR.strings.hub_migration
             "BackupRestoreJob" in tags -> if (restore != null) return@forEach else KMR.strings.hub_restore
@@ -288,7 +293,9 @@ private fun ActivityBubble(count: Int, fraction: Float?, attention: Boolean) {
     val context = LocalContext.current
     val prefs = remember(context) { context.getSharedPreferences("eggiku_bubble", 0) }
     val description = stringResource(KMR.strings.hub_active, count)
-    val still = rememberReduceMotion() || EggikuCoolEgg.enabled().get() || EggikuSuperSaver.isOn()
+    val motion = LocalEggikuMotion.current
+    val scope = rememberCoroutineScope()
+    val still = motion.still || EggikuCoolEgg.enabled().get() || EggikuSuperSaver.isOn()
     BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding().imePadding().padding(10.dp)) {
         val slot = if (maxWidth >= 600.dp) "wide" else "compact"
         val diameter = with(LocalDensity.current) { 56.dp.toPx() }
@@ -306,8 +313,14 @@ private fun ActivityBubble(count: Int, fraction: Float?, attention: Boolean) {
                 .size(56.dp).semantics { contentDescription = description }.pointerInput(slot, w, h) {
                     detectDragGestures(
                         onDragEnd = {
-                            x = if (x < 0.5f) 0f else 1f
-                            prefs.edit().putFloat("x" + slot, x).putFloat("y" + slot, y).apply()
+                            // Glides to the nearest side instead of jumping there
+                            val side = if (x < 0.5f) 0f else 1f
+                            prefs.edit().putFloat("x" + slot, side).putFloat("y" + slot, y).apply()
+                            if (still || motion.reduceMotion) {
+                                x = side
+                            } else {
+                                scope.launch { animate(x, side, animationSpec = motion.spring()) { value, _ -> x = value.coerceIn(0f, 1f) } }
+                            }
                         },
                     ) { change, delta ->
                         change.consume()

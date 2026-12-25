@@ -1,13 +1,5 @@
 package eu.kanade.presentation.components
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.keyframes
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -35,12 +27,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import tachiyomi.presentation.core.components.material.LocalEggikuMotion
+import tachiyomi.presentation.core.components.eggikuEggSpin
 
 // KMK -->
 
@@ -107,8 +98,6 @@ fun EggikuEggLoader(
 /** The egg on its own, wearing [job]'s icon. Holds still when Motion is off */
 @Composable
 fun EggikuSpinningEgg(job: EggikuLoaderJob, size: Dp = 88.dp, modifier: Modifier = Modifier) {
-    val motion = LocalEggikuMotion.current
-    val spin = if (motion.still || motion.reduceMotion) Modifier else spinningEggMotion()
     Box(modifier = modifier.size(size + size / 4)) {
         Icon(
             imageVector = Icons.Filled.Egg,
@@ -117,7 +106,7 @@ fun EggikuSpinningEgg(job: EggikuLoaderJob, size: Dp = 88.dp, modifier: Modifier
             modifier = Modifier
                 .align(Alignment.Center)
                 .size(size)
-                .then(spin),
+                .eggikuEggSpin(size),
         )
         // The job's icon sits on the egg and doesn't spin, so it's always readable
         Box(
@@ -136,38 +125,6 @@ fun EggikuSpinningEgg(job: EggikuLoaderJob, size: Dp = 88.dp, modifier: Modifier
                 modifier = Modifier.size(size * 0.24f),
             )
         }
-    }
-}
-
-@Composable
-private fun spinningEggMotion(): Modifier {
-    val transition = rememberInfiniteTransition(label = "egg")
-    val rotation by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 360f,
-        animationSpec = infiniteRepeatable(
-            animation = keyframes {
-                durationMillis = 1800
-                0f at 0 using FastOutSlowInEasing
-                360f at 1100 using LinearEasing
-                372f at 1300
-                354f at 1450
-                364f at 1600
-                360f at 1800
-            },
-            repeatMode = RepeatMode.Restart,
-        ),
-        label = "spin",
-    )
-    val bob by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = -10f,
-        animationSpec = infiniteRepeatable(tween(900, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-        label = "bob",
-    )
-    return Modifier.graphicsLayer {
-        rotationZ = rotation
-        translationY = bob * density
     }
 }
 // KMK <--

@@ -5,15 +5,9 @@ import android.graphics.BitmapFactory
 import android.os.SystemClock
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -114,8 +108,12 @@ import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.EggikuGui
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.material.Slider
 import tachiyomi.presentation.core.components.material.glass
+import tachiyomi.presentation.core.components.material.growIn
+import tachiyomi.presentation.core.components.material.shrinkOut
+import tachiyomi.presentation.core.components.material.slideIn
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import kotlin.math.roundToInt
@@ -731,15 +729,14 @@ private fun AnimatedReaderSheet(
     onSheet: (ReaderSheet) -> Unit,
     islands: Boolean,
 ) {
+    val motion = LocalEggikuMotion.current
     // Keep drawing the last tray while it animates away
     val last = remember { arrayOf(sheet) }
     if (sheet != ReaderSheet.None) last[0] = sheet
     AnimatedVisibility(
         visible = sheet != ReaderSheet.None,
-        enter = fadeIn(tween(160)) +
-            expandVertically(spring(stiffness = Spring.StiffnessMediumLow), expandFrom = Alignment.Bottom) +
-            slideInVertically(spring(dampingRatio = 0.72f, stiffness = Spring.StiffnessMediumLow)) { it / 3 },
-        exit = fadeOut(tween(120)) + shrinkVertically(tween(160), shrinkTowards = Alignment.Bottom),
+        enter = motion.growIn() + motion.slideIn { it / 3 },
+        exit = motion.shrinkOut(),
     ) {
         ReaderSheetContent(menu, last[0], onSheet, islands)
     }
@@ -752,12 +749,13 @@ private fun Modifier.songSwipe(): Modifier {
     val scope = rememberCoroutineScope()
     val threshold = with(LocalDensity.current) { 56.dp.toPx() }
     val haptic = LocalHapticFeedback.current
+    val motion = LocalEggikuMotion.current
     return this
         .graphicsLayer {
             translationX = offset.value
             alpha = 1f - (kotlin.math.abs(offset.value) / (threshold * 3)).coerceIn(0f, 0.5f)
         }
-        .pointerInput(Unit) {
+        .pointerInput(motion) {
             detectHorizontalDragGestures(
                 onDragEnd = {
                     val dx = offset.value
@@ -766,9 +764,9 @@ private fun Modifier.songSwipe(): Modifier {
                         dx >= threshold -> EggikuMusic.previous()
                     }
                     if (kotlin.math.abs(dx) >= threshold) haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    scope.launch { offset.animateTo(0f, spring(dampingRatio = 0.6f)) }
+                    scope.launch { offset.animateTo(0f, motion.spring()) }
                 },
-                onDragCancel = { scope.launch { offset.animateTo(0f, spring(dampingRatio = 0.6f)) } },
+                onDragCancel = { scope.launch { offset.animateTo(0f, motion.spring()) } },
             ) { change, amount ->
                 change.consume()
                 scope.launch { offset.snapTo(offset.value + amount * 0.6f) }
@@ -1066,7 +1064,7 @@ private fun IslandsBubble(
             )
         }
         // The label has its own fixed slot and only fades, so showing it never pushes the row
-        val labelAlpha by animateFloatAsState(if (showLabel) 1f else 0f, tween(180), label = "bubbleLabel")
+        val labelAlpha by animateFloatAsState(if (showLabel) 1f else 0f, LocalEggikuMotion.current.tween(180), label = "bubbleLabel")
         Text(
             text = label,
             fontSize = 11.sp,

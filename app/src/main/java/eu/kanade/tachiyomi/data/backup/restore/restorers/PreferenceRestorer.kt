@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.backup.restore.restorers
 
 import android.content.Context
 import eu.kanade.domain.source.service.SourcePreferences
+import eu.kanade.presentation.library.components.EggikuCategoryColors
 import eu.kanade.tachiyomi.data.backup.create.BackupCreateJob
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
@@ -42,6 +43,9 @@ class PreferenceRestorer(
             backupCategories,
         )
 
+        // KMK -->
+        EggikuCategoryColors.reload()
+        // KMK <--
         LibraryUpdateJob.setupTask(context)
         BackupCreateJob.setupTask(context)
         // KMK -->
@@ -65,7 +69,18 @@ class PreferenceRestorer(
         val categoriesByName = allCategories.associateBy { it.name }
         val backupCategoriesById = backupCategories?.associateBy { it.id.toString() }.orEmpty()
         val prefs = preferenceStore.getAll()
+        // KMK -->
+        val remap = EggikuCategoryRemap(
+            backupCategoriesById.mapNotNull { (id, category) ->
+                categoriesByName[category.name]?.let { id to it.id.toString() }
+            }.toMap(),
+        )
+        // KMK <--
         toRestore.forEach { (key, value) ->
+            // KMK -->
+            // Without the backup's categories there's no telling which ones these mean, so keep this phone's
+            if (backupCategories == null && remap.handles(key)) return@forEach
+            // KMK <--
             try {
                 when (value) {
                     is IntPreferenceValue -> {
@@ -92,7 +107,9 @@ class PreferenceRestorer(
                     }
                     is StringPreferenceValue -> {
                         if (prefs[key] is String?) {
-                            preferenceStore.getString(key).set(value.value)
+                            preferenceStore.getString(key).set(
+                                /* KMK --> */ if (remap.handles(key)) remap.colors(value.value) else /* KMK <-- */ value.value,
+                            )
                         }
                     }
                     is BooleanPreferenceValue -> {
@@ -111,8 +128,9 @@ class PreferenceRestorer(
                             )
                             if (!restored) {
                                 // KMK -->
-                                when (key) {
-                                    SourcePreferences.PINNED_SOURCES_PREF_KEY ->
+                                when {
+                                    remap.handles(key) -> preferenceStore.getStringSet(key).set(remap.set(value.value))
+                                    key == SourcePreferences.PINNED_SOURCES_PREF_KEY ->
                                         restorePinnedSourcesPreference(
                                             key,
                                             value.value,

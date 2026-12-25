@@ -2960,5 +2960,22 @@
     <string name="rl_undated">Possible match · Year missing, all requested issues found</string>
     <string name="rl_duplicates">Review separately · Choose between duplicate issues after selecting</string>
     <string name="rl_conflict">Review separately · Sources disagree on year or series length</string>
+    <string name="watch_options">Options</string>
+    <string name="watch_timeline">Timeline</string>
+    <string name="watch_undo_jump">Undo · back to %1$s</string>
+    <string name="watch_speed">Speed</string>
+    <string name="watch_speed_hint">Goes back to normal when you close the video.</string>
+    <string name="watch_stay_here">Not now</string>
+    <string name="watch_play_now">Play now</string>
+    <string name="watch_page_failed">Couldn\'t reach Eggflix</string>
+    <string name="watch_mark_failed">Couldn\'t change that. Try again.</string>
+    <string name="watch_offline_title">On this phone</string>
+    <string name="watch_offline_body">Eggflix can\'t be reached right now, but these are ready to watch.</string>
+    <string name="watch_wifi_downloads">Only download on Wi-Fi</string>
+    <string name="watch_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="watch_will_wait">Added. It downloads once you\'re on Wi-Fi.</string>
+    <string name="watch_use_mobile_data">Use mobile data</string>
+    <string name="watch_stop_title">Stop this download?</string>
+    <string name="watch_keep_going">Keep going</string>
     <!-- KMK end -->
 </resources>

@@ -1,8 +1,6 @@
 package eu.kanade.presentation.reader
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -27,6 +25,9 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuAutoScroll
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
+import tachiyomi.presentation.core.components.material.fadeIn
+import tachiyomi.presentation.core.components.material.fadeOut
 import tachiyomi.presentation.core.i18n.stringResource
 
 // KMK -->
@@ -36,10 +37,11 @@ import tachiyomi.presentation.core.i18n.stringResource
 fun BoxScope.EggikuAutoScrollIndicator(menuVisible: Boolean) {
     val active by EggikuAutoScroll.active.collectAsState()
     val speed by EggikuAutoScroll.speed.collectAsState()
+    val motion = LocalEggikuMotion.current
     AnimatedVisibility(
         visible = active && !menuVisible,
-        enter = fadeIn(),
-        exit = fadeOut(),
+        enter = motion.fadeIn(),
+        exit = motion.fadeOut(),
         modifier = Modifier
             .align(Alignment.TopEnd)
             .statusBarsPadding()

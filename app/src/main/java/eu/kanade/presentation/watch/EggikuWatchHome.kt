@@ -1,5 +1,6 @@
 package eu.kanade.presentation.watch
 
+import android.os.SystemClock
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -24,6 +25,9 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -34,7 +38,6 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LiveTv
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -45,7 +48,9 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,16 +62,18 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import eu.kanade.presentation.components.EggikuLoaderJob
+import eu.kanade.presentation.components.EggikuSpinningEgg
 import eu.kanade.presentation.theme.videoCoversApp
 import eu.kanade.tachiyomi.data.watch.EggikuJellyfin
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPreferences
 import eu.kanade.tachiyomi.data.watch.JfItem
+import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -77,9 +84,11 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.LocalEggikuMotion
+import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import androidx.compose.foundation.lazy.grid.items as gridItems
 import tachiyomi.presentation.core.util.collectAsState as collectPrefAsState
 
 // KMK -->
@@ -109,8 +118,27 @@ class EggikuWatchHomeModel(
 
     private var loadJob: Job? = null
 
+    /** The movie and show lists, kept while EggFlix is open */
+    internal val lists = mutableMapOf<String, WatchPages>()
+    private var loadedAt = 0L
+    private var loadedFor = ""
+
+    /** Loads the rows unless they're recent and nothing was watched since */
+    fun loadIfStale(account: String) {
+        val now = SystemClock.elapsedRealtime()
+        val current = state.value
+        val fresh = loadedFor == account && loadedAt > jellyfin.changedAt && now - loadedAt < FRESH_MS
+        if (fresh && current.error == null && current.libraries.isNotEmpty()) return
+        if (loadedFor != account) {
+            loadedFor = account
+            mutableState.value = State()
+        }
+        load()
+    }
+
     fun load() {
         if (!jellyfin.isSignedIn) return
+        val startedAt = SystemClock.elapsedRealtime()
         mutableState.update { it.copy(loading = true, error = null) }
         loadJob?.cancel()
         loadJob = screenModelScope.launch(Dispatchers.Default) {
@@ -173,6 +201,7 @@ class EggikuWatchHomeModel(
             }
                 .onSuccess { new ->
                     ensureActive()
+                    loadedAt = startedAt
                     mutableState.value = new
                 }
                 .onFailure { e ->
@@ -188,6 +217,7 @@ class EggikuWatchHomeModel(
     companion object {
         const val SIGNED_OUT = "401"
         private const val FEATURED = 6
+        private const val FRESH_MS = 5 * 60_000L
         private val VIDEO_TYPES = setOf("movies", "tvshows", "boxsets", "homevideos", "mixed", "musicvideos")
 
         // Rows EggFlix already draws itself, or can't play (live TV)
@@ -211,11 +241,12 @@ fun EggflixHome(model: EggikuWatchHomeModel, padding: PaddingValues, onOpenOculu
     val state by model.state.collectAsState()
     val mode by EggikuWatchPlayer.mode.collectAsState()
     val signedIn = token.isNotBlank()
+    val context = LocalContext.current
 
     // Fresh rows when you come back from a video
     LaunchedEffect(token, mode) {
         val needsRows = mode == EggikuWatchPlayer.Mode.MINI && state.libraries.isEmpty()
-        if (signedIn && (mode == EggikuWatchPlayer.Mode.HIDDEN || needsRows)) model.load()
+        if (signedIn && (mode == EggikuWatchPlayer.Mode.HIDDEN || needsRows)) model.loadIfStale(token)
     }
 
     when {
@@ -229,21 +260,70 @@ fun EggflixHome(model: EggikuWatchHomeModel, padding: PaddingValues, onOpenOculu
             onClick = { navigator.push(EggikuWatchSetupScreen()) },
             modifier = Modifier.padding(padding),
         )
-        state.error != null -> Message(
-            text = stringResource(KMR.strings.watch_load_failed, state.error.orEmpty()),
-            button = stringResource(KMR.strings.watch_retry),
-            onClick = model::load,
-            secondary = stringResource(KMR.strings.watch_open_setup),
-            onSecondary = { navigator.push(EggikuWatchSetupScreen()) },
-            modifier = Modifier.padding(padding),
+        // Rows that already loaded stay up when a refresh fails
+        state.error != null && state.libraries.isEmpty() -> Unreachable(
+            error = state.error.orEmpty(),
+            padding = padding,
+            onRetry = model::load,
+            onSetup = { navigator.push(EggikuWatchSetupScreen()) },
         )
         state.loading && state.libraries.isEmpty() -> Box(
             Modifier
                 .padding(padding)
                 .fillMaxSize(),
             contentAlignment = Alignment.Center,
-        ) { CircularProgressIndicator() }
-        else -> HomeRows(state, padding, onOpenOculus)
+        ) { EggikuSpinningEgg(EggikuLoaderJob.LOADING, size = 64.dp) }
+        else -> {
+            var pulled by remember { mutableStateOf(false) }
+            LaunchedEffect(state.loading) { if (!state.loading) pulled = false }
+            LaunchedEffect(state.error) { if (state.error != null) context.toast(KMR.strings.watch_page_failed) }
+            PullRefresh(
+                refreshing = pulled,
+                enabled = true,
+                onRefresh = {
+                    pulled = true
+                    model.load()
+                },
+                indicatorPadding = PaddingValues(top = padding.calculateTopPadding()),
+            ) { HomeRows(state, padding, onOpenOculus) }
+        }
+    }
+}
+
+/** No connection to the server: whatever is saved on this phone comes first */
+@Composable
+private fun Unreachable(error: String, padding: PaddingValues, onRetry: () -> Unit, onSetup: () -> Unit) {
+    val downloads = rememberWatchDownloads(finishedOnly = true).orEmpty()
+    if (downloads.isEmpty()) {
+        Message(
+            text = stringResource(KMR.strings.watch_load_failed, error),
+            button = stringResource(KMR.strings.watch_retry),
+            onClick = onRetry,
+            secondary = stringResource(KMR.strings.watch_open_setup),
+            onSecondary = onSetup,
+            modifier = Modifier.padding(padding),
+        )
+        return
+    }
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(118.dp),
+        contentPadding = PaddingValues(
+            start = 12.dp,
+            end = 12.dp,
+            top = padding.calculateTopPadding(),
+            bottom = padding.calculateBottomPadding(),
+        ),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column(Modifier.padding(horizontal = 6.dp, vertical = 8.dp)) {
+                WatchSectionTitle(stringResource(KMR.strings.watch_offline_title)) {
+                    TextButton(onClick = onRetry) { Text(stringResource(KMR.strings.watch_retry)) }
+                }
+                Text(stringResource(KMR.strings.watch_offline_body), color = EggflixColors.muted, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        gridItems(downloads, key = { it.id }) { WatchDownloadCard(it) }
     }
 }
 

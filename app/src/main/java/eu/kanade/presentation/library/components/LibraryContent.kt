@@ -2,14 +2,6 @@ package eu.kanade.presentation.library.components
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -39,8 +31,13 @@ import tachiyomi.domain.category.model.Category
 import tachiyomi.domain.library.model.LibraryDisplayMode
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.presentation.core.components.material.EggikuGui
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.eggikuGui
+import tachiyomi.presentation.core.components.material.growIn
+import tachiyomi.presentation.core.components.material.shrinkOut
+import tachiyomi.presentation.core.components.material.slideIn
+import tachiyomi.presentation.core.components.material.slideOut
 import kotlin.time.Duration.Companion.seconds
 
 @Composable
@@ -154,14 +151,11 @@ fun LibraryContent(
         // KMK <--
 
         // KMK -->
+        val motion = LocalEggikuMotion.current
         AnimatedVisibility(
             visible = showTopRows,
-            enter = expandVertically(spring(dampingRatio = 0.8f, stiffness = 400f)) +
-                slideInVertically(spring(dampingRatio = 0.8f, stiffness = 400f)) { -it / 2 } +
-                fadeIn(tween(180)),
-            exit = shrinkVertically(tween(220)) +
-                slideOutVertically(tween(220)) { -it / 2 } +
-                fadeOut(tween(160)),
+            enter = motion.growIn() + motion.slideIn { -it / 2 },
+            exit = motion.shrinkOut() + motion.slideOut { -it / 2 },
         ) {
             Column {
                 eggflixButton()

@@ -1,6 +1,7 @@
 package eu.kanade.presentation.more.stats
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -62,7 +63,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.navigator.LocalNavigator
 import eu.kanade.presentation.components.EggikuGlyph
 import eu.kanade.presentation.components.EggikuGlyphText
@@ -88,7 +88,8 @@ import tachiyomi.presentation.core.util.collectAsState as collectPrefAsState
 // KMK -->
 
 /** Snappy, with a small overshoot so you can see when it has settled */
-private fun <T> jiggle() = spring<T>(dampingRatio = 0.55f, stiffness = Spring.StiffnessMediumLow)
+@Composable
+private fun <T> jiggle(): FiniteAnimationSpec<T> = LocalEggikuMotion.current.spring()
 
 /** Everything the Eggiku stats cards need, read once for the whole page */
 @Immutable

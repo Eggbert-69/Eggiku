@@ -41,6 +41,7 @@ import exh.util.floor
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import tachiyomi.i18n.sy.SYMR
+import tachiyomi.presentation.core.components.EggikuEggSpinner
 import tachiyomi.presentation.core.components.material.padding
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -58,7 +59,9 @@ private fun PagePreviewLoading(
             },
         contentAlignment = Alignment.Center,
     ) {
-        CircularProgressIndicator()
+        // KMK -->
+        EggikuEggSpinner(size = 36.dp)
+        // KMK <--
     }
 }
 

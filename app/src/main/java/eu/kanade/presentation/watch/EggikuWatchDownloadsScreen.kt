@@ -1,5 +1,7 @@
 package eu.kanade.presentation.watch
 
+import android.content.Context
+import android.net.ConnectivityManager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -15,7 +17,7 @@ import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.outlined.Wifi
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -41,12 +43,17 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.watch.EggikuWatchDownloads
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer
+import eu.kanade.tachiyomi.data.watch.EggikuWatchPreferences
 import eu.kanade.tachiyomi.data.watch.JfItem
+import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.AlertDialog
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 
 // KMK -->
 
@@ -64,13 +71,7 @@ class EggikuWatchDownloadsScreen : Screen() {
     private fun Body() {
         // KMK <--
         val navigator = LocalNavigator.currentOrThrow
-        val context = LocalContext.current
-        val items by produceState<List<JfItem>?>(null, context) {
-            EggikuWatchDownloads.states.map { it.keys }.distinctUntilChanged().collect {
-                value = EggikuWatchDownloads.list(context)
-            }
-        }
-        LaunchedEffect(Unit) { EggikuWatchDownloads.refresh(context) }
+        val items = rememberWatchDownloads()
 
         Scaffold(
             topBar = { scrollBehavior ->
@@ -104,19 +105,42 @@ class EggikuWatchDownloadsScreen : Screen() {
                 ),
             ) {
                 items(downloads, key = { it.id }) { item ->
-                    Box(Modifier.padding(6.dp)) {
-                        WatchPosterCard(item = item, width = null, onClick = { EggikuWatchPlayer.play(context, item) })
-                        WatchDownloadButton(
-                            item,
-                            Modifier
-                                .align(Alignment.TopStart)
-                                .padding(4.dp)
-                                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.75f), CircleShape),
-                        )
-                    }
+                    WatchDownloadCard(item)
                 }
             }
         }
+    }
+}
+
+/** What's saved or on its way to this phone, newest first. Null until it's been read. */
+@Composable
+internal fun rememberWatchDownloads(finishedOnly: Boolean = false): List<JfItem>? {
+    val context = LocalContext.current
+    val items by produceState<List<JfItem>?>(null, context) {
+        EggikuWatchDownloads.states
+            .map { states -> states.filterValues { !finishedOnly || it == EggikuWatchDownloads.State.Done }.keys }
+            .distinctUntilChanged()
+            .collect { ids ->
+                val saved = EggikuWatchDownloads.list(context)
+                value = if (finishedOnly) saved.filter { it.id in ids } else saved
+            }
+    }
+    LaunchedEffect(Unit) { EggikuWatchDownloads.refresh(context) }
+    return items
+}
+
+@Composable
+internal fun WatchDownloadCard(item: JfItem) {
+    val context = LocalContext.current
+    Box(Modifier.padding(6.dp)) {
+        WatchPosterCard(item = item, width = null, onClick = { EggikuWatchPlayer.play(context, item) })
+        WatchDownloadButton(
+            item,
+            Modifier
+                .align(Alignment.TopStart)
+                .padding(4.dp)
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.75f), CircleShape),
+        )
     }
 }
 
@@ -128,6 +152,7 @@ fun WatchDownloadButton(item: JfItem, modifier: Modifier = Modifier) {
         EggikuWatchDownloads.states.map { it[item.id] }.distinctUntilChanged()
     }.collectAsState(EggikuWatchDownloads.states.value[item.id])
     var confirmDelete by remember { mutableStateOf(false) }
+    var confirmStop by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { EggikuWatchDownloads.refresh(context) }
     // KMK -->
     val plus = LocalPretendPlus.current
@@ -137,7 +162,7 @@ fun WatchDownloadButton(item: JfItem, modifier: Modifier = Modifier) {
             onDismiss = { offer = false },
             onAccepted = {
                 offer = false
-                EggikuWatchDownloads.start(context, item)
+                startDownload(context, item)
             },
         )
     }
@@ -146,11 +171,11 @@ fun WatchDownloadButton(item: JfItem, modifier: Modifier = Modifier) {
     IconButton(
         onClick = {
             when (state) {
-                is EggikuWatchDownloads.State.Downloading -> EggikuWatchDownloads.remove(context, item.id)
+                is EggikuWatchDownloads.State.Downloading -> confirmStop = true
                 EggikuWatchDownloads.State.Done -> confirmDelete = true
                 // KMK -->
                 else -> if (plus) {
-                    EggikuWatchDownloads.start(context, item)
+                    startDownload(context, item)
                 } else {
                     offer = true
                 }
@@ -161,7 +186,13 @@ fun WatchDownloadButton(item: JfItem, modifier: Modifier = Modifier) {
     ) {
         when (val current = state) {
             is EggikuWatchDownloads.State.Downloading -> Box(contentAlignment = Alignment.Center) {
-                if (current.progress == null) {
+                if (current.waiting) {
+                    Icon(
+                        Icons.Outlined.Wifi,
+                        stringResource(KMR.strings.watch_waiting_wifi),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                } else if (current.progress == null) {
                     CircularProgressIndicator(Modifier.size(22.dp), strokeWidth = 2.5.dp)
                 } else {
                     CircularProgressIndicator(progress = { current.progress }, modifier = Modifier.size(22.dp), strokeWidth = 2.5.dp)
@@ -198,6 +229,34 @@ fun WatchDownloadButton(item: JfItem, modifier: Modifier = Modifier) {
             // KMK <--
         }
     }
+    val downloading = state as? EggikuWatchDownloads.State.Downloading
+    if (confirmStop && downloading != null) {
+        AlertDialog(
+            onDismissRequest = { confirmStop = false },
+            title = { Text(stringResource(if (downloading.waiting) KMR.strings.watch_waiting_wifi else KMR.strings.watch_stop_title)) },
+            text = { Text(item.name) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmStop = false
+                        EggikuWatchDownloads.remove(context, item.id)
+                    },
+                ) { Text(stringResource(KMR.strings.watch_download_cancel)) }
+            },
+            dismissButton = {
+                if (downloading.waiting) {
+                    TextButton(
+                        onClick = {
+                            confirmStop = false
+                            EggikuWatchDownloads.useMobileData(context, item)
+                        },
+                    ) { Text(stringResource(KMR.strings.watch_use_mobile_data)) }
+                } else {
+                    TextButton(onClick = { confirmStop = false }) { Text(stringResource(KMR.strings.watch_keep_going)) }
+                }
+            },
+        )
+    }
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
@@ -214,5 +273,11 @@ fun WatchDownloadButton(item: JfItem, modifier: Modifier = Modifier) {
             dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text(stringResource(KMR.strings.watch_cancel)) } },
         )
     }
+}
+
+private fun startDownload(context: Context, item: JfItem) {
+    EggikuWatchDownloads.start(context, item)
+    val metered = context.getSystemService(ConnectivityManager::class.java)?.isActiveNetworkMetered == true
+    if (metered && Injekt.get<EggikuWatchPreferences>().downloadOnWifiOnly().get()) context.toast(KMR.strings.watch_will_wait)
 }
 // KMK <--

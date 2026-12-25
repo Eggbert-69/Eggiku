@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.watch
 
 import android.media.MediaCodecList
 import android.os.Build
+import android.os.SystemClock
 import android.util.LruCache
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.network.NetworkHelper
@@ -357,8 +358,14 @@ class EggikuJellyfin(
             get<JfSegments>("/MediaSegments/$itemId", mapOf("includeSegmentTypes" to "Outro")).items
     }.getOrDefault(emptyList())
 
+    /** When something was last watched or marked, so screens know their rows are out of date */
+    @Volatile
+    var changedAt = 0L
+        private set
+
     suspend fun setPlayed(itemId: String, played: Boolean) {
         call("/UserPlayedItems/$itemId", method = if (played) "POST" else "DELETE", query = mapOf("userId" to userId))
+        changedAt = SystemClock.elapsedRealtime()
     }
 
     fun imageUrl(itemId: String, type: String = "Primary", maxWidth: Int = 400, tag: String? = null): String =
@@ -422,6 +429,7 @@ class EggikuJellyfin(
         runCatching { call("/Sessions/Playing/Progress", method = "POST", body = body.toString()) }
     suspend fun reportStopped(body: JsonObject) =
         runCatching { call("/Sessions/Playing/Stopped", method = "POST", body = body.toString()) }
+            .also { changedAt = SystemClock.elapsedRealtime() }
 
     /** Tells the server to stop converting a video we're done with, so the PC isn't busy for nothing */
     suspend fun stopTranscoding(playSessionId: String) = runCatching {

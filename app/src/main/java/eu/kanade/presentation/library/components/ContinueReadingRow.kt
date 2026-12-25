@@ -46,6 +46,7 @@ import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
 import tachiyomi.domain.library.model.LibraryManga
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
 import tachiyomi.domain.manga.model.MangaCover as MangaCoverModel
@@ -127,6 +128,7 @@ private fun ContinueReadingItem(
     val manga = item.libraryManga.manga
     val scope = rememberCoroutineScope()
     val drag = remember { Animatable(0f) }
+    val motion = LocalEggikuMotion.current
     val density = LocalDensity.current
     val threshold = with(density) { 56.dp.toPx() }
     Column(
@@ -136,19 +138,19 @@ private fun ContinueReadingItem(
                 translationY = drag.value
                 alpha = (1f + drag.value / (threshold * 2)).coerceIn(0f, 1f)
             }
-            .pointerInput(Unit) {
+            .pointerInput(motion) {
                 detectVerticalDragGestures(
                     onDragEnd = {
                         scope.launch {
                             if (drag.value < -threshold) {
-                                drag.animateTo(-threshold * 3, tween(160))
+                                drag.animateTo(-threshold * 3, motion.tween(160))
                                 onSkip()
                             } else {
-                                drag.animateTo(0f, spring(dampingRatio = 0.6f))
+                                drag.animateTo(0f, motion.spring())
                             }
                         }
                     },
-                    onDragCancel = { scope.launch { drag.animateTo(0f, spring(dampingRatio = 0.6f)) } },
+                    onDragCancel = { scope.launch { drag.animateTo(0f, motion.spring()) } },
                 ) { change, amount ->
                     change.consume()
                     scope.launch { drag.snapTo((drag.value + amount).coerceAtMost(0f)) }

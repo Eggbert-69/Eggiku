@@ -1,10 +1,6 @@
 package eu.kanade.presentation.library.components
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -59,6 +55,11 @@ import kotlinx.coroutines.delay
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.domain.manga.interactor.GetLibraryManga
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
+import tachiyomi.presentation.core.components.material.fadeIn
+import tachiyomi.presentation.core.components.material.fadeOut
+import tachiyomi.presentation.core.components.material.slideIn
+import tachiyomi.presentation.core.components.material.slideOut
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
@@ -73,12 +74,13 @@ import uy.kohesive.injekt.api.get
 @Composable
 fun EggikuOfflineOverlay() {
     val notice by EggikuOffline.notice.collectAsState()
+    val motion = LocalEggikuMotion.current
 
     // Switched by itself: a pill at the top for a few seconds
     AnimatedVisibility(
         visible = notice == EggikuOffline.Notice.Switched,
-        enter = slideInVertically { -it } + fadeIn(),
-        exit = slideOutVertically { -it } + fadeOut(),
+        enter = motion.slideIn { -it },
+        exit = motion.slideOut { -it },
         modifier = Modifier.fillMaxWidth(),
     ) {
         LaunchedEffect(Unit) {
@@ -109,7 +111,7 @@ fun EggikuOfflineOverlay() {
     var lastSheet by remember { mutableStateOf<EggikuOffline.Notice?>(null) }
     if (sheet != null) lastSheet = sheet
 
-    AnimatedVisibility(visible = sheet != null, enter = fadeIn(), exit = fadeOut()) {
+    AnimatedVisibility(visible = sheet != null, enter = motion.fadeIn(), exit = motion.fadeOut()) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -122,8 +124,8 @@ fun EggikuOfflineOverlay() {
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
         AnimatedVisibility(
             visible = sheet != null,
-            enter = slideInVertically { it } + fadeIn(),
-            exit = slideOutVertically { it } + fadeOut(),
+            enter = motion.slideIn { it },
+            exit = motion.slideOut { it },
         ) {
             val shape = RoundedCornerShape(34.dp)
             Column(

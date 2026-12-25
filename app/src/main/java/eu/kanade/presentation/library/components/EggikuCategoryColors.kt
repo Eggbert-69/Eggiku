@@ -59,13 +59,20 @@ object EggikuCategoryColors {
     private val store: PreferenceStore by lazy { Injekt.get() }
     private fun pref() = store.getString("eggiku_category_colors", "")
 
-    private val colors by lazy {
-        mutableStateMapOf<Long, Color>().apply {
-            pref().get().split(';').forEach { entry ->
-                val id = entry.substringBefore('=').toLongOrNull() ?: return@forEach
-                parse(entry.substringAfter('=', ""))?.let { put(id, it) }
-            }
+    private val colors by lazy { mutableStateMapOf<Long, Color>().apply { putAll(saved()) } }
+
+    private fun saved(): Map<Long, Color> = buildMap {
+        pref().get().split(';').forEach { entry ->
+            val id = entry.substringBefore('=').toLongOrNull() ?: return@forEach
+            parse(entry.substringAfter('=', ""))?.let { put(id, it) }
         }
+    }
+
+    /** After a restore changed the saved colors */
+    fun reload() {
+        val fresh = saved()
+        colors.keys.toList().filterNot { it in fresh }.forEach { colors.remove(it) }
+        colors.putAll(fresh)
     }
 
     fun colorOf(categoryId: Long): Color? = colors[categoryId]

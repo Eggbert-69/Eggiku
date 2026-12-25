@@ -144,4 +144,8 @@
         <item quantity="one">Skipping %1$d issue no source had</item>
         <item quantity="other">Skipping %1$d issues no source had</item>
     </plurals>
+    <plurals name="watch_up_next_in">
+        <item quantity="one">Next episode in %d second</item>
+        <item quantity="other">Next episode in %d seconds</item>
+    </plurals>
 </resources>

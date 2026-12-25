@@ -72,6 +72,7 @@ import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.i18n.sy.SYMR
 import tachiyomi.presentation.core.components.material.GlassDefaults
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.material.LocalGlassEnabled
 import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.i18n.stringResource
@@ -284,10 +285,13 @@ fun LibraryBottomActionMenu(
     // SY <--
     modifier: Modifier = Modifier,
 ) {
+    // KMK -->
+    val motion = LocalEggikuMotion.current
+    // KMK <--
     AnimatedVisibility(
         visible = visible,
-        enter = expandVertically(animationSpec = tween(delayMillis = 300)),
-        exit = shrinkVertically(animationSpec = tween()),
+        enter = expandVertically(animationSpec = /* KMK --> */ motion.tween(260, 180) /* KMK <-- */),
+        exit = shrinkVertically(animationSpec = /* KMK --> */ motion.tween(200) /* KMK <-- */),
     ) {
         val scope = rememberCoroutineScope()
         Surface(

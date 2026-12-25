@@ -7,8 +7,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Image
@@ -46,6 +44,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -59,6 +58,9 @@ import eu.kanade.tachiyomi.ui.reader.eggiku.EggikuPanelPeek
 import kotlinx.coroutines.delay
 import tachiyomi.domain.chapter.model.Chapter
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
+import tachiyomi.presentation.core.components.material.fadeIn
+import tachiyomi.presentation.core.components.material.fadeOut
 import tachiyomi.presentation.core.i18n.stringResource
 
 // KMK -->
@@ -68,13 +70,19 @@ enum class EggikuGlowEdge { Right, Left, Bottom }
 /** A soft pulsing glow on the edge of the screen on the last page of a chapter */
 @Composable
 fun EggikuEdgeGlow(visible: Boolean, edge: EggikuGlowEdge) {
-    AnimatedVisibility(visible = visible, enter = fadeIn(tween(400)), exit = fadeOut(tween(300))) {
-        val pulse by rememberInfiniteTransition(label = "glow").animateFloat(
-            initialValue = 0.35f,
-            targetValue = 0.8f,
-            animationSpec = infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-            label = "glow-alpha",
-        )
+    val motion = LocalEggikuMotion.current
+    AnimatedVisibility(visible = visible, enter = motion.fadeIn(400), exit = motion.fadeOut(300)) {
+        // A steady glow when Motion is on Calm or Off
+        val pulse = if (motion.still || motion.reduceMotion) {
+            null
+        } else {
+            rememberInfiniteTransition(label = "glow").animateFloat(
+                initialValue = 0.35f,
+                targetValue = 0.8f,
+                animationSpec = infiniteRepeatable(tween(1400, easing = FastOutSlowInEasing), RepeatMode.Reverse),
+                label = "glow-alpha",
+            )
+        }
         val color = MaterialTheme.colorScheme.primary
         Box(modifier = Modifier.fillMaxSize()) {
             val (align, modifier, brush) = when (edge) {
@@ -97,7 +105,7 @@ fun EggikuEdgeGlow(visible: Boolean, edge: EggikuGlowEdge) {
             Box(
                 modifier = modifier
                     .align(align)
-                    .alpha(pulse)
+                    .graphicsLayer { alpha = pulse?.value ?: 0.6f }
                     .background(brush),
             )
         }
@@ -109,10 +117,11 @@ fun EggikuEdgeGlow(visible: Boolean, edge: EggikuGlowEdge) {
 fun EggikuPeekOverlay() {
     val bitmap by EggikuPanelPeek.showing.collectAsState()
     val image = remember(bitmap) { bitmap?.asImageBitmap() }
+    val motion = LocalEggikuMotion.current
     AnimatedVisibility(
         visible = image != null,
-        enter = fadeIn(tween(150)) + scaleIn(initialScale = 0.85f, animationSpec = tween(180)),
-        exit = fadeOut(tween(120)) + scaleOut(targetScale = 0.9f, animationSpec = tween(120)),
+        enter = motion.fadeIn(150) + scaleIn(initialScale = if (motion.reduceMotion) 1f else 0.85f, animationSpec = motion.spring()),
+        exit = motion.fadeOut(120) + scaleOut(targetScale = if (motion.reduceMotion) 1f else 0.9f, animationSpec = motion.tween(120)),
     ) {
         Box(
             modifier = Modifier

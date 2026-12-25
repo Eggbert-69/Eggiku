@@ -4,10 +4,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -56,7 +52,10 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.GlassDefaults
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.material.glass
+import tachiyomi.presentation.core.components.material.growIn
+import tachiyomi.presentation.core.components.material.shrinkOut
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -87,10 +86,11 @@ fun EggikuNowPlayingBar(modifier: Modifier = Modifier) {
     val playing = nowPlaying
     val visible = playing != null && (playing.isPlaying || pausedHere)
 
+    val motion = LocalEggikuMotion.current
     AnimatedVisibility(
         visible = visible,
-        enter = expandVertically() + fadeIn(),
-        exit = shrinkVertically() + fadeOut(tween(150)),
+        enter = motion.growIn(),
+        exit = motion.shrinkOut(),
         modifier = modifier,
     ) {
         val shown = playing ?: return@AnimatedVisibility
@@ -108,12 +108,13 @@ fun EggikuNowPlayingBar(modifier: Modifier = Modifier) {
 private fun NowPlayingRow(nowPlaying: EggikuMusic.NowPlaying, onPlayPause: () -> Unit) {
     val tint = rememberMusicTint(nowPlaying.art)
     val scope = rememberCoroutineScope()
+    val motion = LocalEggikuMotion.current
     val offset = remember { Animatable(0f) }
     val progress = remember { Animatable(0f) }
     LaunchedEffect(nowPlaying) {
         while (true) {
             val d = nowPlaying.durationMs
-            progress.animateTo(if (d > 0) (nowPlaying.positionNow().toFloat() / d).coerceIn(0f, 1f) else 0f, tween(250))
+            progress.animateTo(if (d > 0) (nowPlaying.positionNow().toFloat() / d).coerceIn(0f, 1f) else 0f, motion.tween(250))
             if (!nowPlaying.isPlaying) break
             delay(1_000)
         }
@@ -136,7 +137,7 @@ private fun NowPlayingRow(nowPlaying: EggikuMusic.NowPlaying, onPlayPause: () ->
                 .glass(shape = GlassDefaults.BarShape)
                 .clip(GlassDefaults.BarShape)
                 .background(tint.copy(alpha = 0.16f))
-                .pointerInput(Unit) {
+                .pointerInput(motion) {
                     val threshold = 72.dp.toPx()
                     detectHorizontalDragGestures(
                         onDragEnd = {
@@ -144,14 +145,14 @@ private fun NowPlayingRow(nowPlaying: EggikuMusic.NowPlaying, onPlayPause: () ->
                             scope.launch {
                                 if (abs(dx) > threshold) {
                                     if (dx < 0) EggikuMusic.next() else EggikuMusic.previous()
-                                    offset.animateTo(if (dx < 0) -size.width.toFloat() else size.width.toFloat(), tween(120))
+                                    offset.animateTo(if (dx < 0) -size.width.toFloat() else size.width.toFloat(), motion.tween(120))
                                     offset.snapTo(0f)
                                 } else {
-                                    offset.animateTo(0f, spring())
+                                    offset.animateTo(0f, motion.spring())
                                 }
                             }
                         },
-                        onDragCancel = { scope.launch { offset.animateTo(0f, spring()) } },
+                        onDragCancel = { scope.launch { offset.animateTo(0f, motion.spring()) } },
                     ) { change, amount ->
                         change.consume()
                         scope.launch { offset.snapTo(offset.value + amount) }

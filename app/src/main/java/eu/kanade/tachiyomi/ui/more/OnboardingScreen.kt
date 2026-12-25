@@ -18,6 +18,7 @@ import eu.kanade.presentation.more.settings.screen.SettingsDataScreen
 import eu.kanade.presentation.more.settings.screen.data.RestoreBackupScreen
 import eu.kanade.presentation.theme.EggikuGuiApply
 import eu.kanade.presentation.util.Screen
+import eu.kanade.tachiyomi.extension.EggikuExtensionRestore
 import eu.kanade.tachiyomi.ui.setting.SettingsScreen
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState
@@ -38,6 +39,12 @@ class OnboardingScreen : Screen() {
         val activity = context as? Activity
         // KMK <--
         val finishOnboarding: () -> Unit = {
+            // KMK -->
+            // A new phone starts with the installer that never asks
+            if (!shownOnboardingFlow && !basePreferences.extensionInstaller().isSet()) {
+                EggikuExtensionRestore.usePrivateInstaller()
+            }
+            // KMK <--
             basePreferences.shownOnboardingFlow().set(true)
             navigator.pop()
         }

@@ -15,6 +15,7 @@ import cafe.adriel.voyager.navigator.Navigator
 import eu.kanade.presentation.util.ScreenTransition
 import eu.kanade.presentation.util.isTabletUi
 import tachiyomi.presentation.core.components.material.EggikuBlurBehind
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.AdaptiveSheet as AdaptiveSheetImpl
 
 @OptIn(InternalVoyagerApi::class)
@@ -31,11 +32,14 @@ fun NavigatorAdaptiveSheet(
                 onDismissRequest = onDismissRequest,
                 enableSwipeDismiss = enableSwipeDismiss(sheetNavigator),
             ) {
+                // KMK -->
+                val motion = LocalEggikuMotion.current
+                // KMK <--
                 ScreenTransition(
                     navigator = sheetNavigator,
                     transition = {
-                        fadeIn(animationSpec = tween(220, delayMillis = 90)) togetherWith
-                            fadeOut(animationSpec = tween(90))
+                        fadeIn(animationSpec = /* KMK --> */ motion.tween(220, 90) /* KMK <-- */) togetherWith
+                            fadeOut(animationSpec = /* KMK --> */ motion.tween(90) /* KMK <-- */)
                     },
                 )
             }

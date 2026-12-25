@@ -11,11 +11,12 @@ import androidx.compose.animation.core.VectorConverter
 import androidx.compose.animation.core.animate
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -48,6 +49,7 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Forward10
 import androidx.compose.material.icons.filled.HighQuality
+import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.PlayArrow
@@ -55,14 +57,13 @@ import androidx.compose.material.icons.filled.Replay
 import androidx.compose.material.icons.filled.Replay10
 import androidx.compose.material.icons.filled.ScreenRotation
 import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.filled.Speed
 import androidx.compose.material.icons.filled.Subtitles
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
-import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -83,11 +84,10 @@ import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalConfiguration
@@ -116,15 +116,18 @@ import androidx.media3.ui.PlayerView
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPreferences
 import eu.kanade.tachiyomi.data.watch.EggikuWatchStreams
+import eu.kanade.tachiyomi.data.watch.JfItem
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.LocalEggikuMotion
+import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 // KMK -->
@@ -166,10 +169,16 @@ fun EggikuWatchPlayerHost() {
     BackHandler(enabled = full && !inPip) { EggikuWatchPlayer.minimize() }
 
     var videoSize by remember(player) { mutableStateOf(player.videoSize) }
+    // The screen only stays on while something is playing, not while it's paused or finished
+    var awake by remember(player) { mutableStateOf(player.wantsScreen) }
     DisposableEffect(player) {
         val listener = object : Player.Listener {
             override fun onVideoSizeChanged(size: VideoSize) {
                 videoSize = size
+            }
+
+            override fun onEvents(player: Player, events: Player.Events) {
+                awake = player.wantsScreen
             }
         }
         player.addListener(listener)
@@ -280,7 +289,7 @@ fun EggikuWatchPlayerHost() {
                 },
                 update = { view ->
                     if (view.player !== player) view.player = player
-                    view.keepScreenOn = true
+                    view.keepScreenOn = awake
                     // Subtitles are too small to read in the mini player
                     view.subtitleView?.visibility = if (full) android.view.View.VISIBLE else android.view.View.GONE
                 },
@@ -312,6 +321,9 @@ fun EggikuWatchPlayerHost() {
         }
     }
 }
+
+private val Player.wantsScreen: Boolean
+    get() = playWhenReady && (playbackState == Player.STATE_READY || playbackState == Player.STATE_BUFFERING)
 
 /** Hides the status and navigation bars and turns the phone sideways while the video is full screen */
 @Composable
@@ -430,20 +442,32 @@ private fun FullControls(player: Player) {
     var visible by remember { mutableStateOf(true) }
     val tick = rememberPlayerTick(player, visible)
     var lastTouch by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    var showTracks by remember { mutableStateOf(false) }
-    var showQuality by remember { mutableStateOf(false) }
-    var seeking by remember { mutableStateOf<Float?>(null) }
+    val upNext by EggikuWatchPlayer.upNext.collectAsState()
+    // The menu behind the ⋯ button. The page is kept while the panel slides away.
+    var panelOpen by remember { mutableStateOf(false) }
+    var panel by remember { mutableStateOf(PlayerPage.MENU) }
+    var seeking by remember { mutableStateOf<Long?>(null) }
+    // Where you were before a big jump on the timeline, so it can be undone
+    var undoTo by remember(current.item.id) { mutableStateOf<Long?>(null) }
     val activity = context as? Activity
 
     // Controls fade away after a few seconds of playing untouched
-    LaunchedEffect(visible, lastTouch, tick.playing, seeking, showTracks, showQuality) {
-        if (visible && tick.playing && seeking == null && !showTracks && !showQuality) {
+    LaunchedEffect(visible, lastTouch, tick.playing, seeking == null, panelOpen) {
+        if (visible && tick.playing && seeking == null && !panelOpen) {
             delay(3_500)
             visible = false
         }
     }
     fun touched() {
         lastTouch = System.currentTimeMillis()
+    }
+    // A finished video shows its controls instead of a black screen
+    LaunchedEffect(tick.ended) { if (tick.ended) visible = true }
+    LaunchedEffect(undoTo) {
+        if (undoTo != null) {
+            delay(UNDO_MS)
+            undoTo = null
+        }
     }
 
     val intro = current.intro
@@ -480,18 +504,6 @@ private fun FullControls(player: Player) {
                         lastTapAt = now
                         touched()
                     },
-                )
-            }
-            .pointerInput(Unit) {
-                var dragDown = 0f
-                // Pull down to shrink to the mini player
-                detectVerticalDragGestures(
-                    onDragEnd = {
-                        if (dragDown > 160f) EggikuWatchPlayer.minimize()
-                        dragDown = 0f
-                    },
-                    onDragCancel = { dragDown = 0f },
-                    onVerticalDrag = { _, amount -> dragDown = (dragDown + amount).coerceAtLeast(0f) },
                 )
             },
     ) {
@@ -534,7 +546,7 @@ private fun FullControls(player: Player) {
                     .background(Color.Black.copy(alpha = 0.45f))
                     .windowInsetsPadding(WindowInsets.safeDrawing),
             ) {
-                // Top: shrink, title, tracks, quality, turn
+                // Top: shrink, title and the ⋯ menu
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
@@ -562,34 +574,17 @@ private fun FullControls(player: Player) {
                             Text(sub, color = Color.White.copy(alpha = 0.7f), style = MaterialTheme.typography.bodySmall, maxLines = 1)
                         }
                     }
-                    IconButton(onClick = { showTracks = true }) {
-                        Icon(Icons.Filled.Subtitles, stringResource(KMR.strings.watch_tracks), tint = Color.White)
-                    }
-                    // KMK -->
-                    // Reserve the inner camera's slot without shifting the other controls into it.
+                    // Unfolded, the inner camera sits near the end of this row: keep the title clear of it
                     if (LocalConfiguration.current.smallestScreenWidthDp >= 600) {
-                        Spacer(Modifier.width(64.dp))
+                        Spacer(Modifier.width(160.dp))
                     }
-                    // KMK <--
-                    IconButton(onClick = { showQuality = true }) {
-                        Icon(Icons.Filled.HighQuality, stringResource(KMR.strings.watch_quality), tint = Color.White)
-                    }
-                    if (activity != null) {
-                        IconButton(onClick = { EggikuWatchPip.enterIfPlaying(activity) }) {
-                            Icon(Icons.Filled.PictureInPictureAlt, stringResource(KMR.strings.watch_pip), tint = Color.White)
-                        }
-                        IconButton(
-                            onClick = {
-                                activity.requestedOrientation =
-                                    if (activity.requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE) {
-                                        ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
-                                    } else {
-                                        ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                                    }
-                            },
-                        ) {
-                            Icon(Icons.Filled.ScreenRotation, stringResource(KMR.strings.watch_rotate), tint = Color.White)
-                        }
+                    IconButton(
+                        onClick = {
+                            panel = PlayerPage.MENU
+                            panelOpen = true
+                        },
+                    ) {
+                        Icon(Icons.Filled.MoreHoriz, stringResource(KMR.strings.watch_options), tint = Color.White)
                     }
                 }
 
@@ -645,41 +640,23 @@ private fun FullControls(player: Player) {
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
-                    val duration = tick.duration.coerceAtLeast(1L)
-                    val shown = seeking ?: (tick.position.toFloat() / duration)
-                    val primary = MaterialTheme.colorScheme.primary
-                    val introColor = MaterialTheme.colorScheme.tertiary
-                    Slider(
-                        value = shown.coerceIn(0f, 1f),
-                        onValueChange = {
+                    WatchSeekBar(
+                        position = { tick.position },
+                        duration = tick.duration,
+                        intro = intro,
+                        onDrag = {
                             seeking = it
                             touched()
                         },
-                        onValueChangeFinished = {
-                            seeking?.let { player.seekTo((it * duration).toLong()) }
-                            seeking = null
+                        onSeek = { target ->
+                            val from = player.currentPosition
+                            player.seekTo(target)
+                            undoTo = from.takeIf { abs(target - from) >= BIG_JUMP_MS }
+                            touched()
                         },
-                        colors = SliderDefaults.colors(
-                            thumbColor = primary,
-                            activeTrackColor = primary,
-                            inactiveTrackColor = Color.White.copy(alpha = 0.3f),
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .drawBehind {
-                                if (intro != null && tick.duration > 0) {
-                                    val startX = size.width * intro.startMs / duration
-                                    val endX = size.width * intro.endMs / duration
-                                    drawRect(
-                                        color = introColor.copy(alpha = 0.7f),
-                                        topLeft = Offset(startX, size.height / 2 + 6.dp.toPx()),
-                                        size = Size((endX - startX).coerceAtLeast(2f), 3.dp.toPx()),
-                                    )
-                                }
-                            },
                     )
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        val position = seeking?.let { (it * duration).toLong() } ?: tick.position
+                        val position = seeking ?: tick.position
                         Text(
                             text = remember(position / 1000, tick.duration) {
                                 formatTime(position) + " / " + formatTime(tick.duration)
@@ -711,7 +688,7 @@ private fun FullControls(player: Player) {
             inIntro && !Injekt.get<EggikuWatchPreferences>().autoSkipIntro().get() -> {
                 { PillButton(stringResource(KMR.strings.watch_skip_intro), EggikuWatchPlayer::skipIntro) }
             }
-            nearEnd -> {
+            nearEnd && upNext == null -> {
                 { PillButton(stringResource(KMR.strings.watch_next_episode)) { EggikuWatchPlayer.playNext(context) } }
             }
             else -> null
@@ -725,15 +702,113 @@ private fun FullControls(player: Player) {
             ) { pill() }
         }
 
-        if (showTracks) TracksPanel(player) { showTracks = false }
-        if (showQuality) {
-            QualityPanel(
-                onPick = {
-                    showQuality = false
-                    EggikuWatchPlayer.reload(context)
-                },
-                onDismiss = { showQuality = false },
+        val back = undoTo
+        if (back != null && upNext == null) {
+            Box(
+                Modifier
+                    .align(Alignment.BottomStart)
+                    .windowInsetsPadding(WindowInsets.safeDrawing)
+                    .padding(start = 24.dp, bottom = if (visible) 96.dp else 32.dp),
+            ) {
+                PillButton(stringResource(KMR.strings.watch_undo_jump, formatTime(back))) {
+                    player.seekTo(back)
+                    undoTo = null
+                    touched()
+                }
+            }
+        }
+
+        val next = current.next
+        val left = upNext
+        if (left != null && next != null) {
+            UpNextCard(
+                next = next,
+                seconds = left,
+                onPlay = { EggikuWatchPlayer.playNext(context) },
+                onStay = EggikuWatchPlayer::cancelUpNext,
+                modifier = Modifier.align(Alignment.Center),
             )
+        }
+
+        AnimatedVisibility(
+            visible = panelOpen,
+            enter = fadeIn(motion.tween(160)),
+            exit = fadeOut(motion.tween(160)),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            val slide = if (motion.reduceMotion) {
+                Modifier
+            } else {
+                Modifier.animateEnterExit(
+                    enter = slideInHorizontally(motion.tween(220)) { it },
+                    exit = slideOutHorizontally(motion.tween(180)) { it },
+                )
+            }
+            val close = { panelOpen = false }
+            when (panel) {
+                PlayerPage.MENU -> OptionsPanel(
+                    activity = activity,
+                    slide = slide,
+                    onOpen = { panel = it },
+                    onDismiss = close,
+                )
+                PlayerPage.TRACKS -> TracksPanel(player, slide, onBack = { panel = PlayerPage.MENU }, onDismiss = close)
+                PlayerPage.QUALITY -> QualityPanel(
+                    slide = slide,
+                    onPick = {
+                        close()
+                        EggikuWatchPlayer.reload(context)
+                    },
+                    onBack = { panel = PlayerPage.MENU },
+                    onDismiss = close,
+                )
+                PlayerPage.SPEED -> SpeedPanel(slide, onBack = { panel = PlayerPage.MENU }, onDismiss = close)
+            }
+        }
+    }
+}
+
+/** What the ⋯ menu can show */
+private enum class PlayerPage { MENU, TRACKS, QUALITY, SPEED }
+
+/** Jumps at least this long offer a way back */
+private const val BIG_JUMP_MS = 30_000L
+private const val UNDO_MS = 8_000L
+
+/** Shown when an episode ends: the next one starts by itself unless you stay */
+@Composable
+private fun UpNextCard(next: JfItem, seconds: Int, onPlay: () -> Unit, onStay: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+        modifier = modifier
+            .padding(24.dp)
+            .widthIn(max = 420.dp)
+            .background(PlayerLook.Panel, RoundedCornerShape(28.dp))
+            // Taps on the card stay on the card
+            .pointerInput(Unit) { detectTapGestures { } }
+            .padding(horizontal = 28.dp, vertical = 22.dp),
+    ) {
+        Text(
+            pluralStringResource(KMR.plurals.watch_up_next_in, seconds, seconds),
+            color = PlayerLook.Faint,
+            style = MaterialTheme.typography.labelLarge,
+        )
+        Text(
+            listOfNotNull(next.episodeTag, next.name).joinToString(" · "),
+            color = PlayerLook.Text,
+            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleMedium,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.padding(top = 8.dp),
+        ) {
+            TextButton(onClick = onStay) { Text(stringResource(KMR.strings.watch_stay_here), color = PlayerLook.Text) }
+            PillButton(stringResource(KMR.strings.watch_play_now), onPlay)
         }
     }
 }
@@ -754,7 +829,7 @@ private fun PillButton(text: String, onClick: () -> Unit) {
     }
 }
 
-private fun formatTime(ms: Long): String {
+internal fun formatTime(ms: Long): String {
     val total = (ms / 1000).coerceAtLeast(0)
     val h = total / 3600
     val m = (total % 3600) / 60
@@ -775,8 +850,15 @@ private object PlayerLook {
  * player, so it matches it, scrolls on short landscape screens, and never covers the whole video.
  */
 @Composable
-private fun PlayerPanel(title: String, onDismiss: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
-    BackHandler(onBack = onDismiss)
+private fun PlayerPanel(
+    title: String,
+    slide: Modifier,
+    onDismiss: () -> Unit,
+    /** Back to the ⋯ menu, from one of its pages */
+    onBack: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    BackHandler(onBack = onBack ?: onDismiss)
     Box(
         Modifier
             .fillMaxSize()
@@ -789,6 +871,7 @@ private fun PlayerPanel(title: String, onDismiss: () -> Unit, content: @Composab
                 .fillMaxHeight()
                 .fillMaxWidth(0.9f)
                 .widthIn(max = 380.dp)
+                .then(slide)
                 .background(PlayerLook.Panel, RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp))
                 // Taps inside the panel stay in the panel
                 .pointerInput(Unit) { detectTapGestures { } }
@@ -797,8 +880,13 @@ private fun PlayerPanel(title: String, onDismiss: () -> Unit, content: @Composab
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(start = 20.dp, end = 8.dp),
+                modifier = Modifier.padding(start = if (onBack != null) 8.dp else 20.dp, end = 8.dp),
             ) {
+                if (onBack != null) {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(KMR.strings.watch_options), tint = PlayerLook.Text)
+                    }
+                }
                 Text(
                     title,
                     color = PlayerLook.Text,
@@ -807,7 +895,7 @@ private fun PlayerPanel(title: String, onDismiss: () -> Unit, content: @Composab
                     modifier = Modifier.weight(1f),
                 )
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Filled.Close, null, tint = PlayerLook.Text)
+                    Icon(Icons.Filled.Close, stringResource(KMR.strings.watch_close), tint = PlayerLook.Text)
                 }
             }
             Column(
@@ -857,10 +945,84 @@ private fun PanelRow(label: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
+/** Everything that isn't play, pause or the timeline, tucked behind one button */
+@Composable
+private fun OptionsPanel(activity: Activity?, slide: Modifier, onOpen: (PlayerPage) -> Unit, onDismiss: () -> Unit) {
+    val preferences = remember { Injekt.get<EggikuWatchPreferences>() }
+    val speed by EggikuWatchPlayer.speed.collectAsState()
+    val original = stringResource(KMR.strings.watch_quality_original)
+    PlayerPanel(stringResource(KMR.strings.watch_options), slide, onDismiss) {
+        MenuRow(Icons.Filled.Subtitles, stringResource(KMR.strings.watch_tracks)) { onOpen(PlayerPage.TRACKS) }
+        MenuRow(
+            Icons.Filled.HighQuality,
+            stringResource(KMR.strings.watch_quality),
+            QUALITIES.firstOrNull { it.first == preferences.maxBitrate().get() }?.second ?: original,
+        ) { onOpen(PlayerPage.QUALITY) }
+        MenuRow(Icons.Filled.Speed, stringResource(KMR.strings.watch_speed), speedLabel(speed)) { onOpen(PlayerPage.SPEED) }
+        if (activity != null) {
+            MenuRow(Icons.Filled.PictureInPictureAlt, stringResource(KMR.strings.watch_pip)) {
+                onDismiss()
+                EggikuWatchPip.enter(activity)
+            }
+            // Android ignores this on big screens, where turning the phone does it instead
+            if (LocalConfiguration.current.smallestScreenWidthDp < 600) {
+                MenuRow(Icons.Filled.ScreenRotation, stringResource(KMR.strings.watch_rotate)) {
+                    onDismiss()
+                    activity.requestedOrientation =
+                        if (activity.requestedOrientation == ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE) {
+                            ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+                        } else {
+                            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+                        }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MenuRow(icon: ImageVector, label: String, value: String? = null, onClick: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .clickable(onClick = onClick)
+            .height(56.dp)
+            .padding(horizontal = 12.dp),
+    ) {
+        Icon(icon, null, tint = PlayerLook.Text, modifier = Modifier.size(24.dp))
+        Text(label, color = PlayerLook.Text, maxLines = 1, modifier = Modifier.weight(1f).padding(horizontal = 14.dp))
+        if (value != null) Text(value, color = PlayerLook.Faint, maxLines = 1, style = MaterialTheme.typography.bodySmall)
+    }
+}
+
+private fun speedLabel(speed: Float): String = (if (speed % 1f == 0f) speed.toInt().toString() else speed.toString()) + "×"
+
+@Composable
+private fun SpeedPanel(slide: Modifier, onBack: () -> Unit, onDismiss: () -> Unit) {
+    val speed by EggikuWatchPlayer.speed.collectAsState()
+    PlayerPanel(stringResource(KMR.strings.watch_speed), slide, onDismiss, onBack) {
+        Text(
+            stringResource(KMR.strings.watch_speed_hint),
+            color = PlayerLook.Faint,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 8.dp),
+        )
+        listOf(0.5f, 0.75f, 1f, 1.25f, 1.5f, 1.75f, 2f).forEach { option ->
+            PanelRow(speedLabel(option), option == speed) {
+                EggikuWatchPlayer.setSpeed(option)
+                onDismiss()
+            }
+        }
+    }
+}
+
 /** Audio and subtitle picker, from the tracks inside the video */
 @OptIn(UnstableApi::class)
 @Composable
-private fun TracksPanel(player: Player, onDismiss: () -> Unit) {
+private fun TracksPanel(player: Player, slide: Modifier, onBack: () -> Unit, onDismiss: () -> Unit) {
     val tracks = remember { player.currentTracks }
     val audio = tracks.groups.filter { it.type == C.TRACK_TYPE_AUDIO }
     val text = tracks.groups.filter { it.type == C.TRACK_TYPE_TEXT }
@@ -887,7 +1049,7 @@ private fun TracksPanel(player: Player, onDismiss: () -> Unit) {
         onDismiss()
     }
 
-    PlayerPanel(stringResource(KMR.strings.watch_tracks), onDismiss) {
+    PlayerPanel(stringResource(KMR.strings.watch_tracks), slide, onDismiss, onBack) {
         PanelHeading(stringResource(KMR.strings.watch_audio))
         audio.forEach { group ->
             for (i in 0 until group.length) {
@@ -930,20 +1092,21 @@ private fun trackLabel(group: Tracks.Group, index: Int): String {
     return listOfNotNull(format.label, language, channels).distinct().joinToString(" · ").ifBlank { "Track ${index + 1}" }
 }
 
+private val QUALITIES = listOf(
+    20_000_000 to "20 Mbps · 1080p",
+    10_000_000 to "10 Mbps · 1080p",
+    6_000_000 to "6 Mbps · 720p",
+    3_000_000 to "3 Mbps · 720p",
+    1_500_000 to "1.5 Mbps · 480p",
+)
+
 /** Original quality plays the file as it is; lower ones ask the PC to shrink it for slow connections */
 @Composable
-private fun QualityPanel(onPick: () -> Unit, onDismiss: () -> Unit) {
+private fun QualityPanel(slide: Modifier, onPick: () -> Unit, onBack: () -> Unit, onDismiss: () -> Unit) {
     val preferences = remember { Injekt.get<EggikuWatchPreferences>() }
     val current = preferences.maxBitrate().get()
-    val options = listOf(
-        0 to stringResource(KMR.strings.watch_quality_original),
-        20_000_000 to "20 Mbps · 1080p",
-        10_000_000 to "10 Mbps · 1080p",
-        6_000_000 to "6 Mbps · 720p",
-        3_000_000 to "3 Mbps · 720p",
-        1_500_000 to "1.5 Mbps · 480p",
-    )
-    PlayerPanel(stringResource(KMR.strings.watch_quality), onDismiss) {
+    val options = listOf(0 to stringResource(KMR.strings.watch_quality_original)) + QUALITIES
+    PlayerPanel(stringResource(KMR.strings.watch_quality), slide, onDismiss, onBack) {
         Text(
             stringResource(KMR.strings.watch_quality_hint),
             color = PlayerLook.Faint,

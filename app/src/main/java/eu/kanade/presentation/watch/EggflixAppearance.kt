@@ -13,9 +13,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPreferences
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.AlertDialog
 import tachiyomi.presentation.core.i18n.stringResource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -132,7 +133,10 @@ fun EggflixTheme(content: @Composable () -> Unit) {
     }
     val plus by prefs.pretendPlus().collectPrefAsState()
     CompositionLocalProvider(LocalCinema provides colors, LocalPretendPlus provides plus) {
-        MaterialTheme(colorScheme = colors.scheme, content = content)
+        MaterialTheme(colorScheme = colors.scheme) {
+            // Plain text follows EggFlix's light or dark look, not Eggiku's
+            CompositionLocalProvider(LocalContentColor provides colors.text, content = content)
+        }
     }
 }
 

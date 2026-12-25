@@ -19,8 +19,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,7 +39,6 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Sort
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
@@ -52,13 +53,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -70,13 +71,17 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
 import eu.kanade.presentation.components.AppBar
+import eu.kanade.presentation.components.EggikuLoaderJob
+import eu.kanade.presentation.components.EggikuSpinningEgg
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPreferences
@@ -85,10 +90,12 @@ import eu.kanade.tachiyomi.data.watch.JfItem
 import eu.kanade.tachiyomi.data.watch.JfMediaStream
 import eu.kanade.tachiyomi.data.watch.SeerrMedia
 import eu.kanade.tachiyomi.data.watch.SeerrResult
+import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.components.material.glass
 import tachiyomi.presentation.core.i18n.stringResource
@@ -186,7 +193,14 @@ class EggikuWatchItemScreen(private val itemId: String) : Screen() {
                         .fillMaxSize(),
                     contentAlignment = Alignment.Center,
                 ) {
-                    if (error != null) Text(stringResource(KMR.strings.watch_load_failed, error.orEmpty())) else CircularProgressIndicator()
+                    if (error != null) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+                            Text(stringResource(KMR.strings.watch_load_failed, error.orEmpty()), textAlign = TextAlign.Center)
+                            TextButton(onClick = { reloadKey++ }) { Text(stringResource(KMR.strings.watch_retry)) }
+                        }
+                    } else {
+                        EggikuSpinningEgg(EggikuLoaderJob.LOADING, size = 64.dp)
+                    }
                 }
                 return@Scaffold
             }
@@ -212,6 +226,7 @@ class EggikuWatchItemScreen(private val itemId: String) : Screen() {
                         onToggleWatched = {
                             scope.launch {
                                 runCatching { jellyfin.setPlayed(shown.id, shown.userData?.played != true) }
+                                    .onFailure { context.toast(KMR.strings.watch_mark_failed) }
                                 reloadKey++
                             }
                         },
@@ -236,6 +251,7 @@ class EggikuWatchItemScreen(private val itemId: String) : Screen() {
                             onToggleWatched = {
                                 scope.launch {
                                     runCatching { jellyfin.setPlayed(ep.id, ep.userData?.played != true) }
+                                        .onFailure { context.toast(KMR.strings.watch_mark_failed) }
                                     reloadKey++
                                 }
                             },
@@ -527,11 +543,15 @@ private fun PosterGrid(
     footer: (@Composable () -> Unit)? = null,
     onEnd: () -> Unit = {},
     // KMK -->
+    grid: LazyGridState = rememberLazyGridState(),
     extra: (androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit)? = null,
     // KMK <--
     onClick: (JfItem) -> Unit,
 ) {
     LazyVerticalGrid(
+        // KMK -->
+        state = grid,
+        // KMK <--
         columns = GridCells.Adaptive(112.dp),
         contentPadding = PaddingValues(
             start = 12.dp,
@@ -569,9 +589,10 @@ class EggikuWatchLibraryScreen(private val libraryId: String, private val name: 
         // KMK <--
         val navigator = LocalNavigator.currentOrThrow
         val jellyfin = rememberJellyfin()
-        var sort by remember { mutableStateOf(Sort.NAME) }
+        val model = rememberScreenModel { WatchPagesModel() }
+        var sort by rememberSaveable { mutableStateOf(Sort.NAME) }
         var sortMenu by remember { mutableStateOf(false) }
-        val pages = rememberWatchPages(libraryId, sort) { offset ->
+        val pages = rememberWatchPages(model.lists, libraryId, sort) { offset ->
             jellyfin.items(libraryId, startIndex = offset, sortBy = sort.by, sortOrder = sort.order, hide3D = true)
         }
 
@@ -605,24 +626,36 @@ class EggikuWatchLibraryScreen(private val libraryId: String, private val name: 
                 )
             },
         ) { padding ->
-            PosterGrid(
-                items = pages.items,
-                padding = padding,
-                footer = if (pages.loading) {
-                    {
-                        Box(
-                            Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            contentAlignment = Alignment.Center,
-                        ) { CircularProgressIndicator() }
-                    }
-                } else {
-                    null
-                },
-                onEnd = pages::loadMore,
-                onClick = { navigator.push(EggikuWatchItemScreen(it.id)) },
-            )
+            PullRefresh(
+                refreshing = pages.refreshing,
+                enabled = true,
+                onRefresh = pages::refresh,
+                indicatorPadding = padding,
+            ) {
+                PosterGrid(
+                    items = pages.items,
+                    padding = padding,
+                    grid = pages.grid,
+                    footer = when {
+                        pages.failed -> {
+                            { PagesFailed(pages::retry) }
+                        }
+                        pages.loading && !pages.refreshing -> {
+                            {
+                                Box(
+                                    Modifier
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    contentAlignment = Alignment.Center,
+                                ) { EggikuSpinningEgg(EggikuLoaderJob.LOADING, size = 40.dp) }
+                            }
+                        }
+                        else -> null
+                    },
+                    onEnd = pages::loadMore,
+                    onClick = { navigator.push(EggikuWatchItemScreen(it.id)) },
+                )
+            }
         }
     }
 
@@ -650,14 +683,17 @@ class EggikuWatchSearchScreen : Screen() {
         val navigator = LocalNavigator.currentOrThrow
         val context = LocalContext.current
         val jellyfin = rememberJellyfin()
-        var query by remember { mutableStateOf("") }
-        var results by remember { mutableStateOf<List<JfItem>>(emptyList()) }
+        // Kept while a title is open on top, so going back lands on the same results
+        var query by rememberSaveable { mutableStateOf("") }
+        var results by remember { mutableStateOf(jellyfin.cachedList("search:${query.trim().lowercase()}").orEmpty()) }
+        val grid = rememberLazyGridState()
         var searching by remember { mutableStateOf(false) }
         val focus = remember { FocusRequester() }
         val keyboard = LocalSoftwareKeyboardController.current
 
-        // The keyboard comes up as soon as search opens
+        // The keyboard comes up as soon as search opens, but not when coming back to results
         LaunchedEffect(Unit) {
+            if (query.isNotBlank()) return@LaunchedEffect
             focus.requestFocus()
             keyboard?.show()
         }
@@ -740,6 +776,7 @@ class EggikuWatchSearchScreen : Screen() {
                 }
                 PosterGrid(
                     items = results,
+                    grid = grid,
                     padding = PaddingValues(bottom = padding.calculateBottomPadding()),
                     // KMK -->
                     extra = {
@@ -826,6 +863,8 @@ fun EggikuWatchSettingsDialog(onDismiss: () -> Unit) {
                     SwitchRow(stringResource(KMR.strings.watch_auto_skip_intro), autoSkip) { preferences.autoSkipIntro().set(it) }
                     SwitchRow(stringResource(KMR.strings.watch_autoplay_next), autoPlay) { preferences.autoPlayNext().set(it) }
                     SwitchRow(stringResource(KMR.strings.watch_pip_setting), pip) { preferences.pictureInPicture().set(it) }
+                    val wifiOnly by preferences.downloadOnWifiOnly().collectPrefAsState()
+                    SwitchRow(stringResource(KMR.strings.watch_wifi_downloads), wifiOnly) { preferences.downloadOnWifiOnly().set(it) }
                     Text(
                         stringResource(
                             KMR.strings.watch_quality_now,

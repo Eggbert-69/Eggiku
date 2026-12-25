@@ -29,10 +29,16 @@ object EggikuWatchPip {
         return PictureInPictureParams.Builder().setAspectRatio(ratio).build()
     }
 
+    /** Leaving the app mid-video */
     fun enterIfPlaying(activity: Activity) {
         if (!Injekt.get<EggikuWatchPreferences>().pictureInPicture().get()) return
-        if (EggikuWatchPlayer.mode.value == EggikuWatchPlayer.Mode.HIDDEN) return
         if (EggikuWatchPlayer.player?.isPlaying != true) return
+        enter(activity)
+    }
+
+    /** Asked for from the player's menu, so it also works while paused or with the setting off */
+    fun enter(activity: Activity) {
+        if (EggikuWatchPlayer.mode.value == EggikuWatchPlayer.Mode.HIDDEN) return
         if (!activity.packageManager.hasSystemFeature(PackageManager.FEATURE_PICTURE_IN_PICTURE)) return
         runCatching { activity.enterPictureInPictureMode(params()) }
     }

@@ -1,6 +1,6 @@
 package eu.kanade.tachiyomi.ui.avatar
 
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -98,6 +98,7 @@ import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.i18n.MR
 import tachiyomi.i18n.kmk.KMR
 import tachiyomi.presentation.core.components.material.AlertDialog
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
 import tachiyomi.presentation.core.components.material.Scaffold
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.core.util.collectAsState as collectPrefAsState
@@ -116,7 +117,8 @@ private enum class SlotGroup(val title: StringResource, val slots: List<String>)
 }
 // KMK <--
 
-private fun <T> jiggle() = spring<T>(dampingRatio = 0.5f, stiffness = Spring.StiffnessMediumLow)
+@Composable
+private fun <T> jiggle(): FiniteAnimationSpec<T> = LocalEggikuMotion.current.spring()
 
 /** Eggiku: build your avatar for the friend card. Changes save as you go. */
 class EggikuAvatarEditorScreen : Screen() {

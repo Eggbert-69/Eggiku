@@ -6,7 +6,6 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,7 +31,6 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Computer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -68,7 +66,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import tachiyomi.core.common.util.lang.withIOContext
 import tachiyomi.i18n.kmk.KMR
-import tachiyomi.presentation.core.i18n.pluralStringResource
+import tachiyomi.presentation.core.components.EggikuEggSpinner
 import tachiyomi.presentation.core.i18n.stringResource
 import tachiyomi.presentation.widget.eggiku.EggikuMissionControlWidget
 import tachiyomi.presentation.widget.eggiku.EggikuMissionControlWidgetReceiver
@@ -215,7 +213,7 @@ class EggikuMissionControlScreen : Screen() {
                                     Note(error!!)
                                 } else {
                                     Box(Modifier.fillMaxWidth().padding(40.dp), contentAlignment = Alignment.Center) {
-                                        CircularProgressIndicator(color = EggflixColors.accent)
+                                        EggikuEggSpinner(color = EggflixColors.accent)
                                     }
                                 }
                             }
@@ -449,7 +447,7 @@ class EggikuMissionControlScreen : Screen() {
                     )
                     OutlinedButton(onClick = onCancel) { Text(stringResource(KMR.strings.mc_cancel)) }
                 }
-                Pair.Starting -> CircularProgressIndicator(color = EggflixColors.accent)
+                Pair.Starting -> EggikuEggSpinner(color = EggflixColors.accent)
                 else -> {
                     if (pair is Pair.Failed) Text(pair.message, color = Color(0xFFFFB4B4), fontSize = 13.sp)
                     Button(

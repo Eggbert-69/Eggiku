@@ -1,6 +1,10 @@
 package eu.kanade.presentation.watch
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -42,12 +46,12 @@ import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.Tv
 import androidx.compose.material.icons.outlined.Vrpano
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -55,6 +59,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -74,15 +79,20 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import cafe.adriel.voyager.core.model.rememberScreenModel
 import cafe.adriel.voyager.navigator.LocalNavigator
 import cafe.adriel.voyager.navigator.currentOrThrow
+import eu.kanade.presentation.components.EggikuLoaderJob
+import eu.kanade.presentation.components.EggikuSpinningEgg
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.R
 import tachiyomi.i18n.kmk.KMR
+import tachiyomi.presentation.core.components.material.LocalEggikuMotion
+import tachiyomi.presentation.core.components.material.PullRefresh
 import tachiyomi.presentation.core.i18n.pluralStringResource
 import tachiyomi.presentation.core.i18n.stringResource
 
@@ -195,15 +205,26 @@ class EggflixScreen : Screen() {
                     .fillMaxSize()
                     .background(EggflixColors.background),
             ) {
-                when (page) {
-                    Page.HOME -> EggflixHome(
-                        model = model,
-                        padding = barsPadding,
-                        onOpenOculus = { page = Page.OCULUS },
-                    )
-                    Page.MOVIES -> EggflixBrowse(types = "Movie", padding = barsPadding)
-                    Page.SHOWS -> EggflixBrowse(types = "Series", padding = barsPadding)
-                    Page.OCULUS -> EggflixOculus(model = model, padding = barsPadding, onBack = { page = Page.HOME })
+                // Each page keeps its scroll spot and sorting while you're on another one
+                val pageStates = rememberSaveableStateHolder()
+                val motion = LocalEggikuMotion.current
+                AnimatedContent(
+                    targetState = page,
+                    transitionSpec = { fadeIn(motion.tween(200)) togetherWith fadeOut(motion.tween(140)) },
+                    label = "eggflixPage",
+                ) { current ->
+                    pageStates.SaveableStateProvider(current) {
+                        when (current) {
+                            Page.HOME -> EggflixHome(
+                                model = model,
+                                padding = barsPadding,
+                                onOpenOculus = { page = Page.OCULUS },
+                            )
+                            Page.MOVIES -> EggflixBrowse(model, types = "Movie", padding = barsPadding)
+                            Page.SHOWS -> EggflixBrowse(model, types = "Series", padding = barsPadding)
+                            Page.OCULUS -> EggflixOculus(model = model, padding = barsPadding, onBack = { page = Page.HOME })
+                        }
+                    }
                 }
 
                 // Top bar: the name, search, and the way back to manga
@@ -365,11 +386,11 @@ internal fun resolutionColor(resolution: String): Color = when (resolution) {
 
 /** Every movie or every show, newest first by default, loaded a page at a time. 3D movies stay out. */
 @Composable
-private fun EggflixBrowse(types: String, padding: PaddingValues) {
+private fun EggflixBrowse(model: EggikuWatchHomeModel, types: String, padding: PaddingValues) {
     val navigator = LocalNavigator.currentOrThrow
     val jellyfin = rememberJellyfin()
     var sort by rememberSaveable(types) { mutableStateOf(BrowseSort.ADDED) }
-    val pages = rememberWatchPages(types, sort) { offset ->
+    val pages = rememberWatchPages(model.lists, types, sort) { offset ->
         jellyfin.items(
             parentId = null,
             startIndex = offset,
@@ -381,55 +402,79 @@ private fun EggflixBrowse(types: String, padding: PaddingValues) {
     }
     val items = pages.items
 
-    LazyVerticalGrid(
-        columns = GridCells.Adaptive(112.dp),
-        contentPadding = PaddingValues(
-            start = 12.dp,
-            end = 12.dp,
-            top = padding.calculateTopPadding(),
-            bottom = padding.calculateBottomPadding(),
-        ),
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-        modifier = Modifier.fillMaxSize(),
+    PullRefresh(
+        refreshing = pages.refreshing,
+        enabled = true,
+        onRefresh = pages::refresh,
+        indicatorPadding = PaddingValues(top = padding.calculateTopPadding()),
     ) {
-        item(span = { GridItemSpan(maxLineSpan) }) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    stringResource(if (types == "Movie") KMR.strings.eggflix_movies else KMR.strings.eggflix_shows),
-                    style = MaterialTheme.typography.headlineSmall.copy(fontFamily = EggflixFont),
-                    color = EggflixColors.text,
-                    modifier = Modifier.padding(start = 4.dp),
-                )
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    BrowseSort.entries.forEach { option ->
-                        EggflixChip(stringResource(option.label), sort == option) { sort = option }
+        LazyVerticalGrid(
+            state = pages.grid,
+            columns = GridCells.Adaptive(112.dp),
+            contentPadding = PaddingValues(
+                start = 12.dp,
+                end = 12.dp,
+                top = padding.calculateTopPadding(),
+                bottom = padding.calculateBottomPadding(),
+            ),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+            modifier = Modifier.fillMaxSize(),
+        ) {
+            item(span = { GridItemSpan(maxLineSpan) }) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(
+                        stringResource(if (types == "Movie") KMR.strings.eggflix_movies else KMR.strings.eggflix_shows),
+                        style = MaterialTheme.typography.headlineSmall.copy(fontFamily = EggflixFont),
+                        color = EggflixColors.text,
+                        modifier = Modifier.padding(start = 4.dp),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        BrowseSort.entries.forEach { option ->
+                            EggflixChip(stringResource(option.label), sort == option) { sort = option }
+                        }
                     }
                 }
             }
-        }
-        items(items, key = { it.id }) { item ->
-            if (item.id == items.lastOrNull()?.id) LaunchedEffect(pages) { pages.loadMore() }
-            WatchPosterCard(item, null, onClick = { navigator.push(EggikuWatchItemScreen(item.id)) })
-        }
-        if (pages.loading) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    contentAlignment = Alignment.Center,
-                ) { CircularProgressIndicator() }
+            items(items, key = { it.id }) { item ->
+                if (item.id == items.lastOrNull()?.id) LaunchedEffect(pages) { pages.loadMore() }
+                WatchPosterCard(item, null, onClick = { navigator.push(EggikuWatchItemScreen(item.id)) })
             }
-        } else if (items.isEmpty()) {
-            item(span = { GridItemSpan(maxLineSpan) }) {
-                Text(
-                    stringResource(KMR.strings.eggflix_nothing),
-                    color = EggflixColors.muted,
-                    modifier = Modifier.padding(16.dp),
-                )
+            if (pages.loading && !pages.refreshing) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) { EggikuSpinningEgg(EggikuLoaderJob.LOADING, size = 40.dp) }
+                }
+            } else if (pages.failed) {
+                item(span = { GridItemSpan(maxLineSpan) }) { PagesFailed(pages::retry) }
+            } else if (items.isEmpty() && !pages.loading) {
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text(
+                        stringResource(KMR.strings.eggflix_nothing),
+                        color = EggflixColors.muted,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
             }
         }
+    }
+}
+
+/** A page of a list didn't arrive */
+@Composable
+internal fun PagesFailed(onRetry: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(16.dp),
+    ) {
+        Text(stringResource(KMR.strings.watch_page_failed), color = EggflixColors.muted, textAlign = TextAlign.Center)
+        TextButton(onClick = onRetry) { Text(stringResource(KMR.strings.watch_retry)) }
     }
 }
 
@@ -531,7 +576,9 @@ private fun EggflixOculus(model: EggikuWatchHomeModel, padding: PaddingValues, o
         if (shown.isEmpty()) {
             item(span = { GridItemSpan(maxLineSpan) }) {
                 if (state.loading) {
-                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                        EggikuSpinningEgg(EggikuLoaderJob.LOADING, size = 40.dp)
+                    }
                 } else {
                     Text(stringResource(KMR.strings.eggflix_oculus_empty), color = EggflixColors.muted, modifier = Modifier.padding(16.dp))
                 }
