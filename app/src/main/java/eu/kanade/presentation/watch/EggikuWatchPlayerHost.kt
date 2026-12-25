@@ -588,48 +588,50 @@ private fun FullControls(player: Player) {
                     }
                 }
 
-                // Middle: back 10, play/pause, ahead 10
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(36.dp),
-                    modifier = Modifier.align(Alignment.Center),
-                ) {
-                    IconButton(onClick = {
-                        player.seekBack()
-                        touched()
-                    }, modifier = Modifier.size(56.dp)) {
-                        Icon(Icons.Filled.Replay10, stringResource(KMR.strings.watch_back_10), tint = Color.White, modifier = Modifier.size(36.dp))
-                    }
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.size(76.dp)) {
-                        if (tick.buffering || loading) {
-                            CircularProgressIndicator(color = Color.White, modifier = Modifier.fillMaxSize())
+                // Middle: back 10, play/pause, ahead 10. The next-episode card takes this spot.
+                if (upNext == null) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(36.dp),
+                        modifier = Modifier.align(Alignment.Center),
+                    ) {
+                        IconButton(onClick = {
+                            player.seekBack()
+                            touched()
+                        }, modifier = Modifier.size(56.dp)) {
+                            Icon(Icons.Filled.Replay10, stringResource(KMR.strings.watch_back_10), tint = Color.White, modifier = Modifier.size(36.dp))
                         }
-                        IconButton(
-                            onClick = {
-                                EggikuWatchPlayer.togglePlay()
-                                touched()
-                            },
-                            modifier = Modifier
-                                .size(68.dp)
-                                .background(Color.White.copy(alpha = 0.16f), CircleShape),
-                        ) {
-                            Icon(
-                                imageVector = when {
-                                    tick.ended -> Icons.Filled.Replay
-                                    tick.playWhenReady -> Icons.Filled.Pause
-                                    else -> Icons.Filled.PlayArrow
+                        Box(contentAlignment = Alignment.Center, modifier = Modifier.size(76.dp)) {
+                            if (tick.buffering || loading) {
+                                CircularProgressIndicator(color = Color.White, modifier = Modifier.fillMaxSize())
+                            }
+                            IconButton(
+                                onClick = {
+                                    EggikuWatchPlayer.togglePlay()
+                                    touched()
                                 },
-                                contentDescription = stringResource(if (tick.playWhenReady && !tick.ended) KMR.strings.watch_pause else KMR.strings.watch_play),
-                                tint = Color.White,
-                                modifier = Modifier.size(44.dp),
-                            )
+                                modifier = Modifier
+                                    .size(68.dp)
+                                    .background(Color.White.copy(alpha = 0.16f), CircleShape),
+                            ) {
+                                Icon(
+                                    imageVector = when {
+                                        tick.ended -> Icons.Filled.Replay
+                                        tick.playWhenReady -> Icons.Filled.Pause
+                                        else -> Icons.Filled.PlayArrow
+                                    },
+                                    contentDescription = stringResource(if (tick.playWhenReady && !tick.ended) KMR.strings.watch_pause else KMR.strings.watch_play),
+                                    tint = Color.White,
+                                    modifier = Modifier.size(44.dp),
+                                )
+                            }
                         }
-                    }
-                    IconButton(onClick = {
-                        player.seekForward()
-                        touched()
-                    }, modifier = Modifier.size(56.dp)) {
-                        Icon(Icons.Filled.Forward10, stringResource(KMR.strings.watch_ahead_10), tint = Color.White, modifier = Modifier.size(36.dp))
+                        IconButton(onClick = {
+                            player.seekForward()
+                            touched()
+                        }, modifier = Modifier.size(56.dp)) {
+                            Icon(Icons.Filled.Forward10, stringResource(KMR.strings.watch_ahead_10), tint = Color.White, modifier = Modifier.size(36.dp))
+                        }
                     }
                 }
 
@@ -869,8 +871,9 @@ private fun PlayerPanel(
             Modifier
                 .align(Alignment.CenterEnd)
                 .fillMaxHeight()
+                // The limit comes first, or the panel takes most of a wide screen anyway
+                .widthIn(max = 400.dp)
                 .fillMaxWidth(0.9f)
-                .widthIn(max = 380.dp)
                 .then(slide)
                 .background(PlayerLook.Panel, RoundedCornerShape(topStart = 24.dp, bottomStart = 24.dp))
                 // Taps inside the panel stay in the panel
