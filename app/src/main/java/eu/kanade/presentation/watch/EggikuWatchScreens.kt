@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
@@ -80,6 +82,7 @@ import eu.kanade.presentation.components.AppBar
 import eu.kanade.presentation.util.Screen
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPlayer
 import eu.kanade.tachiyomi.data.watch.EggikuWatchPreferences
+import eu.kanade.tachiyomi.data.watch.EggikuWatchSmartDownloads
 import eu.kanade.tachiyomi.data.watch.EggikuWatchStreams
 import eu.kanade.tachiyomi.data.watch.JfItem
 import eu.kanade.tachiyomi.data.watch.JfMediaStream
@@ -826,6 +829,9 @@ fun EggikuWatchSettingsDialog(onDismiss: () -> Unit) {
                     SwitchRow(stringResource(KMR.strings.watch_auto_skip_intro), autoSkip) { preferences.autoSkipIntro().set(it) }
                     SwitchRow(stringResource(KMR.strings.watch_autoplay_next), autoPlay) { preferences.autoPlayNext().set(it) }
                     SwitchRow(stringResource(KMR.strings.watch_pip_setting), pip) { preferences.pictureInPicture().set(it) }
+                    // KMK -->
+                    SmartDownloadSettings(preferences)
+                    // KMK <--
                     Text(
                         stringResource(
                             KMR.strings.watch_quality_now,
@@ -867,6 +873,64 @@ fun EggikuWatchSettingsDialog(onDismiss: () -> Unit) {
                 }
             }
         }
+    }
+}
+
+/** Smart downloads: the switch, how many episodes, how much space, and clearing */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun SmartDownloadSettings(preferences: EggikuWatchPreferences) {
+    val context = LocalContext.current
+    val plus = LocalPretendPlus.current
+    val wanted by preferences.smartDownloads().collectPrefAsState()
+    val ahead by preferences.smartDownloadsAhead().collectPrefAsState()
+    val limit by preferences.smartDownloadsLimitGb().collectPrefAsState()
+    val clear by preferences.smartDownloadsClear().collectPrefAsState()
+    var offer by remember { mutableStateOf(false) }
+    fun turn(on: Boolean) {
+        preferences.smartDownloads().set(on)
+        EggikuWatchSmartDownloads.setup(context)
+    }
+    // Downloads need EggFlix Plus, so these do too
+    val on = wanted && plus
+    Text(stringResource(KMR.strings.watch_smart_downloads), style = MaterialTheme.typography.titleMedium)
+    SwitchRow(stringResource(KMR.strings.watch_smart_downloads_switch), on) { if (plus) turn(it) else offer = true }
+    Text(
+        stringResource(KMR.strings.watch_smart_downloads_summary),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    if (on) {
+        Text(stringResource(KMR.strings.watch_smart_downloads_ahead), style = MaterialTheme.typography.bodyMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(1, 2, 3, 5).forEach { count ->
+                FilterChip(
+                    selected = ahead == count,
+                    onClick = { preferences.smartDownloadsAhead().set(count) },
+                    label = { Text(count.toString()) },
+                )
+            }
+        }
+        Text(stringResource(KMR.strings.watch_smart_downloads_limit), style = MaterialTheme.typography.bodyMedium)
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(10, 25, 50, 100).forEach { gb ->
+                FilterChip(
+                    selected = limit == gb,
+                    onClick = { preferences.smartDownloadsLimitGb().set(gb) },
+                    label = { Text(stringResource(KMR.strings.watch_smart_downloads_gb, gb)) },
+                )
+            }
+        }
+        SwitchRow(stringResource(KMR.strings.watch_smart_downloads_clear), clear) { preferences.smartDownloadsClear().set(it) }
+    }
+    if (offer) {
+        EggflixPlusOffer(
+            onDismiss = { offer = false },
+            onAccepted = {
+                offer = false
+                turn(true)
+            },
+        )
     }
 }
 

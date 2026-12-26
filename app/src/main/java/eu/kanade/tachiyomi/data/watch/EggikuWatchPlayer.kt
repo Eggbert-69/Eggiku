@@ -412,6 +412,9 @@ object EggikuWatchPlayer {
 
     private fun onEnded(context: Context) {
         val current = _now.value ?: return
+        // KMK -->
+        noteIfFinished(current)
+        // KMK <--
         if (current.next != null && preferences.autoPlayNext().get()) {
             play(context, current.next, fromStart = true)
         }
@@ -421,6 +424,9 @@ object EggikuWatchPlayer {
         reportJob?.cancel()
         val current = _now.value
         if (current != null && current.mediaSourceId.isNotBlank()) {
+            // KMK -->
+            noteIfFinished(current)
+            // KMK <--
             report(Report.STOPPED)
             current.playSessionId?.takeIf { current.transcoding }?.let { jellyfin.stopTranscoding(it) }
         }
@@ -428,6 +434,20 @@ object EggikuWatchPlayer {
         player?.stop()
         player?.clearMediaItems()
     }
+
+    // KMK -->
+    /** The server may be out of reach while a downloaded video plays, so finishing one is remembered here too */
+    private fun noteIfFinished(current: Now) {
+        // Only downloaded videos play without a session from the server
+        if (current.playSessionId != null || current.mediaSourceId != current.item.id) return
+        val exo = player ?: return
+        if (exo.currentMediaItem?.mediaId != current.item.id) return
+        val length = exo.duration.takeIf { it > 0 } ?: current.item.runtimeMs
+        if (EggikuWatchSmartPlan.isFinished(exo.currentPosition, length)) {
+            EggikuWatchSmartDownloads.noteFinished(current.item.id)
+        }
+    }
+    // KMK <--
 
     private fun startReporting() {
         reportJob?.cancel()

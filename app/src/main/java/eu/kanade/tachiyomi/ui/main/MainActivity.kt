@@ -692,6 +692,7 @@ class MainActivity : BaseActivity() {
                     EggikuMorningWorker.setup(context)
                     EggikuCookTimer.checkDue(context)
                     EggikuSmartDownloads.setup(context)
+                    eu.kanade.tachiyomi.data.watch.EggikuWatchSmartDownloads.setup(context)
                     EggikuExtensionAutoUpdate.setup(context)
                     eu.kanade.tachiyomi.data.watch.EggikuMissionControl.setup(context)
                 } catch (e: Exception) {

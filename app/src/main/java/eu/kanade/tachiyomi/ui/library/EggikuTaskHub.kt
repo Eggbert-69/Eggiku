@@ -118,7 +118,7 @@ internal fun EggikuTaskHub(restore: Float?, sync: Float?, update: Float?, indexi
             stringResource(KMR.strings.hub_count, migration.done, migration.total) + "  " + status,
         )
     }
-    videos.values.filterIsInstance<EggikuWatchDownloads.State.Downloading>().forEach {
+    videos.values.filterIsInstance<EggikuWatchDownloads.State.Downloading>().filterNot { it.waiting }.forEach {
         rows += ActivityRow(stringResource(KMR.strings.hub_video), it.progress)
     }
     work.forEach { job ->

@@ -40,6 +40,7 @@ data class JfUserData(
     @SerialName("Played") val played: Boolean = false,
     @SerialName("UnplayedItemCount") val unplayedItemCount: Int? = null,
     @SerialName("IsFavorite") val isFavorite: Boolean = false,
+    @SerialName("LastPlayedDate") val lastPlayedDate: String? = null,
 )
 
 @Serializable
@@ -207,6 +208,7 @@ data class JfMediaSource(
     @SerialName("DefaultAudioStreamIndex") val defaultAudioStreamIndex: Int? = null,
     @SerialName("DefaultSubtitleStreamIndex") val defaultSubtitleStreamIndex: Int? = null,
     @SerialName("Bitrate") val bitrate: Long? = null,
+    @SerialName("Size") val size: Long? = null,
 )
 
 @Serializable

@@ -54,6 +54,28 @@ class EggikuWatchPreferences(
     /** Turn into picture-in-picture when leaving the app during playback */
     fun pictureInPicture() = preferenceStore.getBoolean("eggiku_watch_pip", true)
 
+    /** Save the next episodes of shows being watched by themselves (see EggikuWatchSmartDownloads) */
+    fun smartDownloads() = preferenceStore.getBoolean("eggiku_watch_smart_downloads", false)
+
+    fun smartDownloadsAhead() = preferenceStore.getInt("eggiku_watch_smart_downloads_ahead", 3)
+
+    /** Most space smart downloads may take, in GB */
+    fun smartDownloadsLimitGb() = preferenceStore.getInt("eggiku_watch_smart_downloads_limit", 25)
+
+    fun smartDownloadsClear() = preferenceStore.getBoolean("eggiku_watch_smart_downloads_clear", true)
+
+    /** "itemId:bytes:startedAtMillis" for videos smart downloads saved */
+    fun smartDownloaded() =
+        preferenceStore.getStringSet(Preference.appStateKey("eggiku_watch_smart_downloaded"), emptySet())
+
+    /** Episodes smart downloads saved that were then deleted by hand */
+    fun smartDownloadsSkipped() =
+        preferenceStore.getStringSet(Preference.appStateKey("eggiku_watch_smart_skipped"), emptySet())
+
+    /** Downloaded videos watched to the end that the server may not know about yet */
+    fun finishedOffline() =
+        preferenceStore.getStringSet(Preference.appStateKey("eggiku_watch_finished_offline"), emptySet())
+
     /** Sign-in cookie for the server's request page (Seerr). Private: never part of backups. */
     fun requestsCookie() = preferenceStore.getString(Preference.privateKey("eggiku_watch_requests_cookie"), "")
 

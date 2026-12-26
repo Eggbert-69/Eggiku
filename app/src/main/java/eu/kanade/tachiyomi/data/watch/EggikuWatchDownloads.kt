@@ -31,7 +31,8 @@ import java.io.File
 object EggikuWatchDownloads {
 
     sealed interface State {
-        data class Downloading(val progress: Float?) : State
+        /** [waiting]: a smart download holding on until there's Wi-Fi again */
+        data class Downloading(val progress: Float?, val waiting: Boolean = false) : State
         data object Done : State
         data object Failed : State
     }
@@ -64,6 +65,8 @@ object EggikuWatchDownloads {
 
     /** The downloaded file for [id], if it finished */
     suspend fun localFile(context: Context, id: String): File? = withContext(worker) {
+        // It may have finished while the app was closed
+        if (prefs(context).contains(id)) update(context)
         if (prefs(context).contains(id)) return@withContext null
         videoFile(context, id)?.takeIf { it.length() > 0 }
     }
@@ -89,7 +92,35 @@ object EggikuWatchDownloads {
         }
     }
 
-    private fun enqueue(app: Context, item: JfItem) {
+    /** What's on the phone right now, for smart downloads */
+    data class Stored(val downloading: Set<String>, val done: Set<String>, val freeBytes: Long) {
+        val all: Set<String> get() = downloading + done
+    }
+
+    suspend fun stored(context: Context): Stored = withContext(worker) {
+        val app = context.applicationContext
+        update(app)
+        val states = _states.value
+        Stored(
+            downloading = states.filterValues { it is State.Downloading }.keys,
+            done = states.filterValues { it == State.Done }.keys,
+            freeBytes = folder(app).usableSpace,
+        )
+    }
+
+    /** Starts a smart download: Wi-Fi only, and quiet once it's done */
+    suspend fun startSmart(context: Context, item: JfItem) = withContext(worker) {
+        val app = context.applicationContext
+        if (prefs(app).contains(item.id) || (videoFile(app, item.id)?.length() ?: 0) > 0) return@withContext
+        enqueue(app, item, smart = true)
+    }
+
+    /** Deletes a smart download that's no longer needed */
+    suspend fun clear(context: Context, id: String) = withContext(worker) {
+        delete(context.applicationContext, id)
+    }
+
+    private fun enqueue(app: Context, item: JfItem, smart: Boolean = false) {
         val ext = item.path?.substringAfterLast('.', "")?.takeIf { it.length in 2..4 } ?: "mkv"
         val dir = folder(app)
         File(dir, "${item.id}.json").writeText(json.encodeToString(JfItem.serializer(), item))
@@ -101,27 +132,39 @@ object EggikuWatchDownloads {
             .setTitle(title)
             .setDescription("Eggiku Watch")
             .setDestinationUri(Uri.fromFile(target))
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-            .setAllowedOverMetered(true)
+            .setNotificationVisibility(
+                if (smart) {
+                    DownloadManager.Request.VISIBILITY_VISIBLE
+                } else {
+                    DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED
+                },
+            )
+            .setAllowedOverMetered(!smart)
             .setAllowedOverRoaming(false)
         val downloadId = manager(app).enqueue(request)
         prefs(app).edit { putLong(item.id, downloadId) }
         _states.value = _states.value + (item.id to State.Downloading(null))
-        refresh(app)
+        // A nightly run has nobody watching the progress; screens refresh when they open
+        if (!smart) refresh(app)
     }
 
     /** Cancels a download or deletes a finished one */
     fun remove(context: Context, id: String) {
         val app = context.applicationContext
         scope.launch {
-            val prefs = prefs(app)
-            if (prefs.contains(id)) {
-                manager(app).remove(prefs.getLong(id, -1))
-                prefs.edit { remove(id) }
-            }
-            deleteFiles(app, id)
-            _states.value = _states.value - id
+            EggikuWatchSmartDownloads.onRemovedByHand(id)
+            delete(app, id)
         }
+    }
+
+    private fun delete(app: Context, id: String) {
+        val prefs = prefs(app)
+        if (prefs.contains(id)) {
+            manager(app).remove(prefs.getLong(id, -1))
+            prefs.edit { remove(id) }
+        }
+        deleteFiles(app, id)
+        _states.value = _states.value - id
     }
 
     private fun deleteFiles(context: Context, id: String) {
@@ -137,7 +180,9 @@ object EggikuWatchDownloads {
             while (isActive) {
                 val active = update(app)
                 if (!active) break
-                delay(1_000)
+                // Smart downloads can wait hours for Wi-Fi; no need to look every second then
+                val moving = _states.value.values.any { it is State.Downloading && !it.waiting }
+                delay(if (moving) 1_000 else 10_000)
             }
         }
     }
@@ -179,7 +224,10 @@ object EggikuWatchDownloads {
                     }
                     else -> {
                         active = true
-                        result[id] = State.Downloading(if (total > 0) done.toFloat() / total else null)
+                        val waiting = status == DownloadManager.STATUS_PAUSED && EggikuWatchSmartDownloads.isOurs(id)
+                        val progress = if (total > 0) done.toFloat() / total else null
+                        // No endless spinner for one that isn't moving
+                        result[id] = State.Downloading(if (waiting) progress ?: 0f else progress, waiting)
                     }
                 }
             }

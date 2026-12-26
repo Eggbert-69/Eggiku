@@ -24,6 +24,7 @@ import okhttp3.RequestBody.Companion.toRequestBody
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import java.io.IOException
+import java.time.Instant
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 
@@ -176,6 +177,7 @@ class EggikuJellyfin(
         preferences.userId().delete()
         preferences.userName().delete()
         preferences.requestsCookie().delete()
+        preferences.finishedOffline().delete()
         itemCache.evictAll()
         listCache.evictAll()
     }
@@ -215,6 +217,41 @@ class EggikuJellyfin(
             "enableResumable" to (seriesId != null),
         ),
     ).items.remember()
+
+    /**
+     * The episode to continue with for each show watched [since] then: half-watched ones first, then
+     * the next up ones
+     */
+    suspend fun watchingNow(since: Instant): List<JfItem> {
+        val halfWatched = resume(limit = 30).filter { item ->
+            val played = item.userData?.lastPlayedDate?.let { runCatching { Instant.parse(it) }.getOrNull() }
+            item.isEpisode && (played == null || played >= since)
+        }
+        val next = get<JfItems>(
+            "/Shows/NextUp",
+            mapOf(
+                "userId" to userId,
+                "limit" to 30,
+                "fields" to listFields,
+                "enableResumable" to false,
+                "nextUpDateCutoff" to since,
+            ),
+        ).items
+        return (halfWatched + next).filter { it.seriesId != null }.distinctBy { it.seriesId }
+    }
+
+    /** The first [count] unwatched episodes from [episode] on, with their file sizes */
+    suspend fun upcoming(episode: JfItem, count: Int): List<JfItem> = get<JfItems>(
+        "/Shows/${episode.seriesId}/Episodes",
+        mapOf(
+            "userId" to userId,
+            "startItemId" to episode.id,
+            // A few extra, to step over ones already watched out of order
+            "limit" to count + 10,
+            "isMissing" to false,
+            "fields" to "Overview,Path,MediaSources",
+        ),
+    ).items.filter { it.userData?.played != true && it.mediaSources.isNotEmpty() }.take(count)
 
     suspend fun latest(parentId: String? = null, limit: Int = 16): List<JfItem> = get<List<JfItem>>(
         "/Items/Latest",
