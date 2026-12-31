@@ -125,6 +125,11 @@ fun Scaffold(
     // KMK -->
     /** Draw the theme's effect behind this Scaffold's content. Off for the app's outermost frame */
     eggikuEffectBehind: Boolean = true,
+    /**
+     * Let glass bars blur this Scaffold's content. Off for screens that show a web page: the blur draws the content a
+     * second time, cut to the bar, and a WebView then only paints that strip, so the page flickers or stays blank
+     */
+    glassBlursContent: Boolean = true,
     // KMK <--
     content: @Composable (PaddingValues) -> Unit,
 ) {
@@ -133,6 +138,7 @@ fun Scaffold(
     // KMK -->
     val glassEnabled = LocalGlassEnabled.current
     val hazeState = remember { HazeState() }
+    val blursContent = glassEnabled && glassBlursContent
     // One theme effect behind the whole screen: a Scaffold inside another one (same window, same background)
     // stays see-through and lets the outer one's effect show, instead of drawing its own
     val view = LocalView.current
@@ -167,7 +173,7 @@ fun Scaffold(
         contentColor = contentColor,
     ) {
         // KMK -->
-        CompositionLocalProvider(LocalGlassHazeState provides hazeState.takeIf { glassEnabled }) {
+        CompositionLocalProvider(LocalGlassHazeState provides hazeState.takeIf { blursContent }) {
             // KMK <--
             ScaffoldLayout(
                 fabPosition = floatingActionButtonPosition,
@@ -177,7 +183,7 @@ fun Scaffold(
                 // KMK -->
                 content = { innerPadding ->
                     // Glass bars blur whatever the content draws behind them
-                    Box(modifier = if (glassEnabled) Modifier.hazeSource(state = hazeState) else Modifier) {
+                    Box(modifier = if (blursContent) Modifier.hazeSource(state = hazeState) else Modifier) {
                         if (LocalGlibGlorb.current) EggikuStarfield(Modifier.matchParentSize())
                         if (drawsEffect) {
                             wallpaper?.let { EggikuComicWallpaperLayer(it, Modifier.matchParentSize()) }
