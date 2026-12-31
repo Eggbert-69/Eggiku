@@ -282,6 +282,9 @@ fun WebViewScreenContent(
                 }
             }
         },
+        // KMK -->
+        glassBlursContent = false,
+        // KMK <--
     ) { contentPadding ->
         // We need to key the WebView composable to the window object since simply updating the WebView composable will
         // not cause it to re-invoke the WebView factory and render the new current window's WebView. This lets us

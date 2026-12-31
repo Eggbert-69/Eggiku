@@ -95,6 +95,9 @@ fun EhLoginWebViewScreen(
                 }
             }
         },
+        // KMK -->
+        glassBlursContent = false,
+        // KMK <--
     ) { contentPadding ->
 
         if (loading) {
